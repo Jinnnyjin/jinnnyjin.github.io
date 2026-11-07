@@ -16,7 +16,7 @@ const media = i => /\.mp4$/i.test(i.src)
   : `<a href="${ROOT}${i.src}" target="_blank" rel="noopener"><img src="${ROOT}${i.src}"${dims(i)} alt="${esc(i.cap)}" loading="lazy"></a>`;
 const figs = arr => {
   const real = (arr || []).filter(i => i && typeof i === "object" && i.src);
-  return real.length ? `<div class="figs">${real.map(i => `<figure>${media(i)}<figcaption>${esc(i.cap)}</figcaption></figure>`).join("")}</div>` : "";
+  return real.length ? `<dl class="imgrow"><dt>관련 이미지</dt><dd><div class="figs">${real.map(i => `<figure>${media(i)}<figcaption>${esc(i.cap)}</figcaption></figure>`).join("")}</div></dd></dl>` : "";
 };
 const codes = arr => (arr && arr.length) ? arr.map(c => `<details class="code"><summary>코드: ${esc(c.title)}</summary><pre><code class="language-csharp">${esc(c.code)}</code></pre></details>`).join("") : "";
 const ext = (u, label) => `<a href="${u}" target="_blank" rel="noopener">${label}</a>`;
@@ -60,16 +60,16 @@ function renderDetail(id){
     <div class="dhead${hero ? "" : " no-hero"}">
       <div>
         <h1>${esc(p.title)}</h1>
+        ${p.oneline ? `<p class="oneline">${esc(p.oneline)}</p>` : ""}
         ${facts.length ? `<dl class="facts">${facts.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
         ${links.length ? `<div class="btns">${links.map(([k,u])=>ext(u,k)).join("")}</div>` : ""}
-        ${p.oneline ? `<p class="oneline">${esc(p.oneline)}</p>` : ""}
       </div>
       ${hero}
     </div>
     <div class="dbody${hasToc ? " has-toc" : ""}">
       ${toc}
       <div class="dmain">
-        ${p.scope.length ? `<section class="dsec" id="scope"><h2>맡은 범위</h2><p class="hint">팀 프로젝트는 내가 한 것과 팀이 한 것을 구분합니다.</p><ul>${p.scope.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></section>` : ""}
+        ${p.scope.length ? `<section class="dsec" id="scope"><h2>맡은 범위</h2><ul>${p.scope.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></section>` : ""}
         ${sec("designs", "핵심 설계", designs)}
         ${sec("troubles", "트러블슈팅", troubles)}
         ${p.retro ? `<section class="dsec lrow" id="retro"><h2>회고</h2><div><p class="retro">${esc(p.retro)}</p></div></section>` : ""}

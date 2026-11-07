@@ -32,8 +32,8 @@ img{max-width:100%}
 .first{padding-top:clamp(36px,7vh,72px);padding-bottom:8px}
 #detail{padding-top:24px}
 .namecard{margin:14px 0 0;display:flex;align-items:baseline;gap:10px;white-space:nowrap}
-.lbl{font-size:13px;color:var(--muted);margin:0 0 8px}
-.principles{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:6px;font-size:17px}
+.lbl{font-size:16px;color:var(--muted);margin:0 0 10px}
+.principles{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:6px;font-size:18px}
 .principles li{position:relative;padding-left:18px}
 .principles li::before{content:"";position:absolute;left:0;top:.72em;width:7px;height:7px;background:var(--accent);border-radius:1px}
 .more{margin:22px 0 0}
@@ -42,10 +42,14 @@ img{max-width:100%}
 .contact-list{list-style:none;margin:0 0 30px;padding:0;display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px}
 .contact-list span{color:var(--muted);font-size:13px;margin-right:8px}
 .contact-list em{font-style:normal}
-.contact-list.contact-main{margin-bottom:10px}
+/* 연락처 / 링크 묶음: 왼쪽에 묶음 이름, 오른쪽에 항목 */
+.cgroup{display:grid;grid-template-columns:4.5em 1fr;gap:8px 14px;align-items:baseline;margin:0 0 10px}
+.cgroup+.cgroup{margin-bottom:30px}
+.cgroup-h{margin:0;font-size:14px;font-weight:700;color:var(--ink)}
+.cgroup .contact-list{margin:0}
 
 /* 대표 프로젝트 */
-.picks{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:18px}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .pick{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .pick:hover{border-color:var(--ink)}
 .media{aspect-ratio:16/9;background:repeating-linear-gradient(135deg,var(--hatch) 0 10px,transparent 10px 20px);display:grid;place-items:center;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
@@ -108,13 +112,13 @@ main{padding-bottom:80px}
 .btns a{font-size:14px;padding:5px 12px;border:1px solid var(--line);border-radius:6px;text-decoration:none;color:var(--ink);background:var(--bg)}
 .btns a:hover{border-color:var(--ink)}
 
-.dlink{font-size:13px;font-weight:400;margin-left:8px}
-.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:16px}
+.dlink{font-size:14px;font-weight:400;margin-left:8px}
+.figs{display:grid;grid-template-columns:1fr;gap:20px}
 .figs figure{margin:0}
 .figs img,.figs video{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:var(--img-bg)}
 .figs a{display:block}
 .fig-ph{aspect-ratio:16/10;border:1px solid var(--line);border-radius:6px;background:repeating-linear-gradient(135deg,var(--hatch) 0 10px,transparent 10px 20px);display:grid;place-items:center;color:var(--muted);font-size:12px}
-.figs figcaption{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.45}
+.figs figcaption{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.45}
 .dsec.lrow>h2{margin:0;padding-top:2px}
 .retro{max-width:44em;margin:0;font-size:17px}
 .blist{margin:0;padding-left:18px}
@@ -144,10 +148,9 @@ details.code pre{margin:0;padding:12px 14px;overflow-x:auto;font-family:var(--mo
 .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:16px 0 0;font-size:15px}
 .facts dt{color:var(--muted)}
 .facts dd{margin:0}
-.oneline{font-size:19px;font-weight:500;margin:20px 0 0;max-width:30em}
+.oneline{font-size:19px;font-weight:500;margin:6px 0 0;max-width:30em}
 .dsec{margin-top:56px}
 .dsec h2{font-size:21px;margin:0 0 6px}
-.dsec .hint{color:var(--muted);font-size:14px;margin:0 0 16px}
 .design{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px}
 .design h3{margin:0 0 10px;font-size:17px}
 /* 항목(기능 설명, 구현 내용 …) 사이를 이력 목록처럼 가는 줄로 나눈다 */
@@ -157,6 +160,10 @@ details.code pre{margin:0;padding:12px 14px;overflow-x:auto;font-family:var(--mo
 .design dd{margin:0}
 .design dt:first-of-type,.design dd:first-of-type{border-top:0;padding-top:4px}
 .design dt:first-of-type{padding-top:6px}
+/* 코드 토글 아래 "관련 이미지" 행: 위 항목들과 같은 왼쪽 이름 / 오른쪽 내용 형식 */
+.design dl.imgrow{margin-top:14px;border-top:1px solid var(--line)}
+.design dl.imgrow dt:first-of-type{padding-top:14px}
+.design dl.imgrow dd:first-of-type{padding-top:12px}
 .empty{color:var(--muted);font-style:normal;border-bottom:1px dashed var(--line)}
 
 @media (max-width:900px){
