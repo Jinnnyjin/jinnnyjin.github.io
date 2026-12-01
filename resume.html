@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이력서 · 진희진</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=202612018">
+</head>
+<body>
+<div id="hdr"></div>
+<main class="wrap page">
+  <div class="ptitle">
+    <div><span class="no">02</span><h1>이력서</h1></div>
+  </div>
+
+  <div class="rcols">
+    <aside class="rside" aria-label="프로필 요약">
+      <div class="photo">사진</div>
+      <div class="who"><b>진희진</b><span>게임 클라이언트 프로그래머</span></div>
+      <dl>
+        <div><dt>이메일</dt><dd><a id="r-email"></a></dd></div>
+        <div><dt>전화번호</dt><dd><a id="r-phone"></a></dd></div>
+      </dl>
+      <div class="links"><span class="cap">링크</span><ul id="r-links" aria-label="외부 링크"></ul></div>
+      <div class="stack">
+        <h2>기술 스택</h2>
+        <div class="grp"><span class="cap">주력</span><ul class="tags main"><li>Unity</li><li>C#</li></ul></div>
+        <div class="more">
+          <span class="cap">사용 경험</span>
+          <div class="grp"><b>네트워크 · 서버</b><ul class="tags"><li>Photon PUN2</li><li>Firebase</li></ul></div>
+          <div class="grp"><b>비동기 · 반응형</b><ul class="tags"><li>UniTask</li><li>R3</li></ul></div>
+          <div class="grp"><b>연출</b><ul class="tags"><li>DOTween</li></ul></div>
+          <div class="grp"><b>툴 · 협업</b><ul class="tags"><li>Editor Scripting</li><li>Git</li><li>Notion</li><li>Claude Code</li></ul></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="rmain">
+      <section class="rcard" aria-labelledby="exp-h">
+        <div class="hd"><h2 id="exp-h">경력 · 교육</h2><span>최근 순</span></div>
+        <ol class="tl">
+          <li><div class="rail" aria-hidden="true"><i></i><span></span></div><div class="body">
+            <div class="row"><span><span class="kind edu">교육</span><span class="ttl"><span class="name">AI를 활용한 메타버스 Unity 게임 부트캠프</span><small>디벨로켓에듀</small></span></span><span class="when">2026.06 – 2026.12<small>수료 예정</small></span></div>
+            <ul><li>기업 프로젝트 과정</li></ul>
+          </div></li>
+          <li><div class="rail" aria-hidden="true"><i></i><span></span></div><div class="body">
+            <div class="row"><span><span class="kind job">경력</span><span class="name">[회사 A] · 마케팅팀, 사원</span></span><span class="when">2023.10 – 2025.12</span></div>
+            <ul><li>네이버 블로그 바이럴 광고 기획</li><li>키워드·플랫폼별 전환율 분석</li><li>Python 업무 자동화 도구 제작</li></ul>
+          </div></li>
+          <li><div class="rail" aria-hidden="true"><i></i><span></span></div><div class="body">
+            <div class="row"><span><span class="kind">학력</span><span class="name">부산외국어대학교 역사관광 외교학부, 외교 전공</span></span><span class="when">2017.03 – 2021.07</span></div>
+            <ul><li>부전공: 지능형IT융합</li></ul>
+          </div></li>
+        </ol>
+      </section>
+
+      <section class="rcard" aria-labelledby="pj-h">
+        <div class="hd"><h2 id="pj-h">주요 프로젝트</h2><a href="portfolio.html">전체 포트폴리오 보기</a></div>
+        <ul class="kp" id="kp"></ul>
+      </section>
+    </div>
+  </div>
+
+  <div class="pnext"><a href="portfolio.html">← 포트폴리오</a><a href="index.html">홈으로 →</a></div>
+</main>
+
+<script src="assets/projects.js?v=202612018"></script>
+<script src="assets/site.js?v=202612018"></script>
+<script>
+document.getElementById("hdr").outerHTML = siteHeader("", "resume");
+const em = document.getElementById("r-email"), ph = document.getElementById("r-phone");
+em.textContent = SITE.email; em.href = "mailto:" + SITE.email;
+ph.textContent = SITE.phone; ph.href = "tel:" + SITE.phone;
+document.getElementById("r-links").innerHTML = SITE.links.map(([n,u,ic]) => `<li><a href="${u}" target="_blank" rel="noopener" aria-label="${n} 바로가기" title="${n}">${ICON[ic]}</a><span aria-hidden="true">${n}</span></li>`).join("");
+// 기술 문서가 있는 프로젝트. 태그는 그 프로젝트에서 본인이 직접 쓴 기술만
+const key = [
+  ["nomorepotion", ["Unity", "Photon PUN2", "Firebase", "UniTask", "R3"]],
+  ["infectstella", ["Unity", "Photon PUN2", "Editor Scripting"]],
+  ["dungeon", ["Unity", "C#"]],
+  ["monster", ["Unity", "C#"]]
+];
+document.getElementById("kp").innerHTML = key.map(([id, tags]) => {
+  const p = projects[id], th = thumbOf(p, "");
+  const who = (fact(p, "유형") || "").startsWith("개인") ? "개인 1인" : `팀 ${teamWithLead(p)}`;
+  return `<li>
+    <div class="th" aria-hidden="true">${th ? `<img src="${th}" alt="" loading="lazy">` : ""}</div>
+    <div class="tx"><div><b>${esc(p.title)}</b><small>${esc(who)} · ${esc(fact(p, "기간"))}</small></div>
+      <p>${esc(fact(p, "역할"))}</p><ul>${tags.map(t => `<li>${t}</li>`).join("")}</ul></div>
+    <a class="go" href="projects/${id}.html">기술 문서 →</a></li>`;
+}).join("");
+mountToTop();
+</script>
+</body>
+</html>

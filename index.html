@@ -4,121 +4,143 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>진희진 포트폴리오</title>
+<meta name="description" content="게임 클라이언트 프로그래머 진희진의 포트폴리오와 이력서">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
-</head>
-<body>
-<div class="wrap">
-
-  <main id="home">
-    <section class="first">
-      <div class="me">
-        <div class="idcard">
-          <div class="photo">사진</div>
-          <p class="namecard"><b>진희진</b><span>Unity 클라이언트 프로그래머</span></p>
-        </div>
-        <div>
-          <h1>기획을 이해하고 구조로 옮기는 프로그래머</h1>
-          <p class="lbl">코드를 짤 때 먼저 생각하는 것</p>
-          <ul class="principles">
-            <li>기능 명세보다 해당 기능의 기획 의도를 먼저 확인합니다.</li>
-            <li>새 콘텐츠가 추가될 때 코드를 고치지 않아도 되는 구조를 먼저 고민합니다.</li>
-            <li>구조를 정한 이유를 다른 직군도 이해할 수 있게 남깁니다.</li>
-          </ul>
-          <div class="cgroup"><p class="cgroup-h" id="cg-contact">연락처</p>
-          <ul class="contact-list" aria-labelledby="cg-contact">
-            <li><span>이메일</span><a href="mailto:jinnnny.jin@gmail.com">jinnnny.jin@gmail.com</a></li>
-            <li><span>전화</span><a href="tel:010-6761-0388">010-6761-0388</a></li>
-          </ul>
-          </div>
-          <div class="cgroup"><p class="cgroup-h" id="cg-links">링크</p>
-          <ul class="contact-list" aria-labelledby="cg-links">
-            <li><span>GitHub</span><a href="https://github.com/Jinnnyjin" target="_blank" rel="noopener">github.com/Jinnnyjin</a></li>
-            <li><span>Velog</span><a href="https://velog.io/@jinnnyjin/posts" target="_blank" rel="noopener">velog.io/@jinnnyjin</a></li>
-            <li><span>itch.io</span><a href="https://itch.io/profile/jinnnyjin" target="_blank" rel="noopener">itch.io/profile/jinnnyjin</a></li>
-            <li><span>YouTube</span><a href="https://youtube.com/@JinnnyJin-v9q" target="_blank" rel="noopener">youtube.com/@JinnnyJin-v9q</a></li>
-          </ul>
-          </div>
-        </div>
-      </div>
-
-      <h2 class="subhead" id="skills">기술</h2>
-      <ul class="chips">
-        <li>Unity</li><li>C#</li><li>Photon PUN2</li><li>UniTask</li><li>R3</li><li>Firebase</li><li>Editor Scripting</li><li>Git</li><li>Claude Code</li>
-      </ul>
-    </section>
-
-    <section class="block" id="projects">
-      <h2>프로젝트</h2>
-      <div class="picks">
-        <article class="pick">
-          <div class="media"><img src="img/nomorepotion/card.webp" alt="NoMorePotion 키 아트"></div>
-          <div class="body">
-            <h3><a class="open" href="projects/nomorepotion.html">NoMorePotion</a></h3>
-            <div class="meta">5인 팀 프로젝트, 5주, 진행 중</div>
-          </div>
-        </article>
-        <article class="pick">
-          <div class="media"><iframe src="https://www.youtube-nocookie.com/embed/sN9aghAYg_8" title="DungeonAdventure 플레이 영상" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-          <div class="body">
-            <h3><a class="open" href="projects/dungeon.html">DungeonAdventure</a></h3>
-            <div class="meta">개인 프로젝트, 2D 탑다운 로그라이크</div>
-            <ul>
-              <li>다익스트라 거리장으로 몬스터 수와 무관한 경로 계산(GC Alloc 0 B)</li>
-              <li>랜덤 워크 + BFS 연결성 검증으로 절차적 던전 생성</li>
-              <li>SO 이벤트 채널로 시스템 간 결합 분리</li>
-            </ul>
-            <div class="btns"><a href="https://www.youtube.com/watch?v=sN9aghAYg_8" target="_blank" rel="noopener">YouTube 플레이 영상</a></div>
-          </div>
-        </article>
-        <article class="pick">
-          <div class="media"><img src="img/infectstella/card.webp" alt="InfectStella 키 아트"></div>
-          <div class="body">
-            <h3><a class="open" href="projects/infectstella.html">Infectstella</a></h3>
-            <div class="meta">3인 팀 프로젝트 (팀장), 1인칭 협동 생존 · 소셜 디덕션</div>
-            <ul>
-              <li>시작 조건 동기화로 비행 중 패킷 0, 던지기 1회당 RPC 2회</li>
-              <li>아이템 콜라이더 자동 생성 · 아이콘 캡처 에디터 툴</li>
-            </ul>
-          </div>
-        </article>
-      </div>
-
-      <h3 class="sub-h">그 밖의 프로젝트</h3>
-      <div class="rows">
-        <div class="row"><div class="t"><a href="projects/monster.html">뱀파이어 서바이벌류</a></div><div class="d">몬스터 시스템 전담, 스킬 실행 흐름 분리 리팩토링</div><div class="p">4인, 2026.08</div></div>
-      </div>
-    </section>
-
-    <section class="block about" id="about">
-      <h2>소개</h2>
-      <div class="lrow"><h3>자기소개</h3>
-      <div class="about-text">
-        <p>대학 시절 마인크래프트 서버 매니저로 매주 회의를 열고 이벤트와 밸런스를 기획했습니다. 필요한 기능을 자바스크립트로 직접 만들어 보면서, 기획한 것이 의도대로 움직이게 만드는 과정에 더 몰입한다는 것을 알게 됐습니다.</p>
-        <p>이후 마케팅팀에서 2년간 일하며 두 가지를 얻었습니다. 의견이 다를 때 주장 대신 수치로 설득하는 습관, 그리고 반복 업무를 Python 도구로 자동화해 팀원 3명이 매주 1시간 넘게 쓰던 작업을 30분 안으로 줄인 경험입니다. 이 도구를 만들며 서버에서 기능을 만들던 감각이 다시 떠올랐고, 2025년 말 퇴사 후 개발자로 방향을 정했습니다.</p>
-        <p>2026년 6월부터 Unity와 C#을 배우며 팀 프로젝트와 개인 프로젝트를 병행하고 있습니다. 기획을 해본 입장이라 기능을 받으면 그 기능의 기획 의도부터 확인하고, 기획이 바뀌어도 코드를 다시 짜지 않아도 되는 구조를 고민합니다. 기획자가 믿고 맡길 수 있는 개발자가 되는 것이 목표입니다.</p>
-      </div></div>
-    </section>
-
-    <section class="block" id="history">
-      <h2>이력</h2>
-      <ol class="timeline">
-        <li><div class="when">2026.06 – 2026.12</div><div class="kind">교육</div><div class="what"><strong>디벨로켓에듀, [기업프로젝트] AI를 활용한 메타버스 Unity 게임 부트캠프</strong><span>수료 예정</span></div></li>
-        <li><div class="when">2023.10 – 2025.12</div><div class="kind">경력</div><div class="what"><strong>[회사 A] 마케팅팀, 사원</strong><span>네이버 블로그 바이럴 광고 기획, 키워드·플랫폼별 전환율 분석, Python 업무 자동화 도구 제작</span></div></li>
-        <li><div class="when">2017.03 – 2021.07</div><div class="kind">학력</div><div class="what"><strong>부산외국어대학교 역사관광 외교학부, 외교 전공</strong><span>부전공: 지능형IT융합</span></div></li>
-      </ol>
-    </section>
-  </main>
-
-</div>
-
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=202612018">
 <script>
 // 예전 주소(index.html#dungeon 등)로 들어오면 개별 상세 페이지로 보낸다
-const moved = ["nomorepotion","dungeon","monster","infectstella"];
-const h = location.hash.slice(1);
-if (moved.includes(h)) location.replace("projects/" + h + ".html");
+(function(){ const moved = ["nomorepotion","dungeon","monster","infectstella"]; const h = location.hash.slice(1); if (moved.includes(h)) location.replace("projects/" + h + ".html"); })();
+</script>
+</head>
+<body>
+<div id="hdr"></div>
+
+<main>
+  <section class="wrap hero" aria-label="소개">
+    <div class="hero-top">
+      <h1>진희진</h1>
+      <dl>
+        <div><dt>직군</dt><dd>게임 클라이언트 프로그래머</dd></div>
+        <div><dt>엔진 · 언어</dt><dd>Unity · C#</dd></div>
+      </dl>
+    </div>
+    <div class="hero-main">
+      <p class="headline">기획을 이해하고,<br><span class="hl"><span class="rot" id="rot" aria-live="polite">확장 가능한 구조</span></span>로 옮기는<br>게임 프로그래머입니다.</p>
+      <ul class="chips" id="chips" aria-label="강점"></ul>
+    </div>
+  </section>
+
+  <section class="wrap" aria-roledescription="carousel" aria-label="대표 프로젝트">
+    <div class="slides" id="slides">
+      <div class="stage" id="stage"></div>
+      <div class="sctl">
+        <div class="dots" role="group" aria-label="슬라이드 선택" id="dots"></div>
+        <div class="arrows">
+          <span class="count" id="count"></span>
+          <button type="button" id="prev" aria-label="이전 슬라이드"></button>
+          <button type="button" id="toggle"></button>
+          <button type="button" id="next" class="dark" aria-label="다음 슬라이드"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap docs" aria-labelledby="docs-h">
+    <h2 id="docs-h">지원 서류</h2>
+    <nav aria-label="지원 서류 목록">
+      <a class="drow" href="portfolio.html"><span class="n">01</span><span class="t">포트폴리오</span><span class="d">참여한 프로젝트와 기술 문서.</span><span class="arr" aria-hidden="true">→</span></a>
+      <a class="drow" href="resume.html"><span class="n">02</span><span class="t">이력서</span><span class="d">경력, 기술 스택, 교육.</span><span class="arr" aria-hidden="true">→</span></a>
+    </nav>
+  </section>
+</main>
+
+<footer class="contact" id="contact">
+  <div class="wrap">
+    <div class="top">
+      <div class="left">
+        <dl>
+          <dt>이메일</dt><dd><button type="button" class="copy" data-copy="email" title="눌러서 이메일 주소 복사"></button></dd>
+          <dt>전화번호</dt><dd><button type="button" class="copy" data-copy="phone" title="눌러서 전화번호 복사"></button></dd>
+        </dl>
+        <span class="toast" id="toast" role="status" aria-live="polite"></span>
+      </div>
+      <ul class="social" id="social" aria-label="외부 링크"></ul>
+    </div>
+    <p class="copy-r">© JinnnyJin 진희진 포트폴리오</p>
+  </div>
+</footer>
+
+<script src="assets/projects.js?v=202612018"></script>
+<script src="assets/site.js?v=202612018"></script>
+<script>
+document.getElementById("hdr").outerHTML = siteHeader("", "home");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 강조 문구: 칩을 누르거나 자동으로 돌아간다
+const words = ["플레이 가능한 빌드", "확장 가능한 구조", "반복을 줄이는 툴", "읽기 쉬운 문서"];
+let w = 1, wTimer = null;
+const rot = document.getElementById("rot"), chips = document.getElementById("chips");
+chips.innerHTML = words.map((t,k) => `<li><button type="button" aria-pressed="false" data-k="${k}">${t}</button></li>`).join("");
+function setWord(k){
+  w = (k + words.length) % words.length;
+  chips.querySelectorAll("button").forEach((b,i) => b.setAttribute("aria-pressed", i === w));
+  if (reduce) { rot.textContent = words[w]; return; }
+  rot.classList.add("fade");
+  setTimeout(() => { rot.textContent = words[w]; rot.classList.remove("fade"); }, 300);
+}
+chips.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; clearInterval(wTimer); setWord(+b.dataset.k); });
+chips.querySelectorAll("button")[w].setAttribute("aria-pressed", "true");
+if (!reduce) wTimer = setInterval(() => setWord(w + 1), 2400);
+
+// 대표 프로젝트 슬라이드
+const picks = ["nomorepotion", "dungeon", "infectstella"];
+// 예: "3인 (팀장) · Unity"
+const meta = p => [teamWithLead(p), "Unity"].join(" · ");
+const stage = document.getElementById("stage"), dots = document.getElementById("dots");
+stage.innerHTML = picks.map((id,k) => { const p = projects[id], th = thumbOf(p, "");
+  return `<a class="slide" href="projects/${id}.html" aria-roledescription="slide" aria-label="${k+1} / ${picks.length}: ${esc(p.title)}">
+    ${th ? `<img src="${th}" alt="" ${k ? 'loading="lazy"' : ""}>` : ""}
+    <span class="cap"><span><small>${String(k+1).padStart(2,"0")} / ${String(picks.length).padStart(2,"0")}</small><b>${esc(p.title)}</b></span><span>${esc(meta(p))} · 자세히 보기 →</span></span></a>`; }).join("");
+dots.innerHTML = picks.map((id,k) => `<button type="button" aria-label="${k+1}번 슬라이드 보기"><span></span></button>`).join("");
+const slides = [...stage.children], dotBtns = [...dots.children];
+let i = 0, playing = !reduce, hover = false;
+const toggle = document.getElementById("toggle");
+document.getElementById("prev").innerHTML = ICON.prev;
+document.getElementById("next").innerHTML = ICON.next;
+function go(n){
+  i = (n + slides.length) % slides.length;
+  slides.forEach((s,k) => { s.classList.toggle("on", k === i); s.setAttribute("aria-hidden", k !== i); s.tabIndex = k === i ? 0 : -1; });
+  dotBtns.forEach((d,k) => d.setAttribute("aria-current", k === i));
+  document.getElementById("count").textContent = `${i+1} / ${slides.length}`;
+}
+function setPlaying(v){ playing = v; toggle.innerHTML = v ? ICON.pause : ICON.resume; toggle.setAttribute("aria-label", v ? "자동 넘김 멈추기" : "자동 넘김 시작"); }
+dotBtns.forEach((d,k) => d.addEventListener("click", () => go(k)));
+document.getElementById("prev").addEventListener("click", () => go(i - 1));
+document.getElementById("next").addEventListener("click", () => go(i + 1));
+toggle.addEventListener("click", () => setPlaying(!playing));
+const box = document.getElementById("slides");
+["mouseenter","focusin"].forEach(e => box.addEventListener(e, () => hover = true));
+["mouseleave","focusout"].forEach(e => box.addEventListener(e, () => hover = false));
+setInterval(() => { if (playing && !hover) go(i + 1); }, 4500);
+setPlaying(playing); go(0);
+
+// 연락처: 눌러서 복사
+const toast = document.getElementById("toast");
+let tT = null;
+document.querySelectorAll(".copy").forEach(b => {
+  const kind = b.dataset.copy, val = SITE[kind];
+  b.innerHTML = `${esc(val)}${ICON.copy}`;
+  b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(val); }
+    catch (e) { const ta = document.createElement("textarea"); ta.value = val; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (_) {} ta.remove(); }
+    toast.innerHTML = `${ICON.check}${kind === "phone" ? "전화번호가 복사되었어요" : "이메일 주소가 복사되었어요"}`;
+    toast.classList.add("show"); clearTimeout(tT); tT = setTimeout(() => toast.classList.remove("show"), 2200);
+  });
+});
+document.getElementById("social").innerHTML = SITE.links.map(([n,u,ic]) => `<li><a href="${u}" target="_blank" rel="noopener" aria-label="${n} 바로가기"><i>${ICON[ic]}</i><span>${n}</span></a></li>`).join("");
+mountToTop();
 </script>
 </body>
 </html>

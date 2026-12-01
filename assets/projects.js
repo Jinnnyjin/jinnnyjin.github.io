@@ -5,32 +5,595 @@ const projects = {
   "facts": [
    [
     "유형",
-    "팀 프로젝트 (5인)"
+    "팀 프로젝트 (4인)"
+   ],
+   [
+    "장르",
+    "미드코어 생존 액션 (싱글 · 협동 멀티플레이)"
    ],
    [
     "기간",
-    "진행 중 (5주)"
+    "2026.11.02 – 진행 중 (5주)"
    ],
    [
     "역할",
-    null
+    "부팀장, 멀티 세션 동기화 · 네트워크 흐름, 공용 시스템(오브젝트 풀링 · 타이머), 싱글 세이브/로드, UI"
    ],
    [
-    "기술",
-    null
+    "환경",
+    "Unity 6000.3.6f1, Photon PUN2, Firebase (Auth / Realtime Database), UniTask, R3"
    ]
   ],
-  "oneline": null,
-  "scope": [],
-  "designs": [],
-  "troubles": [],
+  "oneline": "무엇이든 합치면 포션이 되는 저주받은 세계에서, 낮에는 재료를 모아 포션을 만들고 밤에는 몰려오는 몬스터로부터 마을을 지키는 생존 액션 게임",
+  "scope": [
+   "멀티 세션 진행 동기화(시작 · 시간 · 결과 · 마왕성 투표/단계)",
+   "네트워크 오브젝트 풀링",
+   "게임 시간/타이머",
+   "싱글 세이브/로드",
+   "네트워크 흐름(로그인 · 로비 · 대기실 · 채팅)",
+   "랭킹",
+   "아웃게임/인게임 UI"
+  ],
+  "designs": [
+   {
+    "what": "멀티 세션 진행 동기화 (시작 · 게임 시간 · 결과 · 마왕성 투표/단계)",
+    "desc": [
+     "모든 플레이어가 씬 로드를 마친 뒤 같은 시점에 세션이 시작됨",
+     "낮/밤 · 일차 · 남은 시간이 모든 화면에서 같게 보임",
+     "방장이 판정한 결과(클리어 / 패배 · 플레이 시간 · 일차)가 모든 화면의 결과창에 같게 표시됨",
+     "지역 보스를 전부 잡으면 마왕성 이동 투표 → 전원 동의 시 텔레포트 → 전원 집결 시 문이 닫히고 마왕전 시작 → 전원 귀환 시 다시 대기"
+    ],
+    "impl": [
+     [
+      "설계 판단: 진행 · 판정 권한은 한 곳(방장)",
+      [
+       "시계 진행 · 낮밤 전환 · 예약 실행 · 승패 판정 · 투표 집계는 방장(GameAuthority)에서만",
+       "클라이언트는 받은 값으로 따라가기만 하고 스스로 단계를 바꾸지 않음",
+       "모든 수신 RPC에서 보낸 사람이 방장인지 확인 → 방장이 보낸 값만 반영"
+      ]
+     ],
+     [
+      "세션 시작: 전원 로드 대기",
+      [
+       "각자 로드가 끝나면 PlayerProps.LOADED 표시 → 방장은 전원 로드 또는 30초까지 대기 → StartClock → RpcStart",
+       "입력은 Preparing 동안 막고 Playing 진입에서만 켬"
+      ]
+     ],
+     [
+      "게임 시간: 방장 진행 + 클라이언트 예측 + 주기 보정",
+      [
+       "방장은 시간 진행 · 낮밤 전환 · 예약 실행, 클라이언트는 화면용으로만 시간을 흘리고 전환은 방장 메시지로만 반영",
+       "상태 5개 값을 시작 · 정지 · 전환 시점 + 2초마다 전송, 수신 시 PhotonNetwork.Time - info.SentServerTime만큼 지연 보정",
+       "같은 값이 다시 와도 ReactiveProperty는 알리지 않음 → 주기 보정으로 구독자가 중복 실행되지 않음"
+      ]
+     ],
+     "결과 동기화: 방장이 기록 → 시계 정지 → Ended → RpcApplyEnded, 클라이언트는 받은 값으로 Ended 전환 (결과창은 기존 구독 그대로)",
+     "늦게 로드된 클라이언트: 방장에게 현재 단계 · 시간을 요청 → 방장은 그 한 사람에게만 응답",
+     [
+      "마왕성 단계 (CastleTeleportManager): Ready → Voting → InCastle → Fighting",
+      [
+       "단계는 Room CustomProperties에 저장 → 늦게 들어온 사람도 같은 단계를 봄, 방장이 바뀌어도 값이 남음",
+       "투표 마감은 PhotonNetwork.ServerTimestamp 기준 → 클라이언트마다 로컬 시계가 달라도 같은 마감 시각",
+       "투표 종료 사유를 구분: 전원 동의 / 반대 / 시간 초과 / 인원 변화 / 동의한 사람 사망 → 종료 후 재투표 대기 3초",
+       "마왕성 안 · 집결 구역 안 여부는 각자 PlayerProps(IN_CASTLE, IN_GATHER)로 보고 → 방장이 속성 변경 콜백에서 \"전원 집결\" · \"전원 귀환\" 판정",
+       "방장 이전 처리: 새 방장이 진행 중 투표를 닫고 집결 · 귀환을 다시 판정 → 방장이 나가도 단계가 멈추지 않음",
+       "알림은 문장 대신 종류 번호만 보내고 각자 자기 언어로 표시"
+      ]
+     ]
+    ],
+    "result": [
+     "시간 동기화 트래픽: 매 프레임 전송 없이 전환 시점 + 2초마다 값 5개",
+     "시작 · 결과 · 투표 통과는 방장 판정 1회로 확정 → 클라이언트마다 다른 결과가 나오지 않음",
+     "결과창 · HUD 코드는 수정 없이 멀티 지원 (기존 구독 구조 재사용)"
+    ],
+    "limit": [
+     "방장이 나가면 방장 쪽 타이머 예약(Schedule)은 새 방장에게 넘어가지 않음 (마왕성 단계는 Room Properties라 유지됨)",
+     "30초 안에 로드하지 못한 플레이어는 제외하고 시작"
+    ],
+    "code": [
+     {
+      "title": "전원 로드 대기 후 방장만 시작",
+      "file": "GameSessionManager.cs",
+      "lines": [
+       [
+        118,
+        162
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Session/GameSessionManager.cs#L118-L162"
+      ],
+      "code": "private async UniTaskVoid RunStartSequence()\n{\n    if (InputManager.Instance != null)\n        InputManager.Instance.SetInputEnabled(false);\n\n    var token = this.GetCancellationTokenOnDestroy();\n    await UniTask.NextFrame(token);\n\n    if (IsEnded) return;\n    ...\n    MarkLoaded();   // PlayerProps.LOADED = true\n\n    if (GameAuthority.HasAuthority)\n    {\n        float deadline = Time.realtimeSinceStartup + loadTimeout;\n        await UniTask.WaitUntil(() => AllLoaded() || Time.realtimeSinceStartup >= deadline, cancellationToken: token);\n\n        if (TimeManager.Instance != null)\n            TimeManager.Instance.StartClock();\n\n        EnterPlaying();\n\n        if (CanSend())\n            view.RPC(nameof(RpcStart), RpcTarget.Others);\n    }\n    else\n        view.RPC(nameof(RpcRequestPhase), RpcTarget.MasterClient);\n}"
+     },
+     {
+      "title": "시간 상태 수신 · 전송 지연 보정",
+      "file": "TimeManager.cs",
+      "lines": [
+       [
+        277,
+        294
+       ],
+       [
+        235,
+        242
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Time/TimeManager.cs#L277-L294",
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Time/TimeManager.cs#L235-L242"
+      ],
+      "code": "[PunRPC]\nprivate void RpcApplyState(int day, int phaseValue, float elapsed, float totalElapsed, bool running, PhotonMessageInfo info)\n{\n    if (info.Sender == null || !info.Sender.IsMasterClient)\n        return;\n\n    // 보내는 동안 흐른 시간 보정\n    float lag = running ? Mathf.Max(0f, (float)(PhotonNetwork.Time - info.SentServerTime)) : 0f;\n\n    state ??= new TimeState();\n    state.DayCount = day;\n    state.Phase = (TimePhase)phaseValue;\n    state.Elapsed = Mathf.Min(elapsed + lag, currentDuration);\n    state.TotalElapsed = totalElapsed + lag;\n    isRunning = running;\n\n    SyncPublicValues(); // 같은 값이면 ReactiveProperty가 알림을 안 보내서 중복 실행 없음\n}\n\n// MasterClient가 아니라면 시간만 흘리고 낮밤 전환이나 예약실행 없음\nprivate void PredictTick(float deltaTime)\n{\n    state.Elapsed = Mathf.Min(state.Elapsed + deltaTime, currentDuration);\n    state.TotalElapsed += deltaTime;\n    remainSec.Value = Mathf.CeilToInt(currentDuration - state.Elapsed);\n}"
+     },
+     {
+      "title": "투표 시작 · 서버 시각 마감",
+      "file": "CastleTeleportManager.cs",
+      "lines": [
+       [
+        235,
+        260
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Castle/CastleTeleportManager.cs#L235-L260"
+      ],
+      "code": "[PunRPC]\nprivate void RpcRequestVote(PhotonMessageInfo info)\n{\n    if (!PhotonNetwork.IsMasterClient)\n        return;\n\n    if (!AreaBossProgress.IsAllCleared() || masterVoting || Stage != CastleStage.Ready)\n        return;\n\n    if (Time.realtimeSinceStartup < cooldownUntil)\n    {\n        photonView.RPC(nameof(RpcNotify), info.Sender, (int)SystemNoticeType.RetryLater);\n        return;\n    }\n\n    agreed.Clear();\n\n    if (PhotonNetwork.CurrentRoom.PlayerCount >= 2)\n        agreed.Add(info.Sender.ActorNumber);\n\n    voteDeadline = PhotonNetwork.ServerTimestamp + (int)(voteSec * 1000);     // ServerTimeStamp = 밀리초\n    masterVoting = true;\n    SetStage(CastleStage.Voting);   // Room CustomProperties\n    photonView.RPC(nameof(RpcOpenVote), RpcTarget.All, info.Sender.ActorNumber, voteDeadline);\n    BroadcastProgress();\n}"
+     },
+     {
+      "title": "전원 집결 판정 · 방장 이전",
+      "file": "CastleTeleportManager.cs",
+      "lines": [
+       [
+        208,
+        233
+       ],
+       [
+        369,
+        380
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Castle/CastleTeleportManager.cs#L208-L233",
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Castle/CastleTeleportManager.cs#L369-L380"
+      ],
+      "code": "private void CheckGathered()\n{\n    if (!PhotonNetwork.IsMasterClient)\n        return;\n\n    if (Stage != CastleStage.InCastle)\n        return;\n\n    int inCastleCount = 0;\n    foreach (PhotonPlayer player in PhotonNetwork.PlayerList)\n    {\n        if (!PlayerProps.IsInCastle(player))\n            continue;\n\n        inCastleCount++;\n\n        if (!PlayerProps.IsInGather(player))\n            return;\n    }\n\n    if (inCastleCount == 0)\n        return;\n\n    SetStage(CastleStage.Fighting);\n    photonView.RPC(nameof(RpcNotify), RpcTarget.All, (int)SystemNoticeType.FightStarted);\n}\n\npublic override void OnMasterClientSwitched(PhotonPlayer newMasterClient)\n{\n    base.OnMasterClientSwitched(newMasterClient);\n    if (PhotonNetwork.LocalPlayer != newMasterClient)\n        return;\n\n    if (Stage == CastleStage.Voting)\n        CloseVote(VoteCloseReason.PlayerChanged);\n\n    CheckAllReturned();\n    CheckGathered();\n}"
+     }
+    ]
+   },
+   {
+    "what": "네트워크 오브젝트 풀링 (Photon PrefabPool 교체)",
+    "desc": [
+     "PhotonNetwork.Instantiate / Destroy로 만드는 네트워크 오브젝트(밤 웨이브 몬스터)를 모든 클라이언트가 각자의 오브젝트 풀에서 재사용",
+     "방 밖(에디터에서 인게임 씬 단독 실행)에서는 같은 호출이 로컬 풀로 동작"
+    ],
+    "impl": [
+     [
+      "설계 판단: Photon 생성 경로 자체에 풀을 끼워 넣음",
+      [
+       "Photon은 기본 DefaultPool로 매번 Instantiate / Destroy → IPunPrefabPool을 직접 구현한 PhotonPoolAdapter로 교체",
+       "[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]로 첫 씬 로드 전에 자동 설치 → 씬 배치나 호출 순서에 의존하지 않음",
+       "Photon이 생성 · 파괴할 때 모든 클라이언트에서 각각 어댑터가 호출됨 → 클라이언트마다 자기 PoolManager에서 꺼내고 반납"
+      ]
+     ],
+     [
+      "이름 → 프리팹 등록부",
+      [
+       "Photon은 프리팹을 이름으로 찾음 → Register(풀 미사용: 플레이어 · 포션) / RegisterPooled(풀 사용: 몬스터)",
+       "등록이 없으면 Resources에서 찾아 캐시 → 기존 Resources 방식도 그대로 동작"
+      ]
+     ],
+     [
+      "꺼진 상태로 넘기기: Photon은 ViewID를 넣은 뒤 오브젝트를 켜므로 어댑터는 꺼진 채로 반환해야 함",
+      [
+       "풀 대상: PoolManager.Rent로 켜지 않고 꺼냄",
+       "풀 미대상: 원본 프리팹을 잠깐 끄고 복제 → 복제본이 꺼진 채로 생성, 에디터에서는 프리팹이 수정된 상태로 남지 않게 dirty 플래그 복구",
+       "켜진 뒤 OnPhotonInstantiate에서 풀 알림(OnGetFromPool) → ViewID가 있는 상태에서 초기화"
+      ]
+     ],
+     [
+      "창구 하나 (NetPool)",
+      [
+       "Prepare(모든 클라이언트): 풀 등록 + 미리 생성 → 방장의 생성 주문이 와도 끊김 없음",
+       "Spawn: 방 안이면 방장만 InstantiateRoomObject, 방 밖이면 로컬 풀",
+       "Despawn: Photon으로 만든 오브젝트는 방장만 PhotonNetwork.Destroy → 모든 클라이언트에서 반납"
+      ]
+     ]
+    ],
+    "result": [
+     "몬스터 생성 코드는 NetPool.Spawn 한 줄 → 멀티 · 단독 실행 · 풀 사용 여부를 호출하는 쪽이 몰라도 됨",
+     "밤마다 몬스터가 몰려 나와도 생성 · 파괴 대신 재사용"
+    ],
+    "limit": [
+     "오브젝트 상태(체력 · 타겟 · 사망)는 동기화하지 않음 → 각 스크립트에서 방장 기준 동기화 필요",
+     "프리팹 이름이 겹치면 안 됨, 부모 지정 불가(씬 루트에 생성)",
+     "풀 경로에서는 초기화 순서가 달라짐 → 트러블 슈팅 3"
+    ],
+    "code": [
+     {
+      "title": "자동 설치 · 생성",
+      "file": "PhotonPoolAdapter.cs",
+      "lines": [
+       [
+        22,
+        97
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PhotonPoolAdapter.cs#L22-L97"
+      ],
+      "code": "[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]\nprivate static void Install()\n{\n    PhotonNetwork.PrefabPool = new PhotonPoolAdapter();\n}\n\npublic GameObject Instantiate(string prefabId, Vector3 position, Quaternion rotation)\n{\n    // 등록된 곳에 있는지부터 확인, 없으면 Resources에서 찾아서 저장\n    if (!prefabs.TryGetValue(prefabId, out GameObject prefab))\n    {\n        prefab = Resources.Load<GameObject>(prefabId);\n        if (prefab != null)\n            prefabs[prefabId] = prefab;\n    }\n\n    if (prefab == null)\n    {\n        Debug.LogError($\"[PhotonPoolAdapter] 프리팹 없음: {prefabId}\");\n        return null;\n    }\n\n    // 풀 대상 -> PoolManager에서 꺼진 채로 꺼내기 (켜거나 viewId는 포톤)\n    if (pooledNames.Contains(prefabId) && PoolManager.Instance != null)\n        return PoolManager.Instance.Rent(prefab, position, rotation);\n\n    // 풀 대상이 아니라면 -> 프리팹을 잠시 끄고 복제해야 복제본이 꺼진채로 옴\n#if UNITY_EDITOR\n    bool wasDirty = UnityEditor.EditorUtility.IsDirty(prefab);\n#endif\n    bool wasActive = prefab.activeSelf;\n    if (wasActive)\n        prefab.SetActive(false);\n\n    GameObject instance = Object.Instantiate(prefab, position, rotation);\n\n    if (wasActive)\n        prefab.SetActive(true);\n#if UNITY_EDITOR\n    if (!wasDirty)\n        UnityEditor.EditorUtility.ClearDirty(prefab);   // 원래 깨끗했으면 다시 깨끗하게\n#endif\n\n    return instance;\n}\n\npublic void Destroy(GameObject gameObject)\n{\n    if (gameObject.TryGetComponent(out PooledObject pooled) && PoolManager.Instance != null)\n        PoolManager.Instance.Release(gameObject);\n    else\n        Object.Destroy(gameObject);\n}"
+     },
+     {
+      "title": "생성 · 반납 창구",
+      "file": "NetPool.cs",
+      "lines": [
+       [
+        45,
+        90
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/NetPool.cs#L45-L90"
+      ],
+      "code": "public static GameObject Spawn(GameObject prefab, Vector3 position, Quaternion rotation)\n{\n    if (!PhotonNetwork.InRoom)\n    {\n        PoolManager pool = PoolManager.Instance;\n        return pool != null ? pool.Get(prefab, position, rotation) : null;\n    }\n\n    if (!PhotonNetwork.IsMasterClient)\n    {\n        Debug.LogWarning(\"[NetPool] MasterClient가 아님, 스폰 불가\");\n        return null;\n    }\n\n    return PhotonNetwork.InstantiateRoomObject(prefab.name, position, rotation);\n}\n\npublic static void Despawn(GameObject target)\n{\n    if (target == null) return;\n\n    // 포톤으로 만든 오브젝트인가\n    bool isNetworked = PhotonNetwork.InRoom && target.TryGetComponent(out PhotonView view) && view.InstantiationId > 0;\n\n    if (isNetworked)\n    {\n        if (PhotonNetwork.IsMasterClient)\n            PhotonNetwork.Destroy(target);   // 모든 클라이언트에서 어댑터 Destroy → 반납\n        return;\n    }\n\n    if (PoolManager.Instance != null)\n        PoolManager.Instance.Release(target);\n}"
+     }
+    ]
+   },
+   {
+    "what": "게임 시간 기반 타이머 스케줄러 (MinHeap · 취소 토큰 · 풀 반납 토큰)",
+    "desc": [
+     "\"게임 시간 N초 뒤 실행\"을 예약하는 팀 공용 기능",
+     "사용처: 밤 웨이브 순차 스폰, 포션 수명 종료 후 풀 반납, 포션 반복 공격 (팀원 코드에서도 사용)"
+    ],
+    "impl": [
+     [
+      "MinHeap 직접 구현",
+      [
+       "우선순위 = DueTime + Seq(예약 순번) → 같은 시각 예약도 먼저 예약한 순서대로 실행",
+       "매 Tick에는 맨 앞만 확인(O(1)), 실행할 것만 꺼냄(O(log n))",
+       "콜백 안에서 새로 예약된 작업은 다음 Tick에 실행(seqLimit) → delay 0 재예약 무한 루프 방지"
+      ]
+     ],
+     [
+      "설계 판단: Time.time 대신 게임 시간 기준",
+      [
+       "Time.time은 시계가 멈춘 동안에도 흘러서, 다시 돌면 밀린 예약이 한꺼번에 실행됨",
+       "불러오기 후 Time.time은 0부터 다시 시작해 저장한 예약 시각과 맞지 않음"
+      ]
+     ],
+     "취소: IDisposable(AddTo · CompositeDisposable 일괄 취소) + CancellationToken 연결(힙에서 꺼낼 때 등록 해제)",
+     [
+      "풀 오브젝트 반납 토큰",
+      [
+       "문제: AddTo(this) · destroyCancellationToken은 파괴될 때만 취소 → 풀 오브젝트는 반납돼도 파괴되지 않아, 옛 예약이 재사용 중인 오브젝트를 반납함",
+       "꺼낼 때마다 새 CancellationTokenSource, 반납 · 파괴 시 Cancel → \"이번 사용분\"이 끝나면 예약 · UniTask가 같이 끊김",
+       "보관 중에는 이미 취소된 토큰 반환"
+      ]
+     ]
+    ],
+    "result": [
+     "예약 · 취소를 한 곳에서 관리 → 각 시스템이 코루틴 · Update 타이머를 따로 만들지 않음",
+     "시계 정지 = 예약 정지, 반납 = 예약 취소"
+    ],
+    "code": [
+     {
+      "title": "예약 실행",
+      "file": "TimerScheduler.cs",
+      "lines": [
+       [
+        28,
+        75
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Time/TimerScheduler.cs#L28-L75"
+      ],
+      "code": "public TimerJob Schedule(float now, float delay, Action callback, CancellationToken cancellationToken)\n{\n    if (callback == null)\n        throw new ArgumentNullException(nameof(callback));\n\n    if (delay < 0)\n        delay = 0;\n\n    TimerJob job = new TimerJob(callback);\n    TimerPriority priority = new TimerPriority { DueTime = now + delay, Seq = nextSeq };\n    nextSeq++;\n\n    heap.Enqueue(job, priority);\n    job.LinkToken(cancellationToken);   // 이미 취소된 토큰이면 즉시 취소\n\n    return job;\n}\n\npublic void Tick(float now)\n{\n    // 이번 Tick 도중(콜백 안에서) 새로 예약된 작업은 다음 Tick에 실행\n    long seqLimit = nextSeq;\n\n    while (heap.TryPeek(out TimerJob job, out TimerPriority priority)\n           && priority.DueTime <= now\n           && priority.Seq < seqLimit)\n    {\n        heap.Dequeue();\n        job.ReleaseToken(); // 힙에서 빠졌으니 토큰 연결 해제\n\n        if (job.IsCancelled) continue;\n\n        try { job.Callback(); }\n        catch (Exception e) { Debug.LogException(e); }\n    }\n}"
+     },
+     {
+      "title": "사용분마다 새 토큰 · 반납 시 취소",
+      "file": "PooledObject.cs",
+      "lines": [
+       [
+        16,
+        20
+       ],
+       [
+        37,
+        53
+       ],
+       [
+        55,
+        71
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PooledObject.cs#L16-L20",
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PooledObject.cs#L37-L53",
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PooledObject.cs#L55-L71"
+      ],
+      "code": "/// 이번 사용분 토큰. 반납되거나 파괴되면 취소됨 (꺼낼 때마다 새로 만듦)\n/// 보관 중(IsInPool)에는 이미 취소된 토큰을 돌려줌\npublic CancellationToken ReleaseToken => useCts != null ? useCts.Token : CancelledToken;\n\npublic void NotifyGet()\n{\n    IsInPool = false;\n    useCts = new CancellationTokenSource(); // OnGetFromPool에서 ReleaseToken을 쓸 수 있게 알림보다 먼저\n    ...\n}\n\npublic void NotifyRelease()\n{\n    IsInPool = true;\n    CancelUse(); // 이번 사용분 예약·UniTask 먼저 정리 → 재사용된 뒤에 옛 예약이 실행되지 않음\n    ...\n}"
+     }
+    ]
+   },
+   {
+    "what": "싱글 세이브/로드 (슬롯 · 원자적 저장 · 체크포인트)",
+    "desc": [
+     "싱글 플레이 세이브 슬롯 3개, 타이틀에서 슬롯 선택 → 새 게임 / 이어하기",
+     "낮이 끝나기 직전 자동 저장(체크포인트), 설정창에서 수동 저장, 밤에는 수동 저장 불가",
+     "클리어하면 슬롯 삭제, 패배하면 마지막 저장 유지"
+    ],
+    "impl": [
+     [
+      "저장 파일 (SaveStore)",
+      [
+       "Newtonsoft JSON (JsonUtility는 DateTime을 저장하지 못해 교체)",
+       "원자적 저장: 임시 파일에 다 쓴 뒤 File.Replace로 교체 → 쓰는 도중 튕겨도 기존 세이브는 그대로",
+       "버전 필드 확인 → 형식이 다른 세이브는 불러오지 않고 무시"
+      ]
+     ],
+     [
+      "여러 시스템 상태를 한 번에 모으기 (SaveManager.Capture)",
+      [
+       "시간(일차 · 단계 · 경과), 월드 시드, 월드오브젝트 남은 횟수, 공유 인벤토리, 지역 보스 클리어, 수정구슬 HP",
+       "월드오브젝트 · 인벤토리는 팀원 시스템의 바이너리 스냅샷을 Base64로 감싸 JSON에 저장",
+       "인벤토리는 사본에서 개인 인벤을 공용 인벤으로 합친 뒤 저장 → 실제 진행 중인 인벤은 건드리지 않음"
+      ]
+     ],
+     [
+      "설계 판단: 복원 시점을 나눔",
+      [
+       {
+        "table": {
+         "head": [
+          "시점",
+          "복원 항목",
+          "이유"
+         ],
+         "rows": [
+          [
+           "Awake",
+           "월드 시드, 지역 보스 클리어",
+           "월드오브젝트 배치 · 보스 생성 전에 값이 있어야 같은 맵 · 잡은 보스 생략"
+          ],
+          [
+           "Playing 진입",
+           "월드오브젝트, 인벤토리, 수정구슬 HP",
+           "각 시스템 초기화가 끝난 뒤에 덮어써야 초기화가 저장값을 지우지 않음"
+          ]
+         ]
+        }
+       }
+      ]
+     ],
+     "체크포인트: TimeManager.RemainSec를 구독해 낮이 10초 남았을 때 자동 저장 → 패배 시 \"밤 직전 낮\"으로 돌아감",
+     "멀티에서는 세이브 세션을 비워 저장 · 불러오기가 동작하지 않게 제한"
+    ],
+    "result": [
+     "저장 중 강제 종료에도 세이브 파일이 깨지지 않음",
+     "저장 항목 추가 시 Capture / Restore에 한 줄씩 추가하는 구조"
+    ],
+    "limit": [
+     "멀티 세이브 미지원",
+     "버전이 다르면 무시 → 버전별 변환(마이그레이션) 없음"
+    ],
+    "code": [
+     {
+      "title": "원자적 저장",
+      "file": "SaveStore.cs",
+      "lines": [
+       [
+        36,
+        62
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/Save/SaveStore.cs#L36-L62"
+      ],
+      "code": "public static bool Save(int slot, SaveData data)\n{\n    if (!IsValidSlot(slot) || data == null)\n        return false;\n\n    string path = GetPath(slot);\n    string temp = path + \".tmp\";\n\n    try\n    {\n        data.Version = SaveData.CURRENT_VERSION;\n        data.SavedAt = DateTime.Now;        // JsonUtility는 DateTime을 저장하지 못함 따라서 Newtonsoft 사용\n        File.WriteAllText(temp, JsonConvert.SerializeObject(data, Formatting.Indented));\n\n        if (File.Exists(path))\n            File.Replace(temp, path, null);\n        else\n            File.Move(temp, path);\n\n        return true;\n    }\n    catch (Exception e)\n    {\n        Debug.LogError($\"[SaveStore] {slot}번 슬롯 저장 실패 : {e.Message}\");\n        return false;\n    }\n}"
+     },
+     {
+      "title": "복원 시점 분리 · 체크포인트",
+      "file": "SaveManager.cs",
+      "lines": [
+       [
+        39,
+        90
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/Save/SaveManager.cs#L39-L90"
+      ],
+      "code": "private void Awake()\n{\n    ...\n    ApplySavedSeed();          // 월드 시드 (배치 전에)\n    ApplySavedBossProgress();  // 지역보스 진행도 (보스 생성 전에)\n}\n\nprivate void Start()\n{\n    GameSessionManager.Instance.Phase\n        .Where(p => p == SessionPhase.Playing)\n        .Take(1)\n        .Subscribe(_ => RestoreLoaded())   // 월드오브젝트 · 인벤토리 · 수정구슬\n        .AddTo(this);\n\n    if (TimeManager.Instance != null)\n        TimeManager.Instance.RemainSec\n            .Where(p => p == checkpointSecBeforeNight && TimeManager.Instance.Phase.CurrentValue == TimePhase.Day)\n            .Subscribe(_ => SaveCheckpoint())\n            .AddTo(this);\n\n    GameSessionManager.Instance.Phase\n        .Where(p => p == SessionPhase.Ended)\n        .Take(1)\n        .Subscribe(_ => OnSessionEnded())  // 클리어면 슬롯 삭제\n        .AddTo(this);\n}"
+     },
+     {
+      "title": "인벤토리 사본에서 병합 후 저장",
+      "file": "SaveManager.cs",
+      "lines": [
+       [
+        299,
+        320
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/Save/SaveManager.cs#L299-L320"
+      ],
+      "code": "private string CaptureInventory()\n{\n    if (InventoryNetworkSyncManager.Instance == null)\n        return null;\n\n    TeamInventoryState live = InventoryNetworkSyncManager.Instance.State;\n    if (live == null)\n        return null;\n\n    TeamInventoryState copy = new TeamInventoryState();\n    if (!copy.TryLoadSnapshot(live.CreateSnapshot()))\n        return null;\n\n    copy.MergePersonalsIntoPack(out int lost);\n    if (lost > 0)\n        Debug.LogWarning($\"[SaveManager] 인벤토리 병합 중 개수가 넘쳐 {lost}개 버림\");\n\n    return Convert.ToBase64String(copy.CreateSnapshot());\n}"
+     }
+    ]
+   }
+  ],
+  "troubles": [
+   {
+    "title": "멀티 인게임 나가기 시 SetProperties not called 에러 (씬 동기화)",
+    "s": [
+     "멀티 세션이 끝나고 결과창에서 나가기를 누르면, 방장 화면에서 방 속성 설정이 호출되지 않았다는 에러가 발생 (Operation SetProperties ... not called because client is not connected or not ready yet, client state: Leaving)",
+     "에러가 나지 않고 성공하는 경우, 방에 남은 사람까지 아웃게임 씬으로 끌려갈 수 있는 구조"
+    ],
+    "h": [
+     "가설 1) LeaveRoom과 LoadScene 호출 순서 문제",
+     "가설 2) 나가기에서 쓴 SceneManager.LoadScene(동기화 없는 로드)도 PUN 씬 동기화에 걸림"
+    ],
+    "v": [
+     "가설 1: 순서를 바꿔도 LeaveRoom 응답은 비동기라 씬 로드 시점에는 여전히 방 안(Leaving 상태) → 순서만으로 해결 불가",
+     [
+      "가설 2: PUN 소스 확인",
+      [
+       "PhotonHandler가 SceneManager.sceneLoaded를 구독 → PhotonNetwork.NewSceneLoaded() → SetLevelInPropsIfSynced(현재 씬)",
+       "SetLevelInPropsIfSynced는 AutomaticallySyncScene && IsMasterClient && CurrentRoom != null이면 현재 씬 이름을 방 속성에 기록",
+       "→ LoadLevel이 아니어도 씬이 바뀌기만 하면 방장은 방 속성에 새 씬을 기록하려 함"
+      ]
+     ],
+     "원인: 방을 나가는 중(Leaving)인데 씬 동기화가 켜져 있어, 아웃게임 씬 로드 시 PUN이 방 속성 기록을 시도 → 보낼 수 없는 상태라 에러. 기록이 성공하면 남은 사람도 그 씬으로 이동함"
+    ],
+    "f": [
+     "멀티 나가기 시작 시 AutomaticallySyncScene = false → 혼자 떠나는 이동은 동기화 대상에서 제외",
+     "다음 방 입장(OnJoinedRoom) 때 다시 켬 → 방장이 LoadLevel하면 전원 같은 씬으로 이동하는 기존 동작 유지",
+     "결과: 에러 없이 나간 사람만 로비로 이동, 남은 사람은 인게임 유지"
+    ],
+    "limit": [
+     "씬 동기화 on/off 지점이 2곳으로 나뉨 → 새로운 방 입장 경로가 생기면 다시 켜는 처리를 빠뜨릴 수 있음",
+     "개선 방향: 씬 이동을 \"전원 이동 / 나만 이동\"으로 감싼 함수로 통일"
+    ],
+    "code": [
+     {
+      "title": "수정 전 · 후 코드",
+      "file": "커밋 1efc6a5",
+      "lines": [],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/commit/1efc6a5755e8aa7e85a3e591815f99c4f8960c4c"
+      ],
+      "note": "NetworkFlowManager.cs 변경 내역으로 연결",
+      "code": "// 수정 전: 씬 동기화가 켜진 채 방을 나가며 아웃게임 씬 로드\nisLeavingToLobby = true;\n\nif (!PhotonNetwork.LeaveRoom())\n{\n    isLeavingToLobby = false;\n    PhotonNetwork.Disconnect();\n}\n\nSceneManager.LoadScene(SceneNames.OUT_GAME);\n\n// 수정 후: 나갈 때 씬 동기화 끄기\nisLeavingToLobby = true;\n\n// 켜 둔 채 방장이 아웃게임 씬을 불러오면 PUN이 그 씬을 방 속성에 기록하려 함\n//  → 방을 나가는 중이라 \"SetProperties not called ... Leaving\" 에러, 성공하면 남은 사람까지 아웃게임으로 끌려감\nPhotonNetwork.AutomaticallySyncScene = false;\n\nif (!PhotonNetwork.LeaveRoom())\n{\n    isLeavingToLobby = false;\n    PhotonNetwork.Disconnect();\n}\n\nSceneManager.LoadScene(SceneNames.OUT_GAME);\n\n// 다시 켜는 곳\npublic override void OnJoinedRoom()\n{\n    PhotonNetwork.AutomaticallySyncScene = true;\n    ...\n}"
+     }
+    ]
+   },
+   {
+    "title": "방 입장 · 생성 실패 후 로비 요청이 모두 막힘",
+    "s": [
+     "가득 찬 방 / 없는 방 코드로 입장에 실패한 뒤, 방 만들기 · 입장 · 퀵매치 버튼이 전부 반응하지 않음",
+     "로비 화면은 그대로인데 방 목록도 더 이상 갱신되지 않음"
+    ],
+    "h": [
+     "가설 1) 실패 후 앱 상태(FlowState)가 Lobby가 아닌 다른 상태로 남음",
+     "가설 2) 앱 상태는 Lobby인데 PUN의 실제 상태가 로비가 아님"
+    ],
+    "v": [
+     "가설 1: 실패 콜백에서 상태를 바꾸지 않으므로 FlowState는 계속 Lobby → 기각",
+     [
+      "가설 2: 실패 직후 PhotonNetwork.NetworkClientState를 확인하면 JoinedLobby가 아닌 ConnectedToMasterServer",
+      [
+       "방 입장 · 생성을 요청하면 PUN은 로비에서 빠져 게임 서버로 이동하고, 실패하면 마스터 서버로만 돌아옴 (로비에 자동 재입장하지 않음)"
+      ]
+     ],
+     "원인: PUN이 로비 밖(마스터 서버)에 남아 로비 요청이 나가지 못하고, 로비 밖이라 OnRoomListUpdate도 오지 않음"
+    ],
+    "f": [
+     "최종 실패 지점(입장 실패 · 생성 실패 · 퀵매치 실패 콜백 + 요청 자체가 false인 경우)에서 RejoinLobby() 호출",
+     "ConnectedToMasterServer일 때만 JoinLobby → 다른 상태에서 잘못 호출되지 않게",
+     "결과: 실패 메시지 표시 후 로비로 복귀, 이후 요청 정상 동작"
+    ],
+    "limit": [
+     "앱 상태와 PUN 상태가 따로 움직여서 생긴 문제 → 이후 로비 요청 가드에 PUN 상태 검사를 같이 넣음(RequireLobbyReady)"
+    ],
+    "code": [
+     {
+      "title": "수정 전 · 후 코드",
+      "file": "커밋 29a5822",
+      "lines": [],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/commit/29a582284e3bc7382a54c6e94b7cb01dca48f086"
+      ],
+      "note": "NetworkFlowManager.cs 변경 내역으로 연결",
+      "code": "// 수정 전: 실패 메시지만 띄우고 마스터 서버에 남음\npublic override void OnJoinRoomFailed(short returnCode, string message)\n{\n    RaiseError(msg);\n}\n\n// 수정 후: 최종 실패 시 로비 재입장\npublic void HandleJoinRoomFailed(short returnCode, string message)\n{\n    raiseError(GetJoinFailMessage(returnCode));\n    RejoinLobby();\n}\n\n// 방 입장, 생성 요청 시 PUN이 로비에서 빠지고 실패하면 마스터 서버에만 남음 → 로비 재입장 필요\nprivate void RejoinLobby()\n{\n    if (PhotonNetwork.NetworkClientState == ClientState.ConnectedToMasterServer)\n        PhotonNetwork.JoinLobby();\n}"
+     }
+    ]
+   },
+   {
+    "title": "풀에서 생성된 늑대가 'Follow' 상태를 찾지 못함 (풀 경로의 초기화 순서)",
+    "s": [
+     "밤 웨이브 몬스터를 NetPool(Photon + 풀)로 생성하도록 바꾼 뒤, 늑대가 'Follow' 상태를 찾지 못하는 오류 발생",
+     "몬스터 코드(팀원 담당)는 그대로인데 생성 경로만 바뀐 뒤 생김"
+    ],
+    "h": [
+     "가설 1) 늑대 프리팹의 상태 설정 누락",
+     "가설 2) 풀 경로에서 초기화 함수 호출 순서가 달라짐"
+    ],
+    "v": [
+     "가설 1: 일반 Instantiate로 만들면 정상 동작 → 프리팹 설정 문제 아님",
+     [
+      "가설 2: 풀 경로 호출 순서 확인",
+      [
+       "어댑터가 꺼진 오브젝트 반환 → Photon이 ViewID를 넣고 켬(Awake · OnEnable) → OnPhotonInstantiate → 풀 알림(OnGetFromPool) → AI 시작",
+       "전용 상태 등록(RegisterStates)은 Start에 있었는데, Start는 첫 프레임 Update 직전에야 호출됨"
+      ]
+     ],
+     "원인: 풀 경로에서는 AI 시작이 Start보다 먼저 일어나 아직 등록되지 않은 'Follow' 상태로 전환을 시도"
+    ],
+    "f": [
+     "RegisterStates 호출을 Start에서 Awake 끝으로 이동 → 켜지는 순간 상태가 이미 등록됨",
+     "풀 사용 규칙에 \"재사용 시 Start/Awake는 다시 안 불림, 초기화는 OnGetFromPool에서\" 주석 정리"
+    ],
+    "limit": [
+     "초기화 순서에 의존하는 코드는 생성 경로가 바뀌면 다시 깨질 수 있음 → 풀 대상 프리팹에 공통 규칙 공유 필요"
+    ],
+    "code": [
+     {
+      "title": "수정 전 · 후 코드",
+      "file": "커밋 451f7c2",
+      "lines": [],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/commit/451f7c2a8e482ac2eb2fe47b6dbaf2d0baabd231"
+      ],
+      "note": "MonsterMove.cs 변경 내역으로 연결",
+      "code": "// 수정 전: 상태 등록이 Start에 있음\nprivate void Awake()\n{\n    ...\n    patrolState = (MonsterPatrolState)stateGroup[MonsterState.Patrol];\n}\n\nprivate void Start()\n{\n    RegisterStates();\n}\n\n// 수정 후: Awake 끝에서 등록 → 풀 경로에서 AI가 바로 시작돼도 상태가 있음\nprivate void Awake()\n{\n    ...\n    patrolState = (MonsterPatrolState)stateGroup[MonsterState.Patrol];\n\n    RegisterStates();\n}"
+     }
+    ]
+   },
+   {
+    "title": "알림창 강제 종료 시 DOTween IndexOutOfRangeException",
+    "s": [
+     "포션 조합 등으로 공유 인벤 알림이 한꺼번에 들어와 알림 줄이 최대 개수를 넘으면 TweenManager.RemoveActiveTween에서 IndexOutOfRangeException"
+    ],
+    "cause": [
+     "맨 위 줄 강제 종료 → 토큰 취소 → UniTask가 fade.Kill() 호출 (DOTween 정리 도중)",
+     "ToUniTask(token)의 기본 동작은 취소돼도 정상 완료 → 후처리가 이어져 비활성화 → OnDisable에서 같은 트윈을 또 Kill"
+    ],
+    "f": [
+     "ToUniTask(TweenCancelBehaviour.KillAndCancelAwait, token) → 취소되면 후처리를 건너뜀",
+     "Stop()에서 Kill 전에 참조를 먼저 비워 재진입 시 중복 Kill 방지"
+    ],
+    "lesson": [
+     "DOTween 콜백 안에서 이어지는 코드는 DOTween 내부 처리 도중에 실행됨 → 같은 트윈을 다시 Kill하면 위험",
+     "같은 패턴을 쓰는 다른 곳은 후처리 내용이 달라 증상이 없었음 → 숨어 있다가 터지는 버그"
+    ],
+    "code": [
+     {
+      "title": "수정 전 · 후 코드",
+      "file": "커밋 930fe89",
+      "lines": [],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/commit/930fe892a67c52047c0cdd84200d75ff8d94f932"
+      ],
+      "note": "NotificationLineUI.cs 변경 내역으로 연결",
+      "code": "// 수정 전\ncanceled = await fade.ToUniTask(cancellationToken: token).SuppressCancellationThrow();\n...\nfade?.Kill();\n\n// 수정 후\ncanceled = await fade.ToUniTask(TweenCancelBehaviour.KillAndCancelAwait, cancellationToken: token).SuppressCancellationThrow();\n\nif (canceled)\n    return;\n\nfade = null;   // 이미 끝난 트윈. 이후 OnDisable → Stop()에서 다시 Kill하지 않게\nOnFinished?.Invoke(this);\n...\n\nTween t = fade;\nfade = null;        // 먼저 비워서 재진입 시 같은 트윈을 또 Kill하지 않게\nt?.Kill();"
+     }
+    ]
+   }
+  ],
   "retro": null,
   "links": [
    [
     "GitHub",
-    null
+    "https://github.com/Wanghyesung/NoMorePotion"
    ]
-  ]
+  ],
+  "role": "부팀장 · 멀티 동기화 · 세이브/로드",
+  "pdf": "pdf/nomorepotion.pdf",
+  "thumb": "img/nomorepotion/card.webp",
+  "hero": {
+   "src": "img/nomorepotion/card.webp",
+   "cap": "NoMorePotion 키 아트"
+  }
  },
  "dungeon": {
   "title": "DungeonAdventure",
@@ -98,15 +661,45 @@ const projects = {
     ],
     "code": [
      {
-      "title": "거리장 계산 (RoomTileGrid.cs 128~190줄)",
+      "title": "거리장 계산",
+      "file": "RoomTileGrid.cs",
+      "lines": [
+       [
+        128,
+        190
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Dungeon/Generation/RoomTileGrid.cs#L128-L190"
+      ],
       "code": "// 재계산마다 새로 할당하지 않고 재사용하는 버퍼 (방 하나당 한 번만 할당됨)\nprivate int[,] distancesBuffer;\nprivate bool[,] visitedBuffer;\nprivate readonly MinHeap<Vector2Int> heapBuffer = new MinHeap<Vector2Int>();\n\n// Dijkstra 알고리즘\npublic int[,] ComputeDistanceField(Vector2Int fromPos)\n{\n    if (distancesBuffer == null)\n    {\n        distancesBuffer = new int[Width, Height];\n        visitedBuffer = new bool[Width, Height];\n    }\n\n    // 거리 초기화 -> 무한대로\n    for (int x = 0; x < Width; x++)\n    {\n        for (int y = 0; y < Height; y++)\n        {\n            distancesBuffer[x, y] = int.MaxValue;\n        }\n    }\n    Array.Clear(visitedBuffer, 0, visitedBuffer.Length);\n    heapBuffer.Clear();\n\n    distancesBuffer[fromPos.x, fromPos.y] = 0;\n    heapBuffer.Enqueue(fromPos, 0);\n\n    // 힙이 빌때까지\n    while (heapBuffer.Count > 0)\n    {\n        Vector2Int curPos = heapBuffer.Dequeue();\n\n        // 이미 방문한 노드인지, 아니라면 이제 방문 체크\n        if (visitedBuffer[curPos.x, curPos.y]) continue;\n        visitedBuffer[curPos.x, curPos.y] = true;\n\n        // 4방향으로 이동\n        foreach(var dir in GridDirections.Direction)\n        {\n            Vector2Int nextPos = curPos + dir;\n\n            bool gridCondition = nextPos.x >= 0 && nextPos.y >= 0 && nextPos.x < Width && nextPos.y < Height;\n\n            // 범위 이내, Wall이 아니면\n            if(gridCondition && GetTile(nextPos) != TileType.Wall)\n            {\n                int moveCost = GetTile(nextPos) == TileType.Normal ? NORMAL_COST : ROUGH_COST;\n\n                // new거리 = 현 타일 + 이동비용\n                int newDist = distancesBuffer[curPos.x, curPos.y] + moveCost;\n                if (newDist < distancesBuffer[nextPos.x, nextPos.y])\n                {\n                    distancesBuffer[nextPos.x, nextPos.y] = newDist;\n                    heapBuffer.Enqueue(nextPos, newDist);\n                }\n\n            }\n        }\n    }\n\n    return distancesBuffer;\n}"
      },
      {
-      "title": "재계산 조건 (PlayerRoomTracker.cs 46~69줄)",
+      "title": "재계산 조건",
+      "file": "PlayerRoomTracker.cs",
+      "lines": [
+       [
+        46,
+        69
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Dungeon/Runtime/PlayerRoomTracker.cs#L46-L69"
+      ],
       "code": "private void FixedUpdate()\n{\n    if (curRuntimeData == null) return;\n\n    Vector2Int playerLocalPos = coordinateConverter.GetLocalPos(curRuntimeData.room, playerTransform.position);\n    bool playerInBounds = playerLocalPos.x >= 0 && playerLocalPos.y >= 0\n    && playerLocalPos.x < curRuntimeData.tileGrid.Width && playerLocalPos.y < curRuntimeData.tileGrid.Height;\n\n    if(playerInBounds)\n    {\n        CurrentPlayerTile = curRuntimeData.tileGrid.GetTile(playerLocalPos);\n\n        // 쫓아올 몬스터가 없거나 플레이어가 이전과 같은 타일에 머물러 있으면\n        // 결과가 동일하므로 재계산 건너뜀\n        bool hasChasers = curRuntimeData.spawnedMonsters.Count > 0;\n        bool playerMovedTile = playerLocalPos != lastComputedLocalPos;\n\n        if (hasChasers && playerMovedTile)\n        {\n            curRuntimeData.distanceField = curRuntimeData.tileGrid.ComputeDistanceField(playerLocalPos);\n            lastComputedLocalPos = playerLocalPos;\n        }\n    }\n}"
      },
      {
-      "title": "몬스터 이동 (Monster.cs 106~141줄)",
+      "title": "몬스터 이동",
+      "file": "Monster.cs",
+      "lines": [
+       [
+        106,
+        141
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Monster/Runtime/Monster.cs#L106-L141"
+      ],
       "code": "private void Chase()\n{\n    if (runtimeData == null || runtimeData.distanceField == null) return;\n\n    Vector2Int localPos = coordinateConverter.GetLocalPos(runtimeData.room, transform.position);\n    bool selfInBounds = localPos.x >= 0 && localPos.y >= 0\n    && localPos.x < runtimeData.tileGrid.Width && localPos.y < runtimeData.tileGrid.Height;\n    if (!selfInBounds) return;\n\n    Vector2Int bestDir = Vector2Int.zero;\n    int bestDist = runtimeData.distanceField[localPos.x, localPos.y];\n\n    foreach (Vector2Int dir in GridDirections.Direction)\n    {\n        Vector2Int nextPos = localPos + dir;\n\n        bool inBounds = nextPos.x >= 0 && nextPos.y >= 0\n        && nextPos.x < runtimeData.tileGrid.Width && nextPos.y < runtimeData.tileGrid.Height;\n\n        if (!inBounds) continue;\n\n        int dist = runtimeData.distanceField[nextPos.x, nextPos.y];\n        if (dist < bestDist)\n        {\n            bestDist = dist;\n            bestDir = dir;\n        }\n    }\n\n    float speedMultiplier = runtimeData.tileGrid.GetTile(localPos) == TileType.Rough\n                            ? RoomTileGrid.ROUGH_SPEED_MULTIPLIER : 1f;\n\n    Vector2 velocity = new Vector2(bestDir.x, bestDir.y).normalized * monsterData.MoveSpeed * speedMultiplier;\n\n    rb.linearVelocity = velocity;\n}"
      }
     ],
@@ -163,19 +756,59 @@ const projects = {
     ],
     "code": [
      {
-      "title": "방 배치: 랜덤 워크 (DungeonGenerator.cs 21~92줄)",
+      "title": "방 배치: 랜덤 워크",
+      "file": "DungeonGenerator.cs",
+      "lines": [
+       [
+        21,
+        92
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Dungeon/Generation/DungeonGenerator.cs#L21-L92"
+      ],
       "code": "public DungeonGraph Generate()\n{\n    int nextId = 0;\n    DungeonGraph graph = new DungeonGraph();\n    Dictionary<Vector2Int, Room> occupied = new Dictionary<Vector2Int, Room>();\n    Vector2Int currentPos = Vector2Int.zero;\n\n    int targetCount = Random.Range(minRooms, maxRooms + 1);\n    int attempts = 0;\n\n    // 시작(초기) 방\n    Room startRoom = new Room\n    {\n        Id = nextId,\n        Type = RoomType.Start,\n        GridPos = currentPos,\n        Size = Vector2Int.one,\n        ConnectedRoomIds = new List<int>()\n    };\n\n    nextId++;\n    graph.AddRoom(startRoom);\n    occupied.Add(currentPos, startRoom);\n\n    // 방 생성 루프\n    while(occupied.Count < targetCount && attempts < maxAttempts)\n    {\n        // 다음 방 위치\n        Vector2Int dir = GridDirections.Direction[Random.Range(0, GridDirections.Direction.Length)];\n        Vector2Int nextPos = currentPos + dir;\n\n        // 현재 방\n        Room currentRoom = occupied[currentPos];\n\n        // 다음 방의 키가 딕셔너리에 등록되어있다면\n        if (occupied.ContainsKey(nextPos))\n        {\n            // 다음 방(이미 존재함)\n            Room existingRoom = occupied[nextPos];\n\n            if (!currentRoom.ConnectedRoomIds.Contains(existingRoom.Id))\n            {\n                currentRoom.ConnectedRoomIds.Add(existingRoom.Id);\n                existingRoom.ConnectedRoomIds.Add(currentRoom.Id);\n            }\n        }\n        // 등록되어 있지 않다면\n        else\n        {\n            Room nextRoom = new Room\n            {\n                Id = nextId,\n                Type = RoomType.Normal,\n                GridPos = nextPos,\n                Size = Vector2Int.one,\n                ConnectedRoomIds = new List<int>()\n            };\n\n            nextId++;\n            graph.AddRoom(nextRoom);\n            occupied.Add(nextPos, nextRoom);\n\n            currentRoom.ConnectedRoomIds.Add(nextRoom.Id);\n            nextRoom.ConnectedRoomIds.Add(currentRoom.Id);\n        }\n\n        currentPos = nextPos;\n        attempts++;\n    }\n\n    return graph;\n}"
      },
      {
-      "title": "보스방 배치: BFS (DungeonTypeAssigner.cs 10~40줄)",
+      "title": "보스방 배치: BFS",
+      "file": "DungeonTypeAssigner.cs",
+      "lines": [
+       [
+        10,
+        40
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Dungeon/Generation/DungeonTypeAssigner.cs#L10-L40"
+      ],
       "code": "public void AssignBossRoom(DungeonGraph graph)\n{\n    int farDistance = -1;\n    int roomId = -1;\n\n    // 그래프 내 방에서\n    foreach (var room in graph.AllRooms)\n    {\n        // 스타트 방을 찾아서\n        if (room.Type == RoomType.Start)\n        {\n            Dictionary<int, int> distances = graph.ComputeDistances(room.Id);\n\n            // 거리가 가장 먼 방을 찾아\n            foreach (var distance in distances)\n            {\n                if (farDistance < distance.Value)\n                {\n                    roomId = distance.Key;\n                    farDistance = distance.Value;\n                }\n            }\n            break;\n        }\n    }\n\n    // 보스 방으로 설정\n    Room bossRoom = graph.GetRoom(roomId);\n    bossRoom.Type = RoomType.Boss;\n\n}"
      },
      {
-      "title": "방 내부 지형 (TileGridGenerator.cs 22~95줄)",
+      "title": "방 내부 지형",
+      "file": "TileGridGenerator.cs",
+      "lines": [
+       [
+        22,
+        95
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Dungeon/Generation/TileGridGenerator.cs#L22-L95"
+      ],
       "code": "public RoomTileGrid Generate(List<Vector2Int> doorPositions)\n{\n    // 랜덤으로 장애물 배치 전 작업(좌표 중 랜덤 값 불러오기)\n    // 1. 리스트에 좌표 전부 넣기 (벽 제외)\n    List<Vector2Int> innerTiles = new List<Vector2Int>();\n    for (int x = 1; x < width -1 ; x++)\n    {\n        for (int y = 1; y < height - 1; y++)\n        {\n            innerTiles.Add(new Vector2Int(x, y));\n        }\n    }\n\n    int attempts = 0;\n    while (attempts < maxAttempts)\n    {\n        RoomTileGrid roomTile = new RoomTileGrid(width, height);\n\n        // 벽 중에 door 제외\n        for (int x = 0; x < width; x++)\n        {\n            for (int y = 0; y < height; y++)\n            {\n                bool isBorder = x == 0 || x == width - 1\n                    || y == 0 || y == height - 1;\n\n                if(isBorder)\n                {\n                    Vector2Int pos = new Vector2Int(x, y);\n                    if(!doorPositions.Contains(pos))\n                    {\n                        // 문이 아닌 것들만 wall 타입 tile로\n                        roomTile.SetTile(pos, TileType.Wall);\n                    }\n                }\n            }\n        }\n\n        // 2. 리스트 랜덤으로 섞기 (Fisher-Yates 셔플)\n        for (int i = innerTiles.Count -1 ; i > 0; i--)\n        {\n            int randomIndex = UnityEngine.Random.Range(0, i+1);\n\n            Vector2Int tmp = innerTiles[randomIndex];\n            innerTiles[randomIndex] = innerTiles[i];\n            innerTiles[i] = tmp;\n        }\n\n        int wallCount = Mathf.CeilToInt(innerTiles.Count * wallRatio);\n        int roughCount = Mathf.CeilToInt(innerTiles.Count * roughRatio);\n\n        for (int i = 0; i < wallCount + roughCount; i++)\n        {\n            if (i < wallCount)\n            {\n                roomTile.SetTile(innerTiles[i], TileType.Wall);\n            }\n            else\n            {\n                roomTile.SetTile(innerTiles[i], TileType.Rough);\n            }\n\n        }\n\n        // 첫번째 문에서부터 모두 도달할수있다면 (다른 문은 nonWall에 포함되어있기에 )\n        if (roomTile.IsAllReachable(doorPositions[0]))\n            return roomTile;\n\n        attempts++;\n    }\n\n\n    throw new InvalidOperationException($\"maxAttempts({maxAttempts})번 시도했지만 유효한 지형을 생성하지 못했습니다.\");\n}"
      },
      {
-      "title": "연결성 검증: BFS (RoomTileGrid.cs 36~90줄)",
+      "title": "연결성 검증: BFS",
+      "file": "RoomTileGrid.cs",
+      "lines": [
+       [
+        36,
+        90
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Dungeon/Generation/RoomTileGrid.cs#L36-L90"
+      ],
       "code": "public bool IsAllReachable(Vector2Int startPos)\n{\n    int nonWallCount = 0;\n\n    // 1) \"이론적으로 도달해야하는 칸\" 개수 정하기 => Wall이 아닌 칸 (Normal + Rough 타일)\n    for (int x = 0; x < Width; x++)\n    {\n        for (int y = 0; y < Height; y++)\n        {\n            Vector2Int pos = new Vector2Int(x, y);\n            if (GetTile(pos) != TileType.Wall) nonWallCount++;\n        }\n    }\n\n    // 시작점부터 BFS 돌리기, WALL 제외 모두 닿을 수 있는지\n\n    // 2) BFS 준비\n    // 이미 가본 곳 = visited         가야할 곳 = position\n    HashSet<Vector2Int> visited = new HashSet<Vector2Int> ();\n    Queue<Vector2Int> position = new Queue<Vector2Int>();\n\n    // 3) 시작점 (문 좌표)을 방문 처리 후 대기열\n    visited.Add(startPos);\n    position.Enqueue(startPos);\n\n    // 4) 대기열이 전부 빌때까지  => 더이상 가 볼 곳이 없음\n    while (position.Count > 0)\n    {\n\n        // 5) 대기열에서 꺼냄 => FIFO라 가까운칸 먼저\n        Vector2Int curPos = position.Dequeue();\n\n        // 6) 현재 칸 기준 4방향 모두 확인\n        foreach (Vector2Int dir in GridDirections.Direction)\n        {\n            Vector2Int nextPos = curPos + dir;\n\n            // 7) 이웃하는 칸이 갈수 있는 곳인지 확인\n            // 조건 : 그리드 범위 안, wall이 아님, 아직 안가봄\n            bool condition = nextPos.x < Width && nextPos.x >= 0 && nextPos.y < Height && nextPos.y >= 0\n                && GetTile(nextPos)!= TileType.Wall\n                && !visited.Contains(nextPos);\n\n            // 8) 해당 조건에 통과 => 방문 처리 및 대기열에 추가\n            if(condition)\n            {\n                visited.Add(nextPos);\n                position.Enqueue(nextPos);\n            }\n        }\n    }\n\n    // 9) 1에서 구한 칸 수와 방문한 칸수가 같다면 고립 구역 없음 판정\n    return visited.Count == nonWallCount;\n}"
      }
     ],
@@ -228,15 +861,45 @@ const projects = {
     ],
     "code": [
      {
-      "title": "제네릭 베이스 채널 (EventChannelSO.cs)",
+      "title": "제네릭 베이스 채널",
+      "file": "EventChannelSO.cs",
+      "lines": [
+       [
+        1,
+        11
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Events/EventChannelSO.cs#L1-L11"
+      ],
       "code": "using System;\nusing UnityEngine;\n\npublic abstract class EventChannel<T> : ScriptableObject\n{\n    public event Action<T> OnEventRaised;\n    public void Raise(T value)\n    {\n        OnEventRaised?.Invoke(value);\n    }\n}"
      },
      {
-      "title": "발행자: 몬스터 사망 (Monster.cs 183~192줄)",
+      "title": "발행자: 몬스터 사망",
+      "file": "Monster.cs",
+      "lines": [
+       [
+        183,
+        192
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Monster/Runtime/Monster.cs#L183-L192"
+      ],
       "code": "private IEnumerator ReleaseAfterDeathAnim(MonsterData data, Vector3 pos)\n{\n    yield return new WaitForSeconds(deathAnimationDuration);\n\n    // 오브젝트 풀에 반납 (SetActive(false) + spawner.ReleaseMonster)\n    spawner.ReleaseMonster(sourcePrefab, this);\n\n    // 이벤트 발행\n    onMonsterKilledChannel.Raise(new MonsterDeathInfo { MonsterData = data, Position = pos });\n}"
      },
      {
-      "title": "구독자: 드랍 아이템 생성 (DropSpawner.cs)",
+      "title": "구독자: 드랍 아이템 생성",
+      "file": "DropSpawner.cs",
+      "lines": [
+       [
+        1,
+        28
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Item/DropSpawner.cs#L1-L28"
+      ],
       "code": "using UnityEngine;\n\npublic class DropSpawner : MonoBehaviour\n{\n    [SerializeField] private GameObject prefab;\n    [SerializeField] private MonsterDeathInfoEventChannel onMonsterKilledChannel;\n\n    private void OnEnable()\n    {\n        onMonsterKilledChannel.OnEventRaised += OnMonsterKilled;\n    }\n\n    private void OnDisable()\n    {\n        onMonsterKilledChannel.OnEventRaised -= OnMonsterKilled;\n    }\n\n    private void OnMonsterKilled(MonsterDeathInfo info)\n    {\n        DropTableRoller roller = new DropTableRoller();\n        ItemData item = roller.RollDrop(info.MonsterData.DropTable);\n\n        DroppedItem droppedItem = ObjectPoolManager.Instance.Get<DroppedItem>(prefab);\n        droppedItem.transform.position = info.Position;\n        droppedItem.SourcePrefab = prefab;\n        droppedItem.SetItem(item);\n    }\n}"
      }
     ],
@@ -288,15 +951,45 @@ const projects = {
     ],
     "code": [
      {
-      "title": "슬롯 동적 생성 (InventorySlotSpawner.cs)",
+      "title": "슬롯 동적 생성",
+      "file": "InventorySlotSpawner.cs",
+      "lines": [
+       [
+        1,
+        29
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Item/InventorySlotSpawner.cs#L1-L29"
+      ],
       "code": "using UnityEngine;\nusing System.Collections.Generic;\n\npublic class InventorySlotSpawner : MonoBehaviour\n{\n    [SerializeField] private Inventory inventory;\n    [SerializeField] private GameObject slotPrefab;\n    [SerializeField] private Transform slotContainer;\n    private List<InventorySlotUI> slots = new List<InventorySlotUI>();\n\n    public IEnumerable<InventorySlotUI> AllSlots => slots;\n\n    private void Start()\n    {\n        for (int i = 0; i < inventory.InventorySize; i++)\n        {\n            GameObject slotObj = Instantiate(slotPrefab,slotContainer);\n            InventorySlotUI slot = slotObj.GetComponent<InventorySlotUI>();\n            \n            slot.SetIndex(i);\n\n            slots.Add(slot);\n\n            InventoryClickHandler handler = slotObj.AddComponent<InventoryClickHandler>();\n            handler.SetInventory(inventory);\n        }\n    }\n\n}"
      },
      {
-      "title": "인벤토리 열림 시 입력 차단 (InventoryUIController.cs)",
+      "title": "인벤토리 열림 시 입력 차단",
+      "file": "InventoryUIController.cs",
+      "lines": [
+       [
+        1,
+        31
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Item/InventoryUIController.cs#L1-L31"
+      ],
       "code": "using UnityEngine;\n\npublic class InventoryUIController : MonoBehaviour\n{\n    [SerializeField] private GameObject inventoryPanel;\n    private PlayerInputActions playerInput;\n\n    private void Start()\n    {\n        playerInput = PlayerActionManager.Instance.Actions;\n    }\n\n    private void Update()\n    {\n        if(playerInput.UI.ToggleInventory.WasPressedThisFrame())\n        {\n            inventoryPanel.SetActive(!inventoryPanel.activeSelf);\n\n            if (inventoryPanel.activeSelf)\n            {\n                PlayerActionManager.Instance.Actions.Player.Disable();\n            }\n            else\n            {\n                PlayerActionManager.Instance.Actions.Player.Enable();\n            }\n        }\n\n    }\n\n}"
      },
      {
-      "title": "ESC 책임 분리, 여는 쪽 (PausePanelTrigger.cs)",
+      "title": "ESC 책임 분리, 여는 쪽",
+      "file": "PausePanelTrigger.cs",
+      "lines": [
+       [
+        1,
+        24
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/GameFlow/PausePanelTrigger.cs#L1-L24"
+      ],
       "code": "using UnityEngine;\n\n// 패널이 꺼져있을 때만 ESC로 열어줌. 닫는 건 ClosablePanel이 담당(패널이 켜져있을 때만 반응)하므로 서로 겹치지 않음\npublic class PausePanelTrigger : MonoBehaviour\n{\n    [SerializeField] private GameObject settingsPanel;\n\n    private PlayerInputActions playerInput;\n\n    private void Start()\n    {\n        playerInput = PlayerActionManager.Instance.Actions;\n    }\n\n    private void Update()\n    {\n        if (settingsPanel.activeSelf) return;\n\n        if (playerInput.UI.Cancel.WasPressedThisFrame())\n        {\n            settingsPanel.SetActive(true);\n        }\n    }\n}"
      }
     ],
@@ -336,13 +1029,15 @@ const projects = {
      "트리거 크기 조건을 정의하고 −3(한쪽 틈 0.5칸)으로 결정",
      "결과: 문에 끼는 현상과 트리거를 건너뛰고 방을 통과하는 경우가 모두 없어짐"
     ],
-    "imgs": [
+    "s_imgs": [
      {
       "src": "img/dungeon/door-before.webp",
       "cap": "해결 전: 중심 좌표 치우침",
       "w": 461,
       "h": 391
-     },
+     }
+    ],
+    "f_imgs": [
      {
       "src": "img/dungeon/door-after.mp4",
       "cap": "해결 후: 밀림 없이 이동 (GIF)",
@@ -375,6 +1070,17 @@ const projects = {
     "code": [
      {
       "title": "수정 후 ClearDungeon()",
+      "file": "DungeonRenderer.cs",
+      "lines": [
+       [
+        242,
+        284
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/blob/9a4f868f9e8ece456be54efc110ca23c0f4b44d7/Assets/Scripts/Dungeon/Runtime/DungeonRenderer.cs#L242-L284"
+      ],
+      "note": "수정 커밋 9a4f868 기준",
       "code": "// 수정 후\nprivate void ClearDungeon()\n{\n    // 드랍된 아이템 전부 제거\n    foreach (var item in new List<DroppedItem>(DroppedItem.Active))\n    {\n        ObjectPoolManager.Instance.Release<DroppedItem>(item.SourcePrefab, item);\n    }\n\n    // 투사체 전부 제거\n    foreach (var projectile in new List<Projectile>(Projectile.Active))\n    {\n        ObjectPoolManager.Instance.Release<Projectile>(projectile.SourcePrefab, projectile);\n    }\n\n    foreach (RoomRuntimeData data in runData.Values)\n    {\n        // 몬스터 제거\n        foreach (Monster monster in data.spawnedMonsters)\n        {\n            monster.spawner.ReleaseMonster(monster.sourcePrefab, monster);\n        }\n\n        Destroy(data.roomObject);\n        foreach (var door in data.doors) Destroy(door);\n        foreach (var decoration in data.decorations) Destroy(decoration);\n    }\n\n    tilemap.ClearAllTiles();\n    runData.Clear();\n}"
      }
     ]
@@ -391,7 +1097,10 @@ const projects = {
     "https://www.youtube.com/watch?v=sN9aghAYg_8"
    ]
   ],
-  "video": "sN9aghAYg_8"
+  "video": "sN9aghAYg_8",
+  "role": "전체 설계·구현",
+  "pdf": "pdf/dungeon.pdf",
+  "thumb": "img/dungeon/card.webp"
  },
  "monster": {
   "title": "뱀파이어 서바이벌류",
@@ -448,10 +1157,30 @@ const projects = {
     "code": [
      {
       "title": "이동 (FixedUpdate)",
+      "file": "MonsterAIMove.cs",
+      "lines": [
+       [
+        61,
+        98
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/MonsterAIMove.cs#L61-L98"
+      ],
       "code": " private void FixedUpdate()\n {\n     if( m_player == null) return;\n\n     // 분리로직 방향 (주변 몬스터로부터 밀려나는 방향)\n     Vector2 separateDir = GetSeparateDir();\n\n     Vector2 chaseDir = Vector2.zero;\n     if (LockDir == false)\n         // 평소: 실시간 플레이어 추적\n         chaseDir = GetChaseDir();\n     else\n         // 대쉬스킬 중: 고정된 방향 유지\n         chaseDir = m_prevDirection;\n\n     // 플레이어 추적 + 타 몬스터 밀려남\n     Vector2 finalDir = (chaseDir + separateDir).normalized;\n\n     // 움직임 최종 로직\n     m_monsterRb.MovePosition(m_monsterRb.position + finalDir * m_monster.Info.Speed * MoveWeight * Time.fixedDeltaTime);\n\n     bool isMoving = finalDir.sqrMagnitude > 0.01f;\n\n     // ======== 애니메이션 ========\n     if (m_animTable != null)\n     {\n         m_animTable.SetBool(eEntityState.Run, isMoving);\n     }\n\n     if (m_animator != null)\n     {\n         m_animator.SetFloat(\"Horizontal\", chaseDir.x);\n         m_animator.SetFloat(\"Vertical\", chaseDir.y);\n     }\n\n     // \n     m_prevDirection = chaseDir;\n }"
      },
      {
       "title": "분리 로직 (GetSeparateDir)",
+      "file": "MonsterAIMove.cs",
+      "lines": [
+       [
+        100,
+        120
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/MonsterAIMove.cs#L100-L120"
+      ],
       "code": "// 분리 로직 -> 나 제외 주변 몬스터 확인 후 겹치지 않도록 방향 제어\nprivate Vector2 GetSeparateDir()\n{\n    Vector2 separation = Vector2.zero;\n\n    // 반경 내 몬스터 탐색\n    int count = Physics2D.OverlapCircle(transform.position, m_checkRadius, m_contactFilter ,m_overlapBuffer);\n\n    for (int i = 0; i< count; i++)  \n    {\n        Collider2D other = m_overlapBuffer[i];\n\n        // 자기 자신 제외\n        if (other == m_myCollider) continue;\n\n        // 타 몬스터 -> 나 방향 벡터 누적\n        separation += m_monsterRb.position - other.attachedRigidbody.position;\n    }\n\n    return separation.normalized;\n}"
      }
     ],
@@ -485,6 +1214,16 @@ const projects = {
     "code": [
      {
       "title": "MonsterSkillData",
+      "file": "MonsterSkillData.cs",
+      "lines": [
+       [
+        4,
+        47
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/Skill/MonsterSkillData.cs#L4-L47"
+      ],
       "code": "/// <summary>\n/// 몬스터 액티브 스킬 공통 베이스.\n/// 쿨타임 체크 -> 발동 조건 체크 -> 중복 실행 방지 -> 코루틴 실행 -> 종료 처리 흐름을 통일\n/// 실제 스킬 동작(SkillRoutine)만 하위 클래스에서 구현하도록 책임을 분리\n/// </summary>\npublic abstract class MonsterSkillData : SkillData\n{\n    protected abstract string SkillId { get; }\n\n    public override void Init(Skill skill)\n    {\n        base.Init(skill);\n        skill.CoolTimer.SetCool(SkillId, skill.Data.CoolTime, 0, false, null);\n    }\n\n    public override void GameUpdate(Skill skill)\n    {\n        Monster monster = skill.Owner as Monster;\n        if (monster == null) return;\n\n        if (!skill.CoolTimer.IsCoolComp(SkillId)) return;  // 쿨타임 체크\n        if (!CanUseSkill(monster)) return;                // 발동 조건 체크\n        if (!monster.TryStartSkill()) return;             // 중복 실행 방지\n\n        skill.CoolTimer.RefreshCool(SkillId);\n        monster.StartCoroutine(RunSkill(monster, skill)); // 코루틴 실행\n    }\n\n    /// <summary>\n    /// 쿨타임이 다 됐을 때 스킬을 발동할지 여부. (ex. RangeSkill의 사거리 체크)\n    /// </summary>\n    protected virtual bool CanUseSkill(Monster monster) => true;\n\n    private IEnumerator RunSkill(Monster monster, Skill skill)\n    {\n        yield return SkillRoutine(monster, skill);\n        monster.EndSkill();\n    }\n\n    /// <summary>\n    /// 스킬의 실제 동작. 종료 시 EndSkill()은 베이스에서 자동 호출하므로 구현부에서 호출할 필요 없음.\n    /// </summary>\n    protected abstract IEnumerator SkillRoutine(Monster monster, Skill skill);\n}"
      }
     ],
@@ -513,10 +1252,30 @@ const projects = {
     "code": [
      {
       "title": "기본 근접 공격 (CheckAttack)",
+      "file": "Monster.cs",
+      "lines": [
+       [
+        138,
+        160
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/Monster.cs#L138-L160"
+      ],
       "code": "// ======== 기본 근접 공격 ========\nprivate void CheckAttack()\n{\n    Player target = GameManager.m_Instance.Player;\n    if (target == null) return;\n    Vector2 fiff = target.Position - transform.position;\n    float len = fiff.magnitude;\n    if(len < m_SOMonsterInfo.BaseAttackRange)\n    {\n        m_curAttackTime += Time.deltaTime;     // 사거리 이내면 공격 타이머 누적\n        if (m_curAttackTime >= m_baseAttackTime) // 타이머 도달 시 데미지\n        {\n            m_baseDamageInfo.Dmg = m_monsterInfo.Attack;\n            GameManager.m_Instance.Player.TakeDamage(m_baseDamageInfo);\n            m_curAttackTime = 0.0f;\n        }\n    }\n    else\n    {\n        m_curAttackTime = 0.0f; // 사거리에서 벗어나면 타이머 초기화\n    }\n}"
      },
      {
       "title": "피격 처리 (TakeDamage, HitEffect)",
+      "file": "Monster.cs",
+      "lines": [
+       [
+        85,
+        109
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/Monster.cs#L85-L109"
+      ],
       "code": "public void TakeDamage(DamageInfo _damage)\n{\n    m_monsterInfo.HP -= _damage.Dmg;\n\n    if(IsDead())\n    {\n        Die();\n    }\n    else\n    {\n        // 피격 중 중복 실행 방지\n        if (m_hitCoroutine != null)\n            StopCoroutine(m_hitCoroutine);\n        m_hitCoroutine = StartCoroutine(HitEffect());\n        SoundManager.m_Instance.PlaySfx(m_audioDamaged);\n    }\n}\n\nprivate IEnumerator HitEffect()\n{\n    m_renderer.color = m_changeColor;\n    yield return m_waitTime;\n    m_renderer.color = m_originColor;\n\n    m_hitCoroutine = null;\n}"
      }
     ]
@@ -601,7 +1360,9 @@ const projects = {
    "cap": "뱀파이어 서바이벌류 타이틀 화면",
    "w": 898,
    "h": 460
-  }
+  },
+  "role": "몬스터 시스템 전담",
+  "pdf": "pdf/monster.pdf"
  },
  "infectstella": {
   "title": "InfectStella",
@@ -762,19 +1523,59 @@ const projects = {
     ],
     "code": [
      {
-      "title": "컴포넌트 초기화 · 콜백 연결 (Item.cs 36~71줄)",
+      "title": "컴포넌트 초기화 · 콜백 연결",
+      "file": "Item.cs",
+      "lines": [
+       [
+        36,
+        71
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/Item.cs#L36-L71"
+      ],
       "code": "private void Awake()\n{\n    if (data == null)\n    {\n        Debug.LogError($\"{gameObject.name} ItemDataSO가 연결되지 않음\", this);\n        gameObject.SetActive(false);\n        return;\n    }\n\n    // 아이템 물리 Init\n    physics = GetComponent<ItemPhysics>();\n    if (!physics.Init(data.Weight))\n    {\n        Debug.LogError($\"{gameObject.name} 켜진 콜라이더가 없음\", this);\n        gameObject.SetActive(false);\n        return;\n    }\n\n    ...\n\n    // 네트워크\n    network = GetComponent<ItemNetwork>();\n    network.Init(ExecuteShoot, ApplyStopSync, ExecuteDrop, TryMarkRemoved);\n\n    // ItemHit\n    hit = GetComponent<ItemHit>();\n    hit.Init(network.GetOwnerActorNumber, data, OnUsed);\n\n    ChangeState(State.Placed);\n}"
      },
      {
-      "title": "상태 전환 (Item.cs 99~149줄)",
+      "title": "상태 전환",
+      "file": "Item.cs",
+      "lines": [
+       [
+        99,
+        149
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/Item.cs#L99-L149"
+      ],
       "code": "private void ChangeState(State newState)\n{\n    ...\n\n    State prevState = CurrentState;\n    CurrentState = newState;\n\n    switch (newState)\n    {\n        case State.Placed:\n            physics.SetPhysics(false);\n            physics.SetColliders(true); // 레이캐스트 대상\n            hit.Deactivate(); // 히트박스 꺼짐\n            ...\n            break;\n\n        case State.Grabbed:\n            physics.SetPhysics(false);\n            physics.SetColliders(false); // 몸, 벽이랑 부딪히지 않게\n            hit.Deactivate();\n            break;\n\n        case State.Dropped:\n            physics.SetColliders(true);\n            physics.SetPhysics(true);\n            hit.Deactivate();\n            stopTimer = 0f;\n            break;\n\n        case State.Thrown:\n            physics.SetColliders(true);\n            physics.SetPhysics(true);\n            hit.Activate(shooterActorNumber, isLocalReleaser);\n            stopTimer = 0f;\n            break;\n\n        default:\n            Debug.LogError($\"[Item] {data.ItemName} 처리하지 않는 상태 {newState}\", this);\n            break;\n    }\n\n    ...\n}"
      },
      {
-      "title": "IUsable 사용 우선 판정 (ItemHit.cs 87~93줄)",
+      "title": "IUsable 사용 우선 판정",
+      "file": "ItemHit.cs",
+      "lines": [
+       [
+        87,
+        93
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ItemHit.cs#L87-L93"
+      ],
       "code": "// 사용가능한 아이템(부활 주사기 등) 먼저 판정\nif(usable != null && usable.TryUse(new HitContext(collision.gameObject, attackerActorNumber)))\n{\n    Debug.Log($\"[ItemHit] Usable TryUse 사용 : {collision.gameObject.name}, 사용자 {attackerActorNumber}\", this);\n    onUsed?.Invoke();\n    return;\n}"
      },
      {
-      "title": "바닥 중심 계산 (ColliderBoundsUtil.cs 11~62줄)",
+      "title": "바닥 중심 계산",
+      "file": "ColliderBoundsUtil.cs",
+      "lines": [
+       [
+        11,
+        62
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/ColliderBoundsUtil.cs#L11-L62"
+      ],
       "code": "public static bool TryGetUprightBottomCenter(Transform root, Collider[] colliders, out Vector3 bottomCenter)\n{\n    bottomCenter = Vector3.zero;\n\n    Vector3 min = Vector3.positiveInfinity;\n    Vector3 max = Vector3.negativeInfinity;\n    bool found = false;\n\n    foreach (Collider col in colliders)\n    {\n        if (!col.enabled) continue;\n\n        if (!TryGetLocalBox(col, out Bounds localBounds))\n            return false;\n\n        Transform colliderTransform = col.transform;\n        Vector3 center = localBounds.center;\n        Vector3 extents = localBounds.extents;\n\n        // 로컬 상자 꼭짓점 8개 (축마다 -절반 / +절반)\n        for (int sx = -1; sx <= 1; sx += 2)\n        for (int sy = -1; sy <= 1; sy += 2)\n        for (int sz = -1; sz <= 1; sz += 2)\n        {\n            Vector3 localCorner = center + new Vector3(sx * extents.x, sy * extents.y, sz * extents.z);\n\n            // 콜라이더 기준 → 월드 → 루트 기준\n            // 루트 회전이 되돌려져 놓인 자세와 무관하게 \"똑바로 선 기준\"이 됨\n            Vector3 worldCorner = colliderTransform.TransformPoint(localCorner);\n            Vector3 rootCorner = root.InverseTransformPoint(worldCorner);\n\n            min = Vector3.Min(min, rootCorner);\n            max = Vector3.Max(max, rootCorner);\n        }\n\n        found = true;\n    }\n\n    if (!found)\n        return false;\n\n    bottomCenter = new Vector3((min.x + max.x) * 0.5f, min.y, (min.z + max.z) * 0.5f);\n    return true;\n}"
      }
     ],
@@ -832,15 +1633,50 @@ const projects = {
     ],
     "code": [
      {
-      "title": "Shoot 송수신 · 판정 컴퓨터 지정 (ItemNetwork.cs 52~75줄)",
+      "title": "Shoot 송수신 · 판정 컴퓨터 지정",
+      "file": "ItemNetwork.cs",
+      "lines": [
+       [
+        52,
+        75
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ItemNetwork.cs#L52-L75"
+      ],
       "code": "public void SendShoot(Vector3 startPos, Quaternion startRot, Vector3 force)\n{\n    if(!PhotonNetwork.InRoom)\n    {\n        Debug.LogWarning($\"현재 방에 들어가있지 않음\");\n        return;\n    }\n\n    photonView.RPC(nameof(RpcShoot), RpcTarget.All,startPos, startRot, force);\n}\n\n[PunRPC]\nprivate void RpcShoot(Vector3 startPos, Quaternion startRot, Vector3 force, PhotonMessageInfo info)\n{\n    Debug.Log($\"[ItemNetwork] shoot 수신: 보낸 사람 actorNumber {info.Sender.ActorNumber}, / 내가 보낸사람(판정 컴퓨터)?: {info.Sender.IsLocal}\" ,this);\n\n    if (onShootReceived == null)\n    {\n        Debug.LogError(\"[ItemNetwork] Init 안 됨, Shoot 수신 처리 불가\", this);\n        return;\n    }\n\n    onShootReceived.Invoke(startPos, startRot, force, info.Sender.ActorNumber, info.Sender.IsLocal);\n}"
      },
      {
-      "title": "판정 컴퓨터에서만 적중 처리 (ItemHit.cs 64~115줄)",
+      "title": "판정 컴퓨터에서만 적중 처리",
+      "file": "ItemHit.cs",
+      "lines": [
+       [
+        64,
+        115
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ItemHit.cs#L64-L115"
+      ],
       "code": "private void OnCollisionEnter(Collision collision)\n{\n    ...\n\n    // 활성화 상태 아니거나 이미 맞은 경우 무시\n    if (!isActive || isHit)\n        return;\n\n    // 이펙트\n    PlayHitFeedback(collision.GetContact(0).point);\n\n    // 던진사람 컴퓨터에서만 판정, 나머지 컴퓨터는 물리 반응만\n    if (!isLocalThrower)\n        return;\n\n    // 본인이 맞은 경우 무시\n    if (getOwnerActorNumber(collision.collider) == attackerActorNumber)\n        return;\n\n    isHit = true;\n\n    // 사용가능한 아이템(부활 주사기 등) 먼저 판정\n    if(usable != null && usable.TryUse(new HitContext(collision.gameObject, attackerActorNumber)))\n    {\n        Debug.Log($\"[ItemHit] Usable TryUse 사용 : {collision.gameObject.name}, 사용자 {attackerActorNumber}\", this);\n        onUsed?.Invoke();\n        return;\n    }\n\n    // 사용가능한 아이템이 아니면 공격 데미지\n    Debug.Log($\"[ItemHit] 적중: {collision.collider.name}, 데미지 {damageSource.Damage}, 공격자 {attackerActorNumber}\", this);\n\n    ...\n}"
      },
      {
-      "title": "정지 판정 → 보정 송신 (Item.cs 73~95줄, 196~212줄)",
+      "title": "정지 판정 → 보정 송신",
+      "file": "Item.cs",
+      "lines": [
+       [
+        73,
+        95
+       ],
+       [
+        196,
+        212
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/Item.cs#L73-L95",
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/Item.cs#L196-L212"
+      ],
       "code": "private void FixedUpdate()\n{\n    if (CurrentState != State.Thrown && CurrentState != State.Dropped)\n        return;\n\n    if (physics.IsBelowStopThreshold())\n    {\n        stopTimer += Time.fixedDeltaTime;\n        if (stopTimer > requiredStopDuration)\n        {\n            ChangeState(State.Placed);\n            // 판정 컴퓨터만 최종 위치를 나머지에게 보냄 (자신은 이미 그 위치)\n            if (isLocalReleaser)\n            {\n                network.SendStop(transform.position, transform.rotation);\n            }\n        }\n    }\n    else\n    {\n        stopTimer = 0f;\n    }\n}\n\nprivate void ApplyStopSync(Vector3 pos, Quaternion rot)\n{\n    if (CurrentState == State.Grabbed)\n    {\n        Debug.Log($\"[Item]{data.ItemName} 정지 보정 무시: 이미 누가 들고 있음\", this);\n        return;\n    }\n\n    if (CurrentState == State.Thrown || CurrentState == State.Dropped)\n        ChangeState(State.Placed);\n\n\n    float correction = Vector3.Distance(transform.position, pos);\n    Debug.Log($\"[Item]{data.ItemName} 정지 보정: 이동 거리{correction:F3}m\", this);\n\n    transform.SetPositionAndRotation(pos, rot);\n}"
      }
     ],
@@ -892,15 +1728,45 @@ const projects = {
     ],
     "code": [
      {
-      "title": "Convex 콜라이더 생성 (ItemColliderFitter.cs 83~141줄)",
+      "title": "Convex 콜라이더 생성",
+      "file": "ItemColliderFitter.cs",
+      "lines": [
+       [
+        83,
+        141
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Editor/ItemColliderFitter.cs#L83-L141"
+      ],
       "code": "private static void FitConvexColliders()\n{\n    if (!TryGetModel(out GameObject selected, out Transform model))\n        return;\n\n    // Box 방식(Model에 직접 붙인 콜라이더)과 섞이지 않게 중단\n    if (model.GetComponent<Collider>() != null)\n    {\n        Debug.LogWarning($\"[ItemColliderFitter] {selected.name}: Model에 콜라이더가 이미 있음 (Box 방식). 지우고 다시 실행\", model);\n        return;\n    }\n\n    // 메시 목록을 먼저 모음 (아래에서 Col_ 자식을 지우고 만들기 때문에, 순회 중에 자식 목록이 바뀌지 않도록)\n    MeshFilter[] filters = model.GetComponentsInChildren<MeshFilter>();   // 메시 데이터를 가진 컴포넌트. 기본값: 꺼진 오브젝트 제외\n    if (filters.Length == 0)\n    {\n        Debug.LogWarning($\"[ItemColliderFitter] {selected.name}: Model 아래 MeshFilter 없음\", model);\n        return;\n    }\n\n    WarnMeshChildColliders(model);\n    RemoveColliderChildren(model);\n\n    // 실제로 만든 콜라이더 수 (로그용)\n    int created = 0;\n    foreach (MeshFilter filter in filters)\n    {\n        Mesh mesh = filter.sharedMesh;                         // 에셋 원본 메시 참조 (mesh 프로퍼티는 복사본을 만들어 에셋 연결이 끊기므로 사용 안 함)\n        if (mesh == null)\n            continue;\n\n        Renderer renderer = filter.GetComponent<Renderer>();   // 같은 오브젝트의 렌더러\n        // 화면에 안 보이는 메시는 제외\n        if (renderer != null && !renderer.enabled)\n            continue;\n\n        GameObject colObj = new GameObject(COLLIDER_PREFIX + filter.name);   // 콜라이더 전용 오브젝트\n        colObj.transform.SetParent(model, false);\n        // 새로 만든 오브젝트를 되돌리기 대상으로 기록 (Ctrl+Z 시 삭제됨)\n        Undo.RegisterCreatedObjectUndo(colObj, UNDO_NAME);\n\n        // 메시 자식과 같은 월드 자세로 맞춤 → 외형과 콜라이더가 정확히 겹침\n        colObj.transform.SetPositionAndRotation(filter.transform.position, filter.transform.rotation);\n        colObj.transform.localScale = filter.transform.lossyScale;            // Model 스케일이 1이라 월드 스케일 = Model 기준 로컬 스케일\n\n        MeshCollider meshCol = colObj.AddComponent<MeshCollider>();\n        meshCol.sharedMesh = mesh;\n        meshCol.convex = true;\n\n        if (!mesh.isReadable)   // 임포트 설정 Read/Write 꺼짐 → 스케일 조건에 따라 빌드에서 문제될 수 있음\n        {\n            Debug.LogWarning($\"[ItemColliderFitter] {filter.name}: 메시 Read/Write 꺼짐. 빌드에서 콜라이더 확인 필요\", filter);\n        }\n\n        created++;\n    }\n\n    Debug.Log($\"[ItemColliderFitter] {selected.name}: Convex 콜라이더 {created}개 생성\", model);\n}"
      },
      {
-      "title": "미리보기 씬 촬영 (ItemIconCapturer.cs 55~120줄)",
+      "title": "미리보기 씬 촬영",
+      "file": "ItemIconCapturer.cs",
+      "lines": [
+       [
+        55,
+        120
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Editor/ItemIconCapturer.cs#L55-L120"
+      ],
       "code": "private static bool TryCapture(GameObject prefab, out string path)\n{\n    path = $\"{ICON_FOLDER}/Icon_{prefab.name}.png\";\n\n    // 미리보기 전용 씬 (열린 씬과 분리, 닫으면 안의 오브젝트도 같이 정리됨)\n    Scene previewScene = EditorSceneManager.NewPreviewScene();\n    RenderTexture renderTexture = null;\n    Texture2D texture = null;\n\n    try\n    {\n        // 프리팹 복사본을 미리보기 씬에 생성 (에디터 모드라 Item.Awake 등은 실행되지 않음)\n        GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, previewScene);\n\n        if (!TryGetRendererBounds(instance, out Bounds bounds))\n        {\n            Debug.LogWarning($\"[ItemIconCapturer] 렌더러 없음: {prefab.name}\", prefab);\n            return false;\n        }\n\n        // 카메라: 미리보기 씬에 두고, 그 씬만 그리도록 지정\n        GameObject cameraObject = new GameObject(\"IconCamera\");\n        SceneManager.MoveGameObjectToScene(cameraObject, previewScene);\n        Camera camera = cameraObject.AddComponent<Camera>();\n        camera.enabled = false;          // 자동으로 그리지 않고, 아래에서 한 번만\n        camera.scene = previewScene;\n        SetupCamera(camera, bounds);\n\n        // 조명: 미리보기 씬에는 기본 조명이 없음\n        GameObject lightObject = new GameObject(\"IconLight\");\n        SceneManager.MoveGameObjectToScene(lightObject, previewScene);\n        Light light = lightObject.AddComponent<Light>();\n        light.type = LightType.Directional;\n        lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);\n\n        renderTexture = new RenderTexture(ICON_SIZE, ICON_SIZE, 24, RenderTextureFormat.ARGB32);\n        camera.targetTexture = renderTexture;\n        camera.Render();\n\n        RenderTexture previousActive = RenderTexture.active;\n        RenderTexture.active = renderTexture;\n\n        texture = new Texture2D(ICON_SIZE, ICON_SIZE, TextureFormat.RGBA32, false);\n        texture.ReadPixels(new Rect(0, 0, ICON_SIZE, ICON_SIZE), 0, 0);\n        texture.Apply();\n\n        RenderTexture.active = previousActive;\n        camera.targetTexture = null;\n\n        Directory.CreateDirectory(ICON_FOLDER);\n        File.WriteAllBytes(path, texture.EncodeToPNG());\n        AssetDatabase.ImportAsset(path);\n\n        return true;\n    }\n    finally\n    {\n        // 씬을 닫으면 복사본·카메라·조명이 함께 사라짐\n        EditorSceneManager.ClosePreviewScene(previewScene);\n\n        if (renderTexture != null)\n            Object.DestroyImmediate(renderTexture);\n        if (texture != null)\n            Object.DestroyImmediate(texture);\n    }\n}"
      },
      {
-      "title": "SO 아이콘 자동 연결 (ItemIconCapturer.cs 188~215줄)",
+      "title": "SO 아이콘 자동 연결",
+      "file": "ItemIconCapturer.cs",
+      "lines": [
+       [
+        188,
+        215
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Editor/ItemIconCapturer.cs#L188-L215"
+      ],
       "code": "private static bool TryAssignIcon(Item item, string path)\n{\n    if (item.ItemData == null)\n    {\n        Debug.LogWarning($\"[ItemIconCapturer] ItemData 없음: {item.name}\", item);\n        return false;\n    }\n\n    Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);\n    if (sprite == null)\n    {\n        Debug.LogWarning($\"[ItemIconCapturer] Sprite 로드 실패: {path}\");\n        return false;\n    }\n\n    SerializedObject serializedData = new SerializedObject(item.ItemData);\n    SerializedProperty iconProperty = serializedData.FindProperty(\"icon\");   // ItemDataSO의 필드 이름\n    if (iconProperty == null)\n    {\n        Debug.LogWarning(\"[ItemIconCapturer] ItemDataSO에 'icon' 필드 없음 (이름이 바뀌었는지 확인)\", item.ItemData);\n        return false;\n    }\n\n    iconProperty.objectReferenceValue = sprite;\n    serializedData.ApplyModifiedProperties();   // 값 반영 + Undo 기록 + 저장 필요 표시\n\n    return true;\n}"
      }
     ]
@@ -935,15 +1801,45 @@ const projects = {
     ],
     "code": [
      {
-      "title": "시선 대상 탐지 (PlayerInteractor.cs 56~106줄)",
+      "title": "시선 대상 탐지",
+      "file": "PlayerInteractor.cs",
+      "lines": [
+       [
+        56,
+        106
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Player/PlayerInteractor.cs#L56-L106"
+      ],
       "code": "private void LateUpdate()\n{\n    IInteractable newTarget = null;\n    IInteractObject newObject = null;\n\n    if (stateMachine.IsAlive)\n        FindTarget(out newTarget, out newObject);\n\n    SetTarget(newTarget);\n    SetObject(newObject);\n}\n\n/// <summary>\n/// ViewPivot 정면 레이 맞은 대상 IInteractable 반환 / 없으면 null\n/// </summary>\nprivate void FindTarget(out IInteractable target, out IInteractObject obj)\n{\n    target = null;\n    obj = null;\n\n    Ray ray = new Ray(viewPivot.position, viewPivot.forward);\n\n    if (!Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactMask, QueryTriggerInteraction.Ignore))\n        return;\n\n    target = hit.collider.GetComponentInParent<IInteractable>();\n    if (target == null)\n        obj = hit.collider.GetComponentInParent<IInteractObject>();\n}\n\n/// <summary>\n/// 현재 보는 아이템 변경\n/// </summary>\nprivate void SetTarget(IInteractable newTarget)\n{\n    if (newTarget == CurrentTarget)\n        return;\n\n    CurrentTarget = newTarget;\n    targetChanged?.Invoke(CurrentTarget);\n}\n\n\nprivate void SetObject(IInteractObject newObj)\n{\n    if (newObj == CurrentObject)\n        return;\n\n    CurrentObject = newObj;\n    objectChanged?.Invoke(CurrentObject);\n}"
      },
      {
-      "title": "입력 분기 (PlayerGrabber.cs 70~87줄)",
+      "title": "입력 분기",
+      "file": "PlayerGrabber.cs",
+      "lines": [
+       [
+        70,
+        87
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Player/PlayerGrabber.cs#L70-L87"
+      ],
       "code": "private void Update()\n{\n    if (!isLocal)\n        return;\n\n    if (Input.GetKeyDown(KeyCode.E))\n    {\n        if (heldItem != null)\n            TryDrop();\n        else if (interactor.CurrentTarget != null)\n            TryGrab();\n        else if (interactor.CurrentObject != null && interactor.CurrentObject.CanInteract)\n            interactor.CurrentObject.Interact();\n    }\n\n    if (Input.GetMouseButtonDown(0) && Cursor.lockState == CursorLockMode.Locked)\n        TryShoot();\n}"
      },
      {
-      "title": "HUD 초기 연결 (HUDController.cs 30~83줄)",
+      "title": "HUD 초기 연결",
+      "file": "HUDController.cs",
+      "lines": [
+       [
+        30,
+        83
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/UI/HUDController.cs#L30-L83"
+      ],
       "code": "public void InitialSetting()\n{\n    gm = GameManager.Instance;\n\n    if (gm == null)\n    {\n        Debug.LogError(\"[HUDController] GameManager 없음\", this);\n        return;\n    }\n\n    int myActorNum = PhotonNetwork.LocalPlayer.ActorNumber;\n\n    if (!gm.playerDataDict.TryGetValue(myActorNum, out observer) || observer == null)\n    {\n        Debug.LogError($\"[HUDController] 내 플레이어 데이터가 등록되지 않음 (ActorNr {myActorNum})\", this);\n        return;\n    }\n\n    observer.OnPlayerHpChanged += ChangeHpBar;\n    observer.OnPlayerInfected += ShowInfectedFb;\n\n    GameObject player = observer.gameObject;\n\n    PlayerGrabber grabber = player.GetComponent<PlayerGrabber>();\n    PlayerInteractor interactor = player.GetComponent<PlayerInteractor>();\n\n    if (grabber == null)\n        Debug.LogError($\"[HUDController] {player.name}의 PlayerGrabber 없음\", this);\n    if (interactor == null)\n        Debug.LogError($\"[HUDController] {player.name}의 PlayerInteractor 없음\", this);\n\n    // 들고있는 아이템 HUD\n    if (heldItemView == null)\n        Debug.LogError(\"[HUDController] heldItemView 미연결\", this);\n    else if (grabber != null)\n        heldItemView.InitialSetting(grabber);\n\n    // 상호작용HUD\n    if (interactInfoView == null)\n        Debug.LogError(\"[HUDController] interactInfoView 미연결\", this);\n    else if (grabber != null && interactor != null)\n        interactInfoView.InitialSetting(interactor, grabber);\n\n    // 키 프롬프트 HUD\n    if (promptView == null)\n        Debug.LogError(\"[HUDController] promptView 미연결\", this);\n    else if (grabber != null && interactor != null)\n        promptView.InitialSetting(interactor, grabber);\n\n    gm.OnFailed += ShowFailedUI;\n    gm.OnEscaped += ShowEscapedUI;\n\n}"
      }
     ]
@@ -1039,6 +1935,14 @@ const projects = {
       ]
      ]
     ],
+    "s_imgs": [
+     {
+      "src": "img/infectstella/throw-before.webp",
+      "cap": "해결 전: 다른 화면이 먼저 도착한 것을 발견함",
+      "w": 1600,
+      "h": 310
+     }
+    ],
     "limit": [
      "Unity의 3D 물리 엔진(PhysX)은 서로 다른 PC 사이에서 같은 결과를 보장하지 않음. 이번 결과는 PC 1대에서 확인한 것으로, 계산 환경이 같아 결과가 일치하기 쉬운 조건이었음",
      "그래서 이후 판정 컴퓨터가 정지를 감지하면 최종 위치 · 회전을 한 번 더 보내는 정지 보정을 추가 → 현재는 시작과 끝만 맞추는 구조",
@@ -1046,16 +1950,14 @@ const projects = {
     ],
     "code": [
      {
-      "title": "수정 전 · 후 코드 (커밋 056e768)",
+      "title": "수정 전 · 후 코드",
+      "file": "커밋 056e768",
+      "lines": [],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/commit/056e7685c61fa23682e7153d3c7cd90b71808859"
+      ],
+      "note": "커밋 변경 내역으로 연결",
       "code": "// 수정 전: 시작 조건 = 위치 + 힘 (회전 없음)\nprivate void ExecuteShoot(Vector3 startPos, Vector3 force, int shooterActorNumber)\n{\n    this.shooterActorNumber = shooterActorNumber;\n    transform.position = startPos;\n\n    // Thrown으로 상태 바꿔야 물리 켜짐. 순서 : 상태전환 -> Launch\n    ChangeState(State.Thrown);\n    physics.Launch(force);\n}\n\n// 수정 후: 시작 회전도 RPC로 전송\npublic void SendShoot(Vector3 startPos, Quaternion startRot, Vector3 force)\n{\n    photonView.RPC(nameof(RpcShoot), RpcTarget.All, startPos, startRot, force);\n}\n\n// RPC 수신 시에만 실행\nprivate void ExecuteShoot(Vector3 startPos, Quaternion startRot, Vector3 force, int shooterActorNumber)\n{\n    this.shooterActorNumber = shooterActorNumber;\n\n    // 던진 사람 컴퓨터에서는 이미 같은 값. 다른 컴퓨터는 받은 시작 위치·회전으로 맞춤\n    transform.position = startPos;\n    transform.rotation = startRot;\n\n    ChangeState(State.Thrown);\n    physics.Launch(force);\n}"
-     }
-    ],
-    "imgs": [
-     {
-      "src": "img/infectstella/throw-before.webp",
-      "cap": "해결 전: 다른 화면이 먼저 도착한 것을 발견함",
-      "w": 1600,
-      "h": 310
      }
     ]
    },
@@ -1106,6 +2008,17 @@ const projects = {
      ],
      "결과: 크래시 없이 아이템 8종 아이콘을 일괄 생성하고 ItemDataSO.icon에 자동 연결, 같은 각도 · 크기 · 조명으로 HUD 톤 통일"
     ],
+    "s_imgs": [
+     {
+      "src": "img/infectstella/crash.webp",
+      "cap": "크래시 발생 화면",
+      "w": 353,
+      "h": 132
+     }
+    ],
+    "f_imgs": [
+     "해결 후: 아이템 8종 아이콘 일괄 생성 결과"
+    ],
     "limit": [
      "원본 크래시 로그 파일을 보관하지 못했고 수정 전 코드로 재현하지 않아, 원인 2~3번은 남아 있는 로그 두 줄과 API 동작 방식으로 추론한 것",
      "확실히 하려면 재현 후 BeginStaticPreview / EndStaticPreview를 붙이면 해결되는지, Scene 뷰를 닫아도 크래시가 나는지 확인 필요",
@@ -1113,18 +2026,20 @@ const projects = {
     ],
     "code": [
      {
-      "title": "수정 전 · 후 코드 (ItemIconCapturer.cs)",
+      "title": "수정 전 · 후 코드",
+      "file": "ItemIconCapturer.cs",
+      "lines": [
+       [
+        60,
+        120
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Editor/ItemIconCapturer.cs#L60-L120"
+      ],
+      "note": "수정 전 코드는 커밋 기록에 없어 수정 후 코드로 연결",
       "code": "// 수정 전: PreviewRenderUtility (Begin/End 없이 Render만 호출)\nPreviewRenderUtility preview = new PreviewRenderUtility();\ntry\n{\n    GameObject instance = preview.InstantiatePrefabInScene(prefab);\n    ...\n    SetupCamera(preview.camera, bounds);\n\n    renderTexture = new RenderTexture(ICON_SIZE, ICON_SIZE, 24, RenderTextureFormat.ARGB32);\n    preview.camera.targetTexture = renderTexture;\n\n    preview.Render();   // ← 여기서 NullReferenceException\n    ...\n}\nfinally\n{\n    preview.camera.targetTexture = null;\n    preview.Cleanup();  // 되돌리지 못한 렌더 설정이 사라진 씬을 가리키게 됨\n    ...\n}\n\n// 수정 후: 미리보기 씬 + 직접 만든 카메라\nScene previewScene = EditorSceneManager.NewPreviewScene();\ntry\n{\n    GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, previewScene);\n    ...\n    // 카메라: 미리보기 씬에 두고, 그 씬만 그리도록 지정\n    GameObject cameraObject = new GameObject(\"IconCamera\");\n    SceneManager.MoveGameObjectToScene(cameraObject, previewScene);\n    Camera camera = cameraObject.AddComponent<Camera>();\n    camera.enabled = false;          // 자동으로 그리지 않고, 아래에서 한 번만\n    camera.scene = previewScene;\n    SetupCamera(camera, bounds);\n\n    // 조명: 미리보기 씬에는 기본 조명이 없음\n    GameObject lightObject = new GameObject(\"IconLight\");\n    SceneManager.MoveGameObjectToScene(lightObject, previewScene);\n    Light light = lightObject.AddComponent<Light>();\n    light.type = LightType.Directional;\n    lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);\n\n    renderTexture = new RenderTexture(ICON_SIZE, ICON_SIZE, 24, RenderTextureFormat.ARGB32);\n    camera.targetTexture = renderTexture;\n    camera.Render();\n    ...\n}\nfinally\n{\n    // 씬을 닫으면 복사본·카메라·조명이 함께 사라짐\n    EditorSceneManager.ClosePreviewScene(previewScene);\n    ...\n}"
      }
-    ],
-    "imgs": [
-     {
-      "src": "img/infectstella/crash.webp",
-      "cap": "크래시 발생 화면",
-      "w": 353,
-      "h": 132
-     },
-     "해결 후: 아이템 8종 아이콘 일괄 생성 결과"
     ]
    },
    {
@@ -1154,22 +2069,43 @@ const projects = {
     "alt": [
      "static int? + ??=로 한 번만 구하는 캐싱도 검토했지만, 아이템 수에 비해 NameToLayer 비용이 무시할 수준이라 단순한 방법을 선택"
     ],
+    "s_imgs": [
+     {
+      "src": "img/infectstella/error-log.webp",
+      "cap": "에러 로그",
+      "w": 1424,
+      "h": 613
+     }
+    ],
     "limit": [
      "필드 선언에서 바로 값을 넣는 코드는 실행 시점이 드러나지 않음 → Unity API가 필요한 초기값은 Awake · Init처럼 시점이 명확한 곳에서 구해야 함",
      "지금은 플레이해야 경고가 뜨므로, 콜라이더 자동 생성 툴에서 레이어까지 지정하거나 OnValidate에서 검사하면 플레이 전에 막을 수 있음"
     ],
     "code": [
      {
-      "title": "수정 전 · 후 코드 (ItemPhysics.cs)",
+      "title": "수정 전 · 후 코드",
+      "file": "ItemPhysics.cs",
+      "lines": [
+       [
+        9,
+        9
+       ],
+       [
+        28,
+        40
+       ],
+       [
+        121,
+        138
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ItemPhysics.cs#L9-L9",
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ItemPhysics.cs#L28-L40",
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ItemPhysics.cs#L121-L138"
+      ],
+      "note": "수정 전 코드는 커밋 기록에 없어 수정 후 코드로 연결",
       "code": "// 수정 전: static 필드 초기화에서 Unity API 호출\nprivate static readonly int ItemLayer = LayerMask.NameToLayer(\"Item\");\n\n// 수정 후: 문자열은 Unity API 호출이 아니므로 필드에 둠\nprivate const string ITEM_LAYER_NAME = \"Item\";\n\n// Item.Awake에서 호출\npublic bool Init(float mass)\n{\n    rb = GetComponent<Rigidbody>();\n    colliders = GetColliders(transform);\n\n    if (!HasEnabledCollider())\n        return false;\n\n    WarnIfNotItemLayer();\n\n    rb.mass = mass;\n    return true;\n}\n\nprivate void WarnIfNotItemLayer()\n{\n    // Unity API 호출이 허용되는 시점(Init)에 레이어 번호를 구함\n    int itemLayer = LayerMask.NameToLayer(ITEM_LAYER_NAME);\n\n    if (itemLayer == -1)\n    {\n        Debug.LogWarning($\"[ItemPhysics] '{ITEM_LAYER_NAME}' 레이어가 프로젝트에 없음\", this);\n        return;\n    }\n\n    foreach (Collider collider in colliders)\n    {\n        if (collider.gameObject.layer != itemLayer)\n        {\n            Debug.LogWarning($\"[ItemPhysics] {gameObject.name}의 콜라이더 오브젝트 '{collider.gameObject.name}'가 Item 레이어가 아님, 판매 구역에서 감지되지 않음\", collider);\n        }\n    }\n}"
-     }
-    ],
-    "imgs": [
-     {
-      "src": "img/infectstella/error-log.webp",
-      "cap": "에러 로그",
-      "w": 1424,
-      "h": 613
      }
     ]
    }
@@ -1178,12 +2114,15 @@ const projects = {
   "links": [
    [
     "GitHub",
-    null
+    "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject"
    ],
    [
     "YouTube 플레이 영상",
     null
    ]
-  ]
+  ],
+  "role": "팀장 · 아이템 시스템 & 네트워크 동기화",
+  "pdf": "pdf/infectstella.pdf",
+  "thumb": "img/infectstella/card.webp"
  }
 };

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>포트폴리오 · 진희진</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=202612018">
+</head>
+<body>
+<div id="hdr"></div>
+<main class="wrap page">
+  <div class="ptitle ruled">
+    <div><span class="no">01</span><h1>포트폴리오</h1></div>
+    <p>각 행을 누르면 프로젝트 소개, 담당 역할, 기술 문서 링크를 볼 수 있습니다.</p>
+  </div>
+
+  <div class="plist" aria-label="프로젝트 목록">
+    <div class="prow-h" aria-hidden="true"><span>번호</span><span>프로젝트</span><span>인원</span><span>내 역할</span><span>기간</span><span></span></div>
+    <div id="rows"></div>
+  </div>
+
+  <div class="pnext"><a href="index.html">← 홈</a><a href="resume.html">다음: 이력서 →</a></div>
+</main>
+
+<script src="assets/projects.js?v=202612018"></script>
+<script src="assets/site.js?v=202612018"></script>
+<script>
+document.getElementById("hdr").outerHTML = siteHeader("", "portfolio");
+const rows = document.getElementById("rows");
+rows.innerHTML = SITE.order.map((id, k) => {
+  const p = projects[id], no = String(k + 1).padStart(2, "0");
+  const media = p.video
+    ? `<iframe src="https://www.youtube-nocookie.com/embed/${p.video}" title="${esc(p.title)} 플레이 영상" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+    : thumbOf(p, "") ? `<img src="${thumbOf(p, "")}" alt="${esc(p.title)} 대표 이미지" loading="lazy">` : "";
+  // 값이 있는 칸만 표시
+  const info = [["역할", fact(p, "역할")], ["장르", fact(p, "장르")], ["구현", p.scope && p.scope.length ? `<ul>${p.scope.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : null, true]]
+    .filter(([, v]) => v).map(([k, v, raw]) => `<dt>${k}</dt><dd>${raw ? v : esc(v)}</dd>`).join("");
+  const gh = p.links.filter(([n, u]) => u && n.startsWith("GitHub"));
+  const btns = [
+    `<a class="btn solid" href="projects/${id}.html">기술 문서 보기 →</a>`,
+    p.pdf ? `<a class="btn acc" href="${p.pdf}" download aria-label="${esc(p.title)} 기술 문서 PDF 다운로드">${ICON.down}PDF</a>` : "",
+    ...gh.map(([n, u]) => `<a class="btn" href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`)
+  ].join("");
+  const cell = (lbl, v) => `<span class="c">${v ? `<span class="lbl">${lbl}</span>${esc(v)}` : ""}</span>`;
+  return `<div class="prow">
+    <button type="button" aria-expanded="false" aria-controls="pb-${id}">
+      <span class="no">${no}</span><span class="tt">${esc(p.title)}</span>
+      ${cell("인원", teamSize(p))}${cell("내 역할", p.role)}${cell("기간", fact(p, "기간"))}
+      <span class="sign" aria-hidden="true">+</span>
+    </button>
+    <div class="pbody" id="pb-${id}" hidden>
+      ${media ? `<div class="media">${media}</div>` : ""}
+      <div class="info">
+        ${p.oneline ? `<p>${esc(p.oneline)}</p>` : ""}
+        ${info ? `<dl>${info}</dl>` : ""}
+        <div class="btns">${btns}</div>
+      </div>
+    </div>
+  </div>`;
+}).join("");
+const setOpen = (row, open) => {
+  const b = row.querySelector("button");
+  b.setAttribute("aria-expanded", open);
+  b.querySelector(".sign").textContent = open ? "−" : "+";
+  row.querySelector(".pbody").hidden = !open;
+};
+rows.addEventListener("click", e => {
+  const b = e.target.closest(".prow>button"); if (!b) return;
+  setOpen(b.parentElement, b.getAttribute("aria-expanded") !== "true");
+});
+// 주소에 #infectstella처럼 프로젝트가 있으면 그 행을, 없으면 첫 행을 연다
+const want = document.getElementById("pb-" + location.hash.slice(1));
+setOpen((want || rows.querySelector(".pbody")).parentElement, true);
+mountToTop();
+</script>
+</body>
+</html>
