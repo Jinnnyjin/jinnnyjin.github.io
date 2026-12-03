@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>자기소개서 · 진희진</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=202612035">
+</head>
+<body>
+<div id="hdr"></div>
+<!-- 문구 규칙: 섹션마다 큰 글씨(.big) 한 줄이 결론, 그 아래가 근거. 문구는 받은 그대로 쓰고 임의로 고치지 않는다
+     크기 위계: 섹션 결론(.big) > 카드 제목(.ct) > 본문(.why, .cx) -->
+<main class="wrap page">
+  <div class="ptitle">
+    <div><span class="no">03</span><h1>자기소개서</h1></div>
+  </div>
+
+  <div class="ccols">
+    <nav class="ctoc" aria-label="자기소개서 목차" id="ctoc">
+      <span class="cap">목차</span>
+      <a href="#s1" data-id="s1"><span>01</span>강점과 보완점</a>
+      <a href="#s2" data-id="s2"><span>02</span>AI 활용 방식</a>
+      <a href="#s3" data-id="s3"><span>03</span>협업 방식</a>
+      <a href="#s4" data-id="s4"><span>04</span>개발자가 된 이유</a>
+      <div class="more"><a href="resume.html">이력서 →</a><a href="portfolio.html">포트폴리오 →</a></div>
+    </nav>
+
+    <div class="cmain">
+      <section class="cintro" aria-labelledby="intro-h">
+        <h2 id="intro-h" class="lbl">한 줄 소개</h2>
+        <p class="big"><span class="ch">선택이 결과를 바꾸는 게임처럼,</span> <br class="br"><span class="ch">어떤 구조를 고르느냐가 개발의 결과를 바꾼다고 믿는 프로그래머입니다.</span></p>
+      </section>
+
+      <!-- 01 강점과 보완점: 강점 카드 3개 가로(모두 같은 색, 맨 아래 프로젝트 이름) → 구분선 → 보완하고 있는 점 -->
+      <section class="csec" id="s1" aria-labelledby="s1-h">
+        <h2 class="lbl" id="s1-h"><span>01</span>강점과 보완점</h2>
+        <div class="grid3">
+          <article class="cc">
+            <span class="ck">강점 1</span>
+            <h3 class="ct"><span class="ch">새 기능을 추가할 때</span> <br class="br"><span class="ch">고칠 곳이 한 곳이 되도록</span> <br class="br"><span class="ch">설계합니다.</span></h3>
+            <p class="cx">기획은 계속 바뀌고 콘텐츠는 계속 늘어나기 때문에, 처음 구현할 때 '다음에 무엇이 추가될지'를 먼저 생각합니다.</p>
+            <span class="pn">InfectStella</span>
+          </article>
+          <article class="cc">
+            <span class="ck">강점 2</span>
+            <h3 class="ct"><span class="ch">반복되는 작업은</span> <br class="br"><span class="ch">도구로 만들어 없앱니다.</span></h3>
+            <p class="cx">손으로 반복하는 작업은 시간이 들 뿐 아니라 실수가 생기기 쉬워서, 반복될 게 보이면 자동화를 고민합니다.</p>
+            <span class="pn">InfectStella</span>
+          </article>
+          <article class="cc">
+            <span class="ck">강점 3</span>
+            <h3 class="ct"><span class="ch">증상을 덮지 않고,</span> <br class="br"><span class="ch">원인을 확인한 뒤에 고칩니다.</span></h3>
+            <p class="cx">원인을 모른 채 고친 버그는 다른 곳에서 다시 나타나기 때문에, 가설을 세우고 하나씩 검증합니다.</p>
+            <span class="pn">NoMorePotion</span>
+          </article>
+        </div>
+        <!-- 보완점: 큰 글씨는 강점 카드 제목(.ct)보다 한 단계 작게 -->
+        <div class="weak">
+          <span class="ck">보완하고 있는 점</span>
+          <h3 class="wt">처음 적용하기까지 시간이 걸리는 편입니다.</h3>
+          <div class="why">
+            <p>이해하지 못한 채 넘어가지 않으려다 보니, 새로운 것을 처음 적용할 때 시간이 더 듭니다.</p>
+            <p>그래서 들은 내용은 바로 기록하고, 공식 문서와 AI로 먼저 확인한 뒤 이해한 대로 시도해 봅니다.</p>
+            <p>팀 프로젝트를 시작할 때 이 점을 먼저 이야기했고, 그 계기로 팀 전체가 '30분 넘게 막히면 바로 묻기'를 규칙으로 정했습니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 AI 활용: 결론 + 작은 카드 4개 (넓은 화면 2x2) -->
+      <section class="csec" id="s2" aria-labelledby="s2-h">
+        <h2 class="lbl" id="s2-h"><span>02</span>AI 활용 방식</h2>
+        <p class="big"><span class="ch">AI는 확인과 정리, 직접 하기 어려운 작업에 쓰고,</span> <br class="br"><span class="ch">판단과 검증은 직접 합니다.</span></p>
+        <div class="grid2">
+          <div class="cc"><h3 class="ct">최종 확인은 직접 합니다</h3><p class="cx">AI가 만든 결과를 그대로 쓰면 왜 그렇게 동작하는지 설명할 수 없기 때문에, 방향과 최종 확인은 제가 맡습니다.</p></div>
+          <div class="cc"><h3 class="ct">흐름은 단계별로 검토합니다</h3><p class="cx">구현 방법이 떠오르지 않을 때는 흐름을 단계별로 나눠 이 순서가 맞는지 AI와 함께 검토한 뒤 직접 구현하고, 처음 다루는 에디터 API는 예시 코드를 직접 따라 쳐 보며 익힙니다.</p></div>
+          <div class="cc"><h3 class="ct">방향은 직접, 정리와 구현은 함께</h3><p class="cx">NoMorePotion 설계서와 이 포트폴리오도 방향과 문구는 제가 정하고, 정리와 구현은 AI와 함께 진행했습니다.</p></div>
+          <div class="cc"><h3 class="ct">맞는 에셋이 없으면 AI로 만들어 씁니다</h3><p class="cx">NoMorePotion에서 팀원 모두가 괜찮다고 할 UI 에셋을 찾지 못해, AI로 간단한 UI 이미지를 만들어 최종 빌드에 적용했습니다.</p></div>
+        </div>
+      </section>
+
+      <!-- 03 협업: 결론 + 테두리 박스 안 문단 하나 -->
+      <section class="csec" id="s3" aria-labelledby="s3-h">
+        <h2 class="lbl" id="s3-h"><span>03</span>협업 방식</h2>
+        <p class="big">팀이 같은 그림을 보고 움직이도록 먼저 맞춥니다.</p>
+        <div class="box why">
+          <p>InfectStella에서는 팀장으로 회의 때마다 기획을 구체적으로 정하자고 이끌어, 수치와 역할 분담을 미리 확정하고 2주 동안 큰 틀을 바꾸지 않고 완성했습니다.</p>
+          <p>기획을 구체적으로 정하지 않고 시작한 NoMorePotion에서는 진행 상황이 공유되지 않아 놓치는 일이 생겨, 부팀장으로서 CBT 이후 할 일을 Notion에 팀원별 목록으로 정리해 각자 작업을 가져가는 방식으로 바꿨습니다.</p>
+          <p>담당이 정해지지 않았던 UI는 제가 로비 UI와 HUD의 기본 틀을 먼저 잡아 디자인 기준을 정했고, 팀원들이 이를 바탕으로 뒤이어 UI 작업을 함께 했습니다.</p>
+        </div>
+      </section>
+
+      <!-- 04 개발자가 된 이유: 결론 + 본문 + 연도 타임라인 카드 3개(제목 + 한 줄 설명, 모두 같은 색) -->
+      <section class="csec" id="s4" aria-labelledby="s4-h">
+        <h2 class="lbl" id="s4-h"><span>04</span>개발자가 된 이유</h2>
+        <p class="big">기획한 것이 직접 움직이는 순간이 좋아서 개발자가 되기로 했습니다.</p>
+        <div class="why">
+          <p>대학 시절 마인크래프트 서버 매니저로 이벤트와 밸런스를 기획하면서, 필요한 기능을 직접 코드로 만들어 기획이 동작으로 바뀌는 과정에 더 몰입했습니다.</p>
+          <p>마케팅팀에서 2년간 일할 때도 반복 업무를 Python 도구로 자동화해 팀원 3명이 매주 1시간 넘게 쓰던 작업을 30분 안으로 줄였고, 그때 만드는 일이 제게 맞는다는 것을 다시 확인했습니다.</p>
+        </div>
+        <ol class="grid3 tl3" aria-label="개발자가 되기까지">
+          <li class="tc"><span class="ck">대학 4학년</span><span class="ct">마인크래프트 서버 매니저</span><span class="cx">확률형 재화 기능 구현</span></li>
+          <li class="tc"><span class="ck">마케팅팀 2년</span><span class="ct">Python 자동화</span><span class="cx">팀원 3명이 매주 1시간 넘게 하던 작업을 30분으로</span></li>
+          <li class="tc"><span class="ck">2026.06</span><span class="ct">게임 개발 부트캠프</span><span class="cx">기업 프로젝트 과정 수료 예정(2026.12)</span></li>
+        </ol>
+      </section>
+
+      <div class="btns cend"><a class="btn solid" href="portfolio.html">포트폴리오 보기</a><a class="btn" href="resume.html">이력서 보기</a></div>
+    </div>
+  </div>
+
+  <div class="pnext"><a href="resume.html">← 이력서</a><a href="index.html">홈으로 →</a></div>
+</main>
+
+<script src="assets/projects.js?v=202612035"></script>
+<script src="assets/site.js?v=202612035"></script>
+<script>
+document.getElementById("hdr").outerHTML = siteHeader("", "coverletter");
+// 목차: 스크롤 위치에 따라 현재 섹션 표시
+const tocLinks = [...document.querySelectorAll("#ctoc a[data-id]")];
+const secs = tocLinks.map(a => document.getElementById(a.dataset.id));
+function spy(){
+  let cur = 0;
+  secs.forEach((s, k) => { if (s.getBoundingClientRect().top < innerHeight * 0.35) cur = k; });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = secs.length - 1;
+  tocLinks.forEach((a, k) => a.setAttribute("aria-current", k === cur ? "true" : "false"));
+}
+addEventListener("scroll", spy, { passive: true }); addEventListener("resize", spy); spy();
+mountToTop();
+</script>
+</body>
+</html>

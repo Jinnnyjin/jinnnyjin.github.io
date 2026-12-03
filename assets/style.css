@@ -254,6 +254,60 @@ img,video,iframe{max-width:100%}
 .kp .go{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:999px;font-size:14px;font-weight:700}
 .kp .go:hover{background:var(--fill)}
 
+/* ---------- 자기소개서 ----------
+   섹션마다 큰 글씨(.big) 한 줄이 결론, 작은 글씨(.why)는 근거. 큰 글씨만 이어 읽어도 내용이 파악되게 크기·굵기 차이를 크게 둔다 */
+.ccols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.ctoc{flex:1 1 240px;min-width:0;position:sticky;top:24px;padding:24px;background:var(--navy);color:var(--on-navy);border-radius:20px;display:flex;flex-direction:column;gap:2px}
+@media (max-width:900px){.ctoc{position:static}}
+@media (max-width:768px){.ctoc{display:none}}
+.ctoc .cap{padding:0 12px 10px;font-size:12px;color:var(--on-navy-soft);letter-spacing:.04em}
+.ctoc a[data-id]{display:flex;gap:12px;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.45;transition:background .2s,color .2s}
+.ctoc a[data-id]:hover{background:var(--navy-2)}
+.ctoc a[data-id] span{flex:none;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.ctoc a[aria-current="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
+.ctoc a[aria-current="true"] span{color:var(--on-accent)}
+.ctoc .more{margin-top:14px;padding:16px 12px 0;border-top:1px solid var(--navy-line);display:flex;flex-direction:column;gap:10px;font-size:14px}
+.ctoc .more a{align-self:flex-start;text-decoration:underline;text-underline-offset:5px}
+.cmain{flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.cintro,.csec{padding:36px 40px;border-radius:20px;display:flex;flex-direction:column;gap:16px;min-width:0;scroll-margin-top:24px}
+@media (max-width:700px){.cintro,.csec{padding:24px 20px}}
+.cintro{background:var(--accent);color:var(--on-accent)}
+.csec{background:var(--card);border:1px solid var(--line)}
+.cmain .lbl{margin:0;display:flex;gap:10px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.cmain .lbl span{color:var(--link);font-variant-numeric:tabular-nums}
+.cintro .lbl{color:var(--on-accent)}
+.cmain .big{margin:0;font-size:clamp(24px,2.2vw,28px);line-height:1.45;font-weight:900;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
+.cintro .big{color:var(--on-accent)}
+.cmain .why{display:flex;flex-direction:column;gap:8px}
+.cmain .why p{margin:0;font-size:16px;line-height:1.75;font-weight:400;color:var(--muted);text-wrap:pretty}
+@media (max-width:700px){.cmain .why p{font-size:15px}}
+/* 섹션 안쪽 카드 (시안의 강점 · AI · 준비 과정 카드). 크기: 결론 .big 24~28px > 카드 제목 .ct 17~19px > 카드 본문 .cx 15px */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:4px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
+ol.grid3{padding:0;list-style:none}
+@media (max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+/* 강점 카드: 3열일 때 카드 폭이 제목 덩어리보다 좁아지면 덩어리 중간에서 줄이 바뀌므로, 1400px 미만에서는 세로로 쌓는다 */
+@media (max-width:1399px){#s1 .grid3{grid-template-columns:1fr}}
+.cc{padding:20px;background:var(--fill);border-radius:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ck{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.ct{margin:0;font-size:19px;line-height:1.45;font-weight:800;letter-spacing:-.015em;color:var(--ink)}
+.cx{margin:0;font-size:15px;line-height:1.75;font-weight:500;color:var(--muted);text-wrap:pretty}
+/* 큰 글씨 줄바꿈: 의미 덩어리(.ch)는 중간에서 끊기지 않게 묶고, 넓은 화면에서는 덩어리 사이(.br)에서만 줄을 바꾼다.
+   좁은 화면(768px 이하)에서는 .br을 숨겨 덩어리가 이어지다 덩어리 사이에서만 줄이 바뀐다 */
+.cmain .ch{display:inline-block}
+@media (max-width:768px){.cmain .br{display:none}}
+/* 강점 카드 맨 아래 프로젝트 이름: 링크·버튼 모양 없이 작은 회색 글씨 */
+.cc .pn{margin-top:auto;padding-top:4px;font-size:13px;font-weight:500;color:var(--muted)}
+/* 협업: 테두리 박스 안 문단 (시안 "의견이 달랐던 순간" 박스) */
+.cmain .box{padding:22px 26px;border:1px solid var(--ink);border-radius:14px;gap:10px}
+/* 강점과 보완점: 강점 카드 아래 얇은 구분선 + 보완하고 있는 점. 큰 글씨(.wt)는 강점 카드 제목(.ct 19px)보다 한 단계 작게 */
+.weak{margin-top:12px;padding-top:24px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.weak .wt{margin:0;font-size:17px;line-height:1.5;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+/* 개발자가 된 이유: 연도 타임라인 카드 */
+.tc{padding:20px;border:1px solid var(--ink);border-radius:14px;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;min-width:0}
+.tc .ct{font-size:17px}
+.cend{padding-top:12px}
+
 /* ---------- 프로젝트 상세 ---------- */
 .dpage{padding-block:40px 112px;display:flex;flex-direction:column;gap:40px}
 .crumb{display:flex;gap:8px;font-size:14px;color:var(--muted)}

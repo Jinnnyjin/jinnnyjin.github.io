@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612019">
+<link rel="stylesheet" href="assets/style.css?v=202612031">
 <script>
 // 예전 주소(index.html#dungeon 등)로 들어오면 개별 상세 페이지로 보낸다
 (function(){ const moved = ["nomorepotion","dungeon","monster","infectstella"]; const h = location.hash.slice(1); if (moved.includes(h)) location.replace("projects/" + h + ".html"); })();
@@ -52,6 +52,7 @@
     <nav aria-label="지원 서류 목록">
       <a class="drow" href="portfolio.html"><span class="n">01</span><span class="t">포트폴리오</span><span class="d">참여한 프로젝트와 기술 문서.</span><span class="arr" aria-hidden="true">→</span></a>
       <a class="drow" href="resume.html"><span class="n">02</span><span class="t">이력서</span><span class="d">경력, 기술 스택, 교육.</span><span class="arr" aria-hidden="true">→</span></a>
+      <a class="drow" href="coverletter.html"><span class="n">03</span><span class="t">자기소개서</span><span class="d">강점, AI 활용, 협업 방식, 개발자가 된 이유.</span><span class="arr" aria-hidden="true">→</span></a>
     </nav>
   </section>
 </main>
@@ -72,8 +73,8 @@
   </div>
 </footer>
 
-<script src="assets/projects.js?v=202612019"></script>
-<script src="assets/site.js?v=202612019"></script>
+<script src="assets/projects.js?v=202612031"></script>
+<script src="assets/site.js?v=202612031"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("", "home");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;

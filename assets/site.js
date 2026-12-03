@@ -30,12 +30,12 @@ const ICON = {
 };
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
-// 상단 메뉴. 자기소개서는 페이지가 생기면 메뉴에 추가한다.
+// 상단 메뉴
 function siteHeader(root, current){
   const item = (href, label, key) => `<a href="${root}${href}"${current === key ? ' aria-current="page"' : ""}>${label}</a>`;
   return `<header class="site-h"><div class="wrap nav">
     <a class="logo" href="${root}index.html" title="홈으로"${current === "home" ? ' aria-current="page"' : ""}><i>${ICON.home}</i><b>JinnnyJin <span>포트폴리오</span></b></a>
-    <nav class="menu" aria-label="주요 메뉴">${item("portfolio.html","포트폴리오","portfolio")}${item("resume.html","이력서","resume")}<a class="cta" href="${root}index.html#contact">연락처</a></nav>
+    <nav class="menu" aria-label="주요 메뉴">${item("portfolio.html","포트폴리오","portfolio")}${item("resume.html","이력서","resume")}${item("coverletter.html","자기소개서","coverletter")}<a class="cta" href="${root}index.html#contact">연락처</a></nav>
   </div></header>`;
 }
 
