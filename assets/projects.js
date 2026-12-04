@@ -26,9 +26,9 @@ const projects = {
   ],
   "oneline": "무엇이든 합치면 포션이 되는 저주받은 세계에서, 낮에는 재료를 모아 포션을 만들고 밤에는 몰려오는 몬스터로부터 마을을 지키는 생존 액션 게임",
   "scope": [
-   "멀티 세션 진행 동기화(시작 · 시간 · 결과 · 마왕성 투표/단계)",
-   "네트워크 오브젝트 풀링",
-   "게임 시간/타이머",
+   "네트워크 오브젝트 풀링 · 풀 반납 토큰",
+   "게임 시간 동기화 · 게임 시간 기반 타이머",
+   "마왕성 투표 · 단계 동기화",
    "싱글 세이브/로드",
    "네트워크 흐름(로그인 · 로비 · 대기실 · 채팅)",
    "랭킹",
@@ -36,64 +36,219 @@ const projects = {
   ],
   "designs": [
    {
-    "what": "멀티 세션 진행 동기화 (시작 · 게임 시간 · 결과 · 마왕성 투표/단계)",
+    "what": "네트워크 오브젝트 풀링 (Photon 생성기 교체 · 풀 반납 토큰)",
     "desc": [
-     "멀티 세션의 시작 · 게임 시간 · 결과 · 마왕성 투표/단계를 모든 플레이어 화면에서 같게 맞추는 동기화"
+     "Photon으로 생성 · 파괴하는 네트워크 오브젝트(밤 웨이브 몬스터)를 **모든 클라이언트가 각자의 풀에서 재사용**하는 팀 공용 시스템"
     ],
     "req": [
-     "모든 플레이어가 씬 로드를 마친 뒤 같은 시점에 세션이 시작됨",
-     "낮/밤 · 일차 · 남은 시간이 모든 화면에서 같게 보임",
-     "방장이 판정한 결과(클리어 / 패배 · 플레이 시간 · 일차)가 모든 화면의 결과창에 같게 표시됨",
-     "지역 보스를 전부 잡으면 마왕성 이동 투표 → 전원 동의 시 텔레포트 → 전원 집결 시 문이 닫히고 마왕전 시작 → 전원 귀환 시 다시 대기"
+     "[R1] 밤 웨이브처럼 몬스터가 한꺼번에 생겨도 모든 클라이언트에서 **매번 생성 · 파괴하지 않고 재사용**",
+     "[R2] 몬스터를 만드는 쪽은 **멀티 · 단독 실행 · 풀 사용 여부를 몰라도** 같은 호출 하나로 생성",
+     "[R3] 풀을 쓰지 않는 기존 생성(플레이어 · 포션)은 **그대로 동작**",
+     "[R4] 풀 오브젝트가 반납되면 **그 사용분의 예약 · 비동기 작업이 같이 취소** (재사용 중인 오브젝트에 옛 예약이 실행되지 않음)"
     ],
     "choice": [
      [
-      "진행 · 판정 권한은 한 곳(방장)",
+      "풀을 따로 부르는 대신 **Photon 생성 경로 자체에 풀을 끼워 넣음**",
       [
-       "시계 진행 · 낮밤 전환 · 예약 실행 · 승패 판정 · 투표 집계는 방장(GameAuthority)에서만",
-       "클라이언트는 받은 값으로 따라가기만 하고 스스로 단계를 바꾸지 않음",
-       "모든 수신 RPC에서 보낸 사람이 방장인지 확인 → 방장이 보낸 값만 반영"
+       "Photon 생성 함수를 그대로 쓰면 기본 생성기가 모든 클라이언트에서 매번 새로 만들고 파괴함 (R1을 만족하지 못함)",
+       "Photon의 생성기 자리를 직접 만든 어댑터로 교체 → Photon이 생성 · 파괴할 때 **모든 클라이언트에서 각자 어댑터가 호출**되어 자기 풀에서 꺼내고 반납"
+      ]
+     ],
+     [
+      "호출하는 쪽에서 분기하는 대신 **생성 · 반납 창구 하나**",
+      [
+       "방 안 / 방 밖, 방장 / 클라이언트 분기를 몬스터 생성 코드마다 쓰면 몬스터 코드가 네트워크 상태를 알아야 함 (R2를 만족하지 못함)",
+       "분기는 미리 생성 · 생성 · 반납 세 함수 안에만 둠"
+      ]
+     ],
+     [
+      "오브젝트 파괴 시 취소 대신 **사용분마다 새 취소 토큰**",
+      [
+       "파괴될 때 취소되는 기존 방식은 풀 오브젝트에 맞지 않음: 반납돼도 파괴되지 않아, 옛 예약이 재사용 중인 오브젝트를 반납해 버림 (R4를 만족하지 못함)",
+       "풀에서 꺼낼 때마다 새 토큰을 만들고 반납 · 파괴 시 취소 → ‘이번 사용분’이 끝나면 예약과 비동기 작업이 같이 끊김"
+      ]
+     ]
+    ],
+    "impl": [
+     "첫 씬 로드 전에 자동 실행되는 함수로 생성기를 교체 → 씬 배치나 호출 순서에 의존하지 않음",
+     "이름 → 프리팹 등록부: Photon은 프리팹을 이름으로 찾으므로 풀 사용(몬스터) / 미사용(플레이어 · 포션)으로 나눠 등록. 등록이 없으면 리소스 폴더(Resources)에서 찾아 저장",
+     [
+      "꺼진 상태로 넘기기: Photon은 네트워크 ID를 넣은 **뒤에** 오브젝트를 켜므로, 어댑터는 꺼진 채로 돌려줘야 함",
+      [
+       "풀 대상: 풀에서 켜지 않고 꺼냄",
+       "풀 미대상: 원본 프리팹을 잠깐 끄고 복제 → 복제본이 꺼진 채로 생성 (에디터에서 프리팹이 수정된 것으로 표시되지 않게 되돌림)",
+       "켜진 뒤 Photon 생성 완료 알림에서 ‘풀에서 꺼냄’ 알림을 보냄 → 네트워크 ID가 있는 상태에서 초기화"
+      ]
+     ],
+     [
+      "생성 · 반납 창구",
+      [
+       "미리 생성(모든 클라이언트): 풀 등록 + 미리 만들어 둠 → 방장의 생성 주문이 와도 끊김 없음",
+       "생성: 방 안이면 방장만 방 소유 오브젝트로 생성, 방 밖이면 로컬 풀에서 꺼냄",
+       "반납: 네트워크 오브젝트는 방장만 파괴 요청 → 모든 클라이언트에서 각자 풀에 반납"
+      ]
+     ],
+     [
+      "풀 반납 토큰",
+      [
+       "꺼낼 때 새 토큰을 먼저 만든 뒤 ‘풀에서 꺼냄’ 알림 → 초기화 코드에서 바로 토큰을 쓸 수 있음",
+       "반납 · 파괴 시 토큰 취소, 보관 중에는 이미 취소된 토큰을 돌려줌 → 반납된 오브젝트로 예약을 걸면 바로 취소",
+       "게임 시간 예약과 비동기 대기(UniTask)에 같은 토큰을 넘겨 한 번에 끊음"
+      ]
+     ]
+    ],
+    "result": [
+     "[R1] 밤마다 몬스터가 몰려 나와도 모든 클라이언트에서 생성 · 파괴 대신 **풀 재사용**",
+     "[R2] 몬스터 생성 코드는 **생성 호출 한 줄** → 방 안 / 방 밖, 풀 사용 여부를 몰라도 됨",
+     "[R3] 등록하지 않은 프리팹은 리소스 폴더에서 찾음 → 기존 Photon 생성 방식과 같게 동작",
+     "[R4] 팀원의 포션 코드(수명 종료 반납 예약 · 반복 공격)에 적용 → 재사용 중인 포션을 옛 예약이 반납하던 오류 해결 (커밋 12f39ed)"
+    ],
+    "limit": [
+     "오브젝트 상태(체력 · 타겟 · 사망)는 동기화하지 않음 → 각 스크립트에서 방장 기준 동기화 필요",
+     "Photon이 이름으로 찾기 때문에 프리팹 이름이 겹치면 안 되고, 부모를 지정할 수 없음(씬 최상위에 생성)",
+     "풀 경로에서는 초기화 순서가 달라짐 → 트러블 슈팅 3"
+    ],
+    "code": [
+     {
+      "title": "자동 설치 · 꺼진 채로 생성",
+      "file": "PhotonPoolAdapter.cs",
+      "lines": [
+       [
+        22,
+        97
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PhotonPoolAdapter.cs#L22-L97"
+      ],
+      "code": "[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]\nprivate static void Install()\n{\n    PhotonNetwork.PrefabPool = new PhotonPoolAdapter();\n}\n\npublic GameObject Instantiate(string prefabId, Vector3 position, Quaternion rotation)\n{\n    // 등록된 곳에 있는지부터 확인, 없으면 Resources에서 찾아서 저장\n    if (!prefabs.TryGetValue(prefabId, out GameObject prefab))\n    {\n        prefab = Resources.Load<GameObject>(prefabId);\n        if (prefab != null)\n            prefabs[prefabId] = prefab;\n    }\n\n    if (prefab == null)\n    {\n        Debug.LogError($\"[PhotonPoolAdapter] 프리팹 없음: {prefabId}\");\n        return null;\n    }\n\n    // 풀 대상 -> PoolManager에서 꺼진 채로 꺼내기 (켜거나 viewId는 포톤)\n    if (pooledNames.Contains(prefabId) && PoolManager.Instance != null)\n        return PoolManager.Instance.Rent(prefab, position, rotation);\n\n    // 풀 대상이 아니라면 -> 프리팹을 잠시 끄고 복제해야 복제본이 꺼진채로 옴\n#if UNITY_EDITOR\n    bool wasDirty = UnityEditor.EditorUtility.IsDirty(prefab);\n#endif\n    bool wasActive = prefab.activeSelf;\n    if (wasActive)\n        prefab.SetActive(false);\n\n    GameObject instance = Object.Instantiate(prefab, position, rotation);\n\n    if (wasActive)\n        prefab.SetActive(true);\n#if UNITY_EDITOR\n    if (!wasDirty)\n        UnityEditor.EditorUtility.ClearDirty(prefab);   // 원래 깨끗했으면 다시 깨끗하게\n#endif\n\n    return instance;\n}\n\npublic void Destroy(GameObject gameObject)\n{\n    if (gameObject.TryGetComponent(out PooledObject pooled) && PoolManager.Instance != null)\n        PoolManager.Instance.Release(gameObject);\n    else\n        Object.Destroy(gameObject);\n}"
+     },
+     {
+      "title": "생성 · 반납 창구",
+      "file": "NetPool.cs",
+      "lines": [
+       [
+        45,
+        90
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/NetPool.cs#L45-L90"
+      ],
+      "code": "public static GameObject Spawn(GameObject prefab, Vector3 position, Quaternion rotation)\n{\n    if (!PhotonNetwork.InRoom)\n    {\n        PoolManager pool = PoolManager.Instance;\n        return pool != null ? pool.Get(prefab, position, rotation) : null;\n    }\n\n    if (!PhotonNetwork.IsMasterClient)\n    {\n        Debug.LogWarning(\"[NetPool] MasterClient가 아님, 스폰 불가\");\n        return null;\n    }\n\n    return PhotonNetwork.InstantiateRoomObject(prefab.name, position, rotation);\n}\n\npublic static void Despawn(GameObject target)\n{\n    if (target == null) return;\n\n    // 포톤으로 만든 오브젝트인가\n    bool isNetworked = PhotonNetwork.InRoom && target.TryGetComponent(out PhotonView view) && view.InstantiationId > 0;\n\n    if (isNetworked)\n    {\n        if (PhotonNetwork.IsMasterClient)\n            PhotonNetwork.Destroy(target);   // 모든 클라이언트에서 어댑터 Destroy → 반납\n        return;\n    }\n\n    if (PoolManager.Instance != null)\n        PoolManager.Instance.Release(target);\n}"
+     },
+     {
+      "title": "사용분마다 새 토큰 · 반납 시 취소",
+      "file": "PooledObject.cs",
+      "lines": [
+       [
+        16,
+        20
+       ],
+       [
+        37,
+        53
+       ],
+       [
+        55,
+        71
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PooledObject.cs#L16-L20",
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PooledObject.cs#L37-L53",
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PooledObject.cs#L55-L71"
+      ],
+      "code": "/// 이번 사용분 토큰. 반납되거나 파괴되면 취소됨 (꺼낼 때마다 새로 만듦)\n/// 보관 중(IsInPool)에는 이미 취소된 토큰을 돌려줌\npublic CancellationToken ReleaseToken => useCts != null ? useCts.Token : CancelledToken;\n\npublic void NotifyGet()\n{\n    IsInPool = false;\n    useCts = new CancellationTokenSource(); // OnGetFromPool에서 ReleaseToken을 쓸 수 있게 알림보다 먼저\n    ...\n}\n\npublic void NotifyRelease()\n{\n    IsInPool = true;\n    CancelUse(); // 이번 사용분 예약·UniTask 먼저 정리 → 재사용된 뒤에 옛 예약이 실행되지 않음\n    ...\n}"
+     },
+     {
+      "title": "반납 토큰 도입 커밋 (포션 반납 예약에 적용)",
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/commit/12f39ede"
+      ],
+      "note": "커밋 12f39ed · 타이머에 취소 토큰 연결 추가, 풀 오브젝트에 반납 토큰 추가, 팀원의 포션 코드(PotionDetector · PotionMover)에 적용",
+      "code": "// 수정 전: 예약에 취소 수단이 없음 → 먼저 반납된 뒤 재사용 중인 포션을 옛 예약이 반납\nTimeManager.Instance.Schedule(lifetime, () =>\n{\n    ...\n});\n\n// 수정 후: 이번 사용분 토큰 → 먼저 반납되거나 파괴되면 예약 취소\nTimeManager.Instance.Schedule(releaseDelay, () =>\n{\n    if (PoolManager.Instance == null) // 씬 종료 등으로 PoolManager가 먼저 사라진 경우\n        return;\n    ...\n}, PoolManager.GetReleaseToken(gameObject));\n\n// 반복 공격 대기도 같은 토큰으로 → 반납되면 반복 공격 중단\nbool cancelled = await UniTask.Delay(TimeSpan.FromSeconds(nextAttackDelay),\n        cancellationToken: PoolManager.GetReleaseToken(gameObject))\n    .SuppressCancellationThrow();\nif (cancelled)\n    return;"
+     }
+    ]
+   },
+   {
+    "what": "게임 시간 동기화 (방장 진행 · 예측 · 보정, 게임 시간 타이머)",
+    "desc": [
+     "멀티 플레이에서 **시작 · 낮밤 시간 · 결과**를 모든 화면에서 같게 맞추고, 그 게임 시간을 기준으로 작업을 예약하는 기능"
+    ],
+    "req": [
+     "[R1] 모든 플레이어가 씬 로드를 마친 뒤 **같은 시점에 시작**",
+     "[R2] 낮/밤 · 일차 · 남은 시간이 **모든 화면에서 같게** 보이되, 값을 매 프레임 보내지 않음",
+     "[R3] 클리어/패배 · 플레이 시간 · 일차가 **모든 결과창에 같게** 표시됨",
+     "[R4] 게임 시계가 멈추면 **예약도 멈추고**, 다시 돌 때 밀린 예약이 한꺼번에 실행되지 않음",
+     "[R5] 예약이 많아도 매 프레임 확인 비용이 **예약 수에 비례하지 않음**"
+    ],
+    "choice": [
+     [
+      "각자 판단하는 대신 **진행 · 판정 권한을 방장 한 곳에**",
+      [
+       "클라이언트마다 시간을 재고 승패를 판정하면 프레임 차이 · 전송 지연 때문에 낮밤 전환 시점과 결과가 화면마다 달라질 수 있음 (R2 · R3를 만족하지 못함)",
+       "시계 진행 · 낮밤 전환 · 승패 판정 · 투표 집계는 **방장만** 하고 클라이언트는 받은 값을 따라가기만 함 → 판정이 한 번만 일어나 결과가 갈리지 않음"
+      ]
+     ],
+     [
+      "앱 실행 시간 대신 **게임 시간** 기준",
+      [
+       "앱 실행 시간(Time.time)은 게임 시계가 멈춘 동안에도 흐름 → 다시 돌면 밀린 예약이 한꺼번에 실행됨 (R4를 만족하지 못함)",
+       "시계를 가진 쪽이 게임 경과 시간을 넘겨주고 타이머는 그 값으로만 판단 → 시계가 멈추면 예약도 멈춤"
+      ]
+     ],
+     [
+      "목록을 매 프레임 훑는 대신 **최소 힙**",
+      [
+       "예약을 목록에 두고 매 프레임 전부 확인하면 예약 수만큼 비용이 듦 (R5를 만족하지 못함)",
+       "실행 시각이 가장 이른 예약이 항상 맨 앞에 있어, 맨 앞 하나만 보고 실행할 것만 꺼냄"
       ]
      ]
     ],
     "impl": [
      [
-      "세션 시작: 전원 로드 대기",
+      "시작: 전원 로드 대기",
       [
-       "각자 로드가 끝나면 PlayerProps.LOADED 표시 → 방장은 전원 로드 또는 30초까지 대기 → StartClock → RpcStart",
-       "입력은 Preparing 동안 막고 Playing 진입에서만 켬"
+       "각자 로드가 끝나면 플레이어 속성에 ‘로드 완료’ 표시 → 방장은 전원 완료 또는 **최대 30초**까지 기다린 뒤 시계를 켜고 시작 신호 전송",
+       "조작 입력은 준비 단계 동안 막고 시작 단계에 들어갈 때만 켬",
+       "늦게 로드된 클라이언트는 방장에게 현재 단계 · 시간을 요청 → 방장은 그 한 사람에게만 응답"
       ]
      ],
      [
       "게임 시간: 방장 진행 + 클라이언트 예측 + 주기 보정",
       [
-       "방장은 시간 진행 · 낮밤 전환 · 예약 실행, 클라이언트는 화면용으로만 시간을 흘리고 전환은 방장 메시지로만 반영",
-       "상태 5개 값을 시작 · 정지 · 전환 시점 + 2초마다 전송, 수신 시 PhotonNetwork.Time - info.SentServerTime만큼 지연 보정",
-       "같은 값이 다시 와도 ReactiveProperty는 알리지 않음 → 주기 보정으로 구독자가 중복 실행되지 않음"
+       "클라이언트는 화면 표시용으로만 시간을 흘리고, 낮밤 전환은 방장 메시지가 왔을 때만 반영",
+       "방장은 **시작 · 정지 · 낮밤 전환 시점과 2초마다** 값 5개(일차, 낮/밤, 단계 경과, 전체 경과, 진행 여부)를 전송",
+       "받을 때 보낸 시각과 현재 서버 시각의 차이만큼 경과 시간을 더해 전송 지연을 보정",
+       "같은 값이 다시 와도 R3 반응형 값은 알림을 보내지 않음 → 2초마다 보정해도 낮밤 전환 처리가 **중복 실행되지 않음**"
       ]
      ],
-     "결과 동기화: 방장이 기록 → 시계 정지 → Ended → RpcApplyEnded, 클라이언트는 받은 값으로 Ended 전환 (결과창은 기존 구독 그대로)",
-     "늦게 로드된 클라이언트: 방장에게 현재 단계 · 시간을 요청 → 방장은 그 한 사람에게만 응답",
+     "결과: 방장이 기록 → 시계 정지 → 종료 단계로 전환 → 결과 전송. 클라이언트는 받은 값으로 종료 단계에 들어가고, 결과창은 기존처럼 종료 단계를 구독해 표시",
+     "방장이 보내는 메시지를 받을 때는 **보낸 사람이 방장인지 먼저 확인** → 다른 사람이 보낸 진행 메시지는 무시",
      [
-      "마왕성 단계 (CastleTeleportManager): Ready → Voting → InCastle → Fighting",
+      "게임 시간 예약 (팀 공용)",
       [
-       "단계는 Room CustomProperties에 저장 → 늦게 들어온 사람도 같은 단계를 봄, 방장이 바뀌어도 값이 남음",
-       "투표 마감은 PhotonNetwork.ServerTimestamp 기준 → 클라이언트마다 로컬 시계가 달라도 같은 마감 시각",
-       "투표 종료 사유를 구분: 전원 동의 / 반대 / 시간 초과 / 인원 변화 / 동의한 사람 사망 → 종료 후 재투표 대기 3초",
-       "마왕성 안 · 집결 구역 안 여부는 각자 PlayerProps(IN_CASTLE, IN_GATHER)로 보고 → 방장이 속성 변경 콜백에서 \"전원 집결\" · \"전원 귀환\" 판정",
-       "방장 이전 처리: 새 방장이 진행 중 투표를 닫고 집결 · 귀환을 다시 판정 → 방장이 나가도 단계가 멈추지 않음",
-       "알림은 문장 대신 종류 번호만 보내고 각자 자기 언어로 표시"
+       "최소 힙 직접 구현 (Unity가 쓰는 .NET 버전에는 우선순위 큐가 없음): 우선순위 = 실행 시각, 같으면 예약 순번",
+       "매 프레임 맨 앞만 확인 O(1), 실행할 것만 꺼냄 O(log n)",
+       "실행 중에 새로 걸린 예약은 **다음 프레임**에 실행 → 0초 재예약 무한 반복 방지",
+       "취소: 반환값 해제(오브젝트 수명에 묶기 가능) 또는 취소 토큰 연결, 풀 오브젝트는 반납 토큰 사용",
+       "사용처: 밤 웨이브 몬스터 순차 스폰 (초기에는 팀원의 포션 수명 종료 반납 · 반복 공격에도 사용)"
       ]
      ]
     ],
     "result": [
-     "시간 동기화 트래픽: 매 프레임 전송 없이 전환 시점 + 2초마다 값 5개",
-     "시작 · 결과 · 투표 통과는 방장 판정 1회로 확정 → 클라이언트마다 다른 결과가 나오지 않음",
-     "결과창 · HUD 코드는 수정 없이 멀티 지원 (기존 구독 구조 재사용)"
+     "[R1] 전원 로드 후(최대 30초) 방장의 시작 신호 **한 번**으로 모든 화면이 함께 시작",
+     "[R2] 시간 전송은 매 프레임이 아닌 **2초마다 1회 + 전환 시점**, 값 5개",
+     "[R3] 승패는 방장 판정 1회로 확정되어 화면마다 결과가 갈리지 않음. 결과창 · HUD 스크립트는 **수정 0줄**로 멀티 지원 (아래 커밋 변경 내역)",
+     "[R4] 시계가 멈춘 동안 예약도 멈추고, 다시 돌면 남은 시간부터 이어서 실행",
+     "[R5] 매 프레임 비용은 맨 앞 확인 1회 + 실행할 예약 수만큼 → **전체 예약 수와 무관**"
     ],
     "limit": [
-     "방장이 나가면 방장 쪽 타이머 예약(Schedule)은 새 방장에게 넘어가지 않음 (마왕성 단계는 Room Properties라 유지됨)",
-     "30초 안에 로드하지 못한 플레이어는 제외하고 시작"
+     "클라이언트는 낮밤 전환을 스스로 하지 않음 → 방장 메시지가 늦게 오면 남은 시간이 0초에서 잠깐 멈춰 보임. 클라이언트도 전환을 미리 표시하고 방장 값으로 확정하는 방식으로 개선 가능",
+     "30초 안에 로드하지 못한 플레이어는 빼고 시작 (들어온 뒤 현재 단계를 요청해 합류)",
+     "예약은 방장 쪽 메모리에서만 실행됨 → 방장이 나가면 남은 예약이 새 방장에게 넘어가지 않음. 방장 변경 알림을 받아 각 시스템이 남은 예약을 다시 거는 처리 필요",
+     "예약은 저장하지 않음 → 지금은 밤 웨이브 예약이 없는 낮에만 저장해 문제없지만, 저장 시점이 바뀌면 진행 중인 예약이 사라짐"
     ],
     "code": [
      {
@@ -108,10 +263,10 @@ const projects = {
       "gh": [
        "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Session/GameSessionManager.cs#L118-L162"
       ],
-      "code": "private async UniTaskVoid RunStartSequence()\n{\n    if (InputManager.Instance != null)\n        InputManager.Instance.SetInputEnabled(false);\n\n    var token = this.GetCancellationTokenOnDestroy();\n    await UniTask.NextFrame(token);\n\n    if (IsEnded) return;\n    ...\n    MarkLoaded();   // PlayerProps.LOADED = true\n\n    if (GameAuthority.HasAuthority)\n    {\n        float deadline = Time.realtimeSinceStartup + loadTimeout;\n        await UniTask.WaitUntil(() => AllLoaded() || Time.realtimeSinceStartup >= deadline, cancellationToken: token);\n\n        if (TimeManager.Instance != null)\n            TimeManager.Instance.StartClock();\n\n        EnterPlaying();\n\n        if (CanSend())\n            view.RPC(nameof(RpcStart), RpcTarget.Others);\n    }\n    else\n        view.RPC(nameof(RpcRequestPhase), RpcTarget.MasterClient);\n}"
+      "code": "private async UniTaskVoid RunStartSequence()\n{\n    if (InputManager.Instance != null)\n        InputManager.Instance.SetInputEnabled(false);\n\n    var token = this.GetCancellationTokenOnDestroy();\n    await UniTask.NextFrame(token);\n\n    if (IsEnded) return;\n    ...\n    MarkLoaded();   // PlayerProps.LOADED = true\n\n    if (GameAuthority.HasAuthority)\n    {\n        float deadline = Time.realtimeSinceStartup + loadTimeout;\n        await UniTask.WaitUntil(() => AllLoaded() || Time.realtimeSinceStartup >= deadline, cancellationToken: token);\n\n        if (TimeManager.Instance != null)\n            TimeManager.Instance.StartClock(SaveSession.Loaded?.Clock);   // 불러오기면 저장 시점부터\n\n        EnterPlaying();\n\n        if (CanSend())\n            view.RPC(nameof(RpcStart), RpcTarget.Others);\n    }\n    else\n        view.RPC(nameof(RpcRequestPhase), RpcTarget.MasterClient);\n}"
      },
      {
-      "title": "시간 상태 수신 · 전송 지연 보정",
+      "title": "시간 상태 받기 · 전송 지연 보정",
       "file": "TimeManager.cs",
       "lines": [
        [
@@ -130,7 +285,93 @@ const projects = {
       "code": "[PunRPC]\nprivate void RpcApplyState(int day, int phaseValue, float elapsed, float totalElapsed, bool running, PhotonMessageInfo info)\n{\n    if (info.Sender == null || !info.Sender.IsMasterClient)\n        return;\n\n    // 보내는 동안 흐른 시간 보정\n    float lag = running ? Mathf.Max(0f, (float)(PhotonNetwork.Time - info.SentServerTime)) : 0f;\n\n    state ??= new TimeState();\n    state.DayCount = day;\n    state.Phase = (TimePhase)phaseValue;\n    state.Elapsed = Mathf.Min(elapsed + lag, currentDuration);\n    state.TotalElapsed = totalElapsed + lag;\n    isRunning = running;\n\n    SyncPublicValues(); // 같은 값이면 ReactiveProperty가 알림을 안 보내서 중복 실행 없음\n}\n\n// MasterClient가 아니라면 시간만 흘리고 낮밤 전환이나 예약실행 없음\nprivate void PredictTick(float deltaTime)\n{\n    state.Elapsed = Mathf.Min(state.Elapsed + deltaTime, currentDuration);\n    state.TotalElapsed += deltaTime;\n    remainSec.Value = Mathf.CeilToInt(currentDuration - state.Elapsed);\n}"
      },
      {
-      "title": "투표 시작 · 서버 시각 마감",
+      "title": "게임 시간 예약 실행 (최소 힙)",
+      "file": "TimerScheduler.cs",
+      "lines": [
+       [
+        28,
+        75
+       ]
+      ],
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Time/TimerScheduler.cs#L28-L75"
+      ],
+      "code": "public TimerJob Schedule(float now, float delay, Action callback, CancellationToken cancellationToken)\n{\n    if (callback == null)\n        throw new ArgumentNullException(nameof(callback));\n\n    if (delay < 0)\n        delay = 0;\n\n    TimerJob job = new TimerJob(callback);\n    TimerPriority priority = new TimerPriority { DueTime = now + delay, Seq = nextSeq };\n    nextSeq++;\n\n    heap.Enqueue(job, priority);\n    job.LinkToken(cancellationToken);   // 이미 취소된 토큰이면 즉시 취소\n\n    return job;\n}\n\npublic void Tick(float now)\n{\n    // 이번 Tick 도중(콜백 안에서) 새로 예약된 작업은 다음 Tick에 실행\n    long seqLimit = nextSeq;\n\n    while (heap.TryPeek(out TimerJob job, out TimerPriority priority)\n           && priority.DueTime <= now\n           && priority.Seq < seqLimit)\n    {\n        heap.Dequeue();\n        job.ReleaseToken(); // 힙에서 빠졌으니 토큰 연결 해제\n\n        if (job.IsCancelled) continue;\n\n        try { job.Callback(); }\n        catch (Exception e) { Debug.LogException(e); }\n    }\n}"
+     },
+     {
+      "title": "멀티 동기화 커밋: 결과창 · HUD 변경 없음",
+      "gh": [
+       "https://github.com/Wanghyesung/NoMorePotion/commit/8bd7a23f"
+      ],
+      "note": "결과 동기화 커밋 8bd7a23 · 시간(ea2743b) · 시작(798e14e) 동기화 커밋도 바뀐 스크립트는 각각 시간 관리자 · 세션 관리자 하나뿐",
+      "code": "// 커밋별로 바뀐 스크립트 (+추가 / -삭제)\nea2743b  타임매니저 멀티 동기화\n    TimeManager.cs           | 76 ++++-\n\n798e14e  판 시작 동기화\n    GameSessionManager.cs    | 133 ++++--\n\n8bd7a23  게임 종료 결과 동기화\n    GameSessionManager.cs    | 41 +++\n    RankingService.cs        | 1 +      (랭킹은 방장만 등록)\n\n// 결과창(GameResultPopupUI) · HUD 스크립트: 변경 없음\n// → 종료 단계(Phase == Ended)를 구독하던 기존 구조 그대로 멀티에서 동작"
+     }
+    ]
+   },
+   {
+    "what": "마왕성 투표 · 단계 동기화",
+    "desc": [
+     "지역 보스를 모두 잡으면 **마왕성 이동 투표 → 텔레포트 → 집결 → 마왕전 → 귀환**까지의 단계를 모든 플레이어에게 같게 맞추는 기능"
+    ],
+    "req": [
+     "[R1] 모든 플레이어가 **같은 단계**를 보고, 늦게 들어온 사람도 현재 단계에 맞는 화면(성문 · 집결 구역)을 봄",
+     "[R2] 투표 마감 시각이 **기기마다 같음**",
+     "[R3] 투표 중 반대 · 시간 초과 · 인원 변화 · 동의한 사람 사망이 생기면 투표가 닫히고 **이유가 모두에게 표시**됨",
+     "[R4] **방장이 나가도** 진행이 멈추지 않음",
+     "[R5] 알림은 플레이어마다 **자기 언어로** 표시"
+    ],
+    "choice": [
+     [
+      "마왕성 단계는 메시지가 아닌 **방 속성(Room Properties)에 저장**",
+      [
+       "단계 변경을 메시지로만 보내면 늦게 들어온 사람은 지난 메시지를 받지 못하고, 방장이 나가면 단계 값도 함께 사라짐 (R1 · R4를 만족하지 못함)",
+       "방 속성은 서버에 남아 있어 늦게 들어온 사람도 현재 단계를 바로 읽고, 새 방장이 그대로 이어받음"
+      ]
+     ],
+     [
+      "각자의 로컬 시계 대신 **Photon 서버 시각**으로 마감",
+      [
+       "기기마다 로컬 시계와 접속 시점이 달라, ‘지금부터 15초’를 각자 재면 마감이 어긋남 (R2를 만족하지 못함)",
+       "방장이 서버 시각 기준 마감 시각 하나를 정해 보내고, 모두 같은 값으로 남은 시간을 계산"
+      ]
+     ],
+     [
+      "알림 문장 대신 **알림 종류 번호**를 전송",
+      [
+       "방장이 만든 문장을 보내면 방장의 언어로만 보임 (R5를 만족하지 못함)",
+       "종류 번호만 보내고 각자 자기 언어 데이터에서 문장을 찾아 표시"
+      ]
+     ]
+    ],
+    "impl": [
+     "단계 4개: 대기 → 투표 → 마왕성 안 → 전투. 단계 값은 방장만 바꿈",
+     [
+      "투표",
+      [
+       "요청은 방장에게 보내고, 방장은 보스 처치 · 현재 단계 · 재투표 대기 시간을 확인한 뒤 투표를 열어 모두에게 알림",
+       "2명 이상이면 요청한 사람은 자동 동의, 방장이 동의 수를 집계해 매번 모두에게 진행 상황 전송",
+       "종료 사유 구분: 전원 동의 / 반대 / 시간 초과 / 인원 변화 / 동의한 사람 사망. 무산되면 3초 뒤 재투표 가능",
+       "전원 동의 시 플레이어마다 도착 지점 번호를 보내 각자 화면을 어둡게 한 뒤 이동"
+      ]
+     ],
+     "마왕성 안 · 집결 구역 안 여부는 각자 플레이어 속성으로 보고 → 방장이 속성 변경 알림을 받을 때마다 **‘전원 집결’ · ‘전원 귀환’ 판정**",
+     "성문 · 벽 · 집결 구역은 단계 값만 보고 열고 닫음 → 늦게 들어와도 현재 단계에 맞는 모습",
+     "방장이 바뀌면 새 방장이 진행 중인 투표를 닫고 집결 · 귀환을 다시 판정"
+    ],
+    "result": [
+     "[R1] 단계가 방 속성에 남아 늦게 들어온 사람도 같은 단계와 같은 성문 상태를 봄",
+     "[R2] 모든 화면이 서버 시각 기준 **같은 마감 시각**으로 남은 투표 시간을 표시",
+     "[R3] 종료 사유 5가지를 구분해 모두에게 알림, 무산 후 3초 동안 재투표 요청을 막음",
+     "[R4] 방장이 나가면 새 방장이 투표를 정리하고 집결 · 귀환을 다시 판정 → 단계가 멈추지 않음",
+     "[R5] 알림은 종류 번호만 전송 → 같은 알림이 각자 설정한 언어로 표시"
+    ],
+    "limit": [
+     "아직 답하지 않은 플레이어가 죽으면 답할 수 없어, 시간 초과(15초)까지 기다려야 투표가 닫힘 → 미응답자 사망도 종료 사유에 넣는 방식으로 개선 가능",
+     "재투표 대기 시간은 방장 기기에만 있음 → 방장이 바뀌면 대기 시간이 초기화됨"
+    ],
+    "code": [
+     {
+      "title": "투표 시작 · 서버 시각 기준 마감",
       "file": "CastleTeleportManager.cs",
       "lines": [
        [
@@ -165,187 +406,29 @@ const projects = {
     ]
    },
    {
-    "what": "네트워크 오브젝트 풀링 (Photon PrefabPool 교체)",
+    "what": "싱글 세이브/로드 (슬롯 · 안전한 저장 · 체크포인트)",
     "desc": [
-     "PhotonNetwork.Instantiate / Destroy로 만드는 네트워크 오브젝트(밤 웨이브 몬스터)를 모든 클라이언트가 각자의 오브젝트 풀에서 재사용"
+     "싱글 플레이 **세이브 슬롯 3개**, 타이틀에서 슬롯을 골라 새 게임 / 이어하기"
     ],
     "req": [
-     "밤 웨이브처럼 몬스터가 한꺼번에 생겨도 매번 생성 · 파괴하지 않고 재사용해야 함",
-     "방 밖(에디터에서 인게임 씬 단독 실행)에서는 같은 호출이 로컬 풀로 동작",
-     "몬스터를 만드는 쪽은 멀티 · 단독 실행 · 풀 사용 여부를 몰라도 되어야 함"
+     "[R1] 낮이 끝나기 직전 **자동 저장(체크포인트)**, 설정창에서 수동 저장, **밤에는 수동 저장 불가**",
+     "[R2] 클리어하면 슬롯 삭제, 패배하면 마지막 저장 유지",
+     "[R3] 저장 도중 게임이 꺼져도 **기존 세이브가 깨지지 않음**",
+     "[R4] 불러온 값이 각 시스템의 **초기화에 지워지지 않음**",
+     "[R5] 저장할 때 **진행 중인 인벤토리를 건드리지 않음**"
     ],
     "choice": [
      [
-      "Photon 생성 경로 자체에 풀을 끼워 넣음",
+      "파일에 바로 덮어쓰는 대신 **임시 파일에 다 쓴 뒤 교체**",
       [
-       "Photon은 기본 DefaultPool로 매번 Instantiate / Destroy → IPunPrefabPool을 직접 구현한 PhotonPoolAdapter로 교체",
-       "[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]로 첫 씬 로드 전에 자동 설치 → 씬 배치나 호출 순서에 의존하지 않음",
-       "Photon이 생성 · 파괴할 때 모든 클라이언트에서 각각 어댑터가 호출됨 → 클라이언트마다 자기 PoolManager에서 꺼내고 반납"
-      ]
-     ]
-    ],
-    "impl": [
-     [
-      "이름 → 프리팹 등록부",
-      [
-       "Photon은 프리팹을 이름으로 찾음 → Register(풀 미사용: 플레이어 · 포션) / RegisterPooled(풀 사용: 몬스터)",
-       "등록이 없으면 Resources에서 찾아 캐시 → 기존 Resources 방식도 그대로 동작"
+       "원본 파일에 바로 쓰다가 꺼지면 반쯤 쓴 파일만 남아 세이브가 깨짐 (R3를 만족하지 못함)",
+       "임시 파일에 끝까지 쓴 뒤 파일 교체 함수(File.Replace)로 바꿔 끼움 → 쓰는 도중 꺼져도 기존 파일은 그대로"
       ]
      ],
      [
-      "꺼진 상태로 넘기기: Photon은 ViewID를 넣은 뒤 오브젝트를 켜므로 어댑터는 꺼진 채로 반환해야 함",
+      "한 시점에 모두 복원하는 대신 **복원 시점을 나눔**",
       [
-       "풀 대상: PoolManager.Rent로 켜지 않고 꺼냄",
-       "풀 미대상: 원본 프리팹을 잠깐 끄고 복제 → 복제본이 꺼진 채로 생성, 에디터에서는 프리팹이 수정된 상태로 남지 않게 dirty 플래그 복구",
-       "켜진 뒤 OnPhotonInstantiate에서 풀 알림(OnGetFromPool) → ViewID가 있는 상태에서 초기화"
-      ]
-     ],
-     [
-      "창구 하나 (NetPool)",
-      [
-       "Prepare(모든 클라이언트): 풀 등록 + 미리 생성 → 방장의 생성 주문이 와도 끊김 없음",
-       "Spawn: 방 안이면 방장만 InstantiateRoomObject, 방 밖이면 로컬 풀",
-       "Despawn: Photon으로 만든 오브젝트는 방장만 PhotonNetwork.Destroy → 모든 클라이언트에서 반납"
-      ]
-     ]
-    ],
-    "result": [
-     "몬스터 생성 코드는 NetPool.Spawn 한 줄 → 멀티 · 단독 실행 · 풀 사용 여부를 호출하는 쪽이 몰라도 됨",
-     "밤마다 몬스터가 몰려 나와도 생성 · 파괴 대신 재사용"
-    ],
-    "limit": [
-     "오브젝트 상태(체력 · 타겟 · 사망)는 동기화하지 않음 → 각 스크립트에서 방장 기준 동기화 필요",
-     "프리팹 이름이 겹치면 안 됨, 부모 지정 불가(씬 루트에 생성)",
-     "풀 경로에서는 초기화 순서가 달라짐 → 트러블 슈팅 3"
-    ],
-    "code": [
-     {
-      "title": "자동 설치 · 생성",
-      "file": "PhotonPoolAdapter.cs",
-      "lines": [
-       [
-        22,
-        97
-       ]
-      ],
-      "gh": [
-       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PhotonPoolAdapter.cs#L22-L97"
-      ],
-      "code": "[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]\nprivate static void Install()\n{\n    PhotonNetwork.PrefabPool = new PhotonPoolAdapter();\n}\n\npublic GameObject Instantiate(string prefabId, Vector3 position, Quaternion rotation)\n{\n    // 등록된 곳에 있는지부터 확인, 없으면 Resources에서 찾아서 저장\n    if (!prefabs.TryGetValue(prefabId, out GameObject prefab))\n    {\n        prefab = Resources.Load<GameObject>(prefabId);\n        if (prefab != null)\n            prefabs[prefabId] = prefab;\n    }\n\n    if (prefab == null)\n    {\n        Debug.LogError($\"[PhotonPoolAdapter] 프리팹 없음: {prefabId}\");\n        return null;\n    }\n\n    // 풀 대상 -> PoolManager에서 꺼진 채로 꺼내기 (켜거나 viewId는 포톤)\n    if (pooledNames.Contains(prefabId) && PoolManager.Instance != null)\n        return PoolManager.Instance.Rent(prefab, position, rotation);\n\n    // 풀 대상이 아니라면 -> 프리팹을 잠시 끄고 복제해야 복제본이 꺼진채로 옴\n#if UNITY_EDITOR\n    bool wasDirty = UnityEditor.EditorUtility.IsDirty(prefab);\n#endif\n    bool wasActive = prefab.activeSelf;\n    if (wasActive)\n        prefab.SetActive(false);\n\n    GameObject instance = Object.Instantiate(prefab, position, rotation);\n\n    if (wasActive)\n        prefab.SetActive(true);\n#if UNITY_EDITOR\n    if (!wasDirty)\n        UnityEditor.EditorUtility.ClearDirty(prefab);   // 원래 깨끗했으면 다시 깨끗하게\n#endif\n\n    return instance;\n}\n\npublic void Destroy(GameObject gameObject)\n{\n    if (gameObject.TryGetComponent(out PooledObject pooled) && PoolManager.Instance != null)\n        PoolManager.Instance.Release(gameObject);\n    else\n        Object.Destroy(gameObject);\n}"
-     },
-     {
-      "title": "생성 · 반납 창구",
-      "file": "NetPool.cs",
-      "lines": [
-       [
-        45,
-        90
-       ]
-      ],
-      "gh": [
-       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/NetPool.cs#L45-L90"
-      ],
-      "code": "public static GameObject Spawn(GameObject prefab, Vector3 position, Quaternion rotation)\n{\n    if (!PhotonNetwork.InRoom)\n    {\n        PoolManager pool = PoolManager.Instance;\n        return pool != null ? pool.Get(prefab, position, rotation) : null;\n    }\n\n    if (!PhotonNetwork.IsMasterClient)\n    {\n        Debug.LogWarning(\"[NetPool] MasterClient가 아님, 스폰 불가\");\n        return null;\n    }\n\n    return PhotonNetwork.InstantiateRoomObject(prefab.name, position, rotation);\n}\n\npublic static void Despawn(GameObject target)\n{\n    if (target == null) return;\n\n    // 포톤으로 만든 오브젝트인가\n    bool isNetworked = PhotonNetwork.InRoom && target.TryGetComponent(out PhotonView view) && view.InstantiationId > 0;\n\n    if (isNetworked)\n    {\n        if (PhotonNetwork.IsMasterClient)\n            PhotonNetwork.Destroy(target);   // 모든 클라이언트에서 어댑터 Destroy → 반납\n        return;\n    }\n\n    if (PoolManager.Instance != null)\n        PoolManager.Instance.Release(target);\n}"
-     }
-    ]
-   },
-   {
-    "what": "게임 시간 기반 타이머 스케줄러 (MinHeap · 취소 토큰 · 풀 반납 토큰)",
-    "desc": [
-     "\"게임 시간 N초 뒤 실행\"을 예약하는 팀 공용 기능",
-     "사용처: 밤 웨이브 순차 스폰, 포션 수명 종료 후 풀 반납, 포션 반복 공격 (팀원 코드에서도 사용)"
-    ],
-    "req": [
-     "게임 시계가 멈추면 예약도 멈추고, 불러오기 후에도 저장한 예약 시각과 맞아야 함",
-     "풀 오브젝트는 반납되면 그 사용분의 예약이 같이 취소돼야 함"
-    ],
-    "choice": [
-     [
-      "Time.time 대신 게임 시간 기준",
-      [
-       "Time.time은 시계가 멈춘 동안에도 흘러서, 다시 돌면 밀린 예약이 한꺼번에 실행됨",
-       "불러오기 후 Time.time은 0부터 다시 시작해 저장한 예약 시각과 맞지 않음"
-      ]
-     ]
-    ],
-    "impl": [
-     [
-      "MinHeap 직접 구현",
-      [
-       "우선순위 = DueTime + Seq(예약 순번) → 같은 시각 예약도 먼저 예약한 순서대로 실행",
-       "매 Tick에는 맨 앞만 확인(O(1)), 실행할 것만 꺼냄(O(log n))",
-       "콜백 안에서 새로 예약된 작업은 다음 Tick에 실행(seqLimit) → delay 0 재예약 무한 루프 방지"
-      ]
-     ],
-     "취소: IDisposable(AddTo · CompositeDisposable 일괄 취소) + CancellationToken 연결(힙에서 꺼낼 때 등록 해제)",
-     [
-      "풀 오브젝트 반납 토큰",
-      [
-       "문제: AddTo(this) · destroyCancellationToken은 파괴될 때만 취소 → 풀 오브젝트는 반납돼도 파괴되지 않아, 옛 예약이 재사용 중인 오브젝트를 반납함",
-       "꺼낼 때마다 새 CancellationTokenSource, 반납 · 파괴 시 Cancel → \"이번 사용분\"이 끝나면 예약 · UniTask가 같이 끊김",
-       "보관 중에는 이미 취소된 토큰 반환"
-      ]
-     ]
-    ],
-    "result": [
-     "예약 · 취소를 한 곳에서 관리 → 각 시스템이 코루틴 · Update 타이머를 따로 만들지 않음",
-     "시계 정지 = 예약 정지, 반납 = 예약 취소"
-    ],
-    "code": [
-     {
-      "title": "예약 실행",
-      "file": "TimerScheduler.cs",
-      "lines": [
-       [
-        28,
-        75
-       ]
-      ],
-      "gh": [
-       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Time/TimerScheduler.cs#L28-L75"
-      ],
-      "code": "public TimerJob Schedule(float now, float delay, Action callback, CancellationToken cancellationToken)\n{\n    if (callback == null)\n        throw new ArgumentNullException(nameof(callback));\n\n    if (delay < 0)\n        delay = 0;\n\n    TimerJob job = new TimerJob(callback);\n    TimerPriority priority = new TimerPriority { DueTime = now + delay, Seq = nextSeq };\n    nextSeq++;\n\n    heap.Enqueue(job, priority);\n    job.LinkToken(cancellationToken);   // 이미 취소된 토큰이면 즉시 취소\n\n    return job;\n}\n\npublic void Tick(float now)\n{\n    // 이번 Tick 도중(콜백 안에서) 새로 예약된 작업은 다음 Tick에 실행\n    long seqLimit = nextSeq;\n\n    while (heap.TryPeek(out TimerJob job, out TimerPriority priority)\n           && priority.DueTime <= now\n           && priority.Seq < seqLimit)\n    {\n        heap.Dequeue();\n        job.ReleaseToken(); // 힙에서 빠졌으니 토큰 연결 해제\n\n        if (job.IsCancelled) continue;\n\n        try { job.Callback(); }\n        catch (Exception e) { Debug.LogException(e); }\n    }\n}"
-     },
-     {
-      "title": "사용분마다 새 토큰 · 반납 시 취소",
-      "file": "PooledObject.cs",
-      "lines": [
-       [
-        16,
-        20
-       ],
-       [
-        37,
-        53
-       ],
-       [
-        55,
-        71
-       ]
-      ],
-      "gh": [
-       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PooledObject.cs#L16-L20",
-       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PooledObject.cs#L37-L53",
-       "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Pool/PooledObject.cs#L55-L71"
-      ],
-      "code": "/// 이번 사용분 토큰. 반납되거나 파괴되면 취소됨 (꺼낼 때마다 새로 만듦)\n/// 보관 중(IsInPool)에는 이미 취소된 토큰을 돌려줌\npublic CancellationToken ReleaseToken => useCts != null ? useCts.Token : CancelledToken;\n\npublic void NotifyGet()\n{\n    IsInPool = false;\n    useCts = new CancellationTokenSource(); // OnGetFromPool에서 ReleaseToken을 쓸 수 있게 알림보다 먼저\n    ...\n}\n\npublic void NotifyRelease()\n{\n    IsInPool = true;\n    CancelUse(); // 이번 사용분 예약·UniTask 먼저 정리 → 재사용된 뒤에 옛 예약이 실행되지 않음\n    ...\n}"
-     }
-    ]
-   },
-   {
-    "what": "싱글 세이브/로드 (슬롯 · 원자적 저장 · 체크포인트)",
-    "desc": [
-     "싱글 플레이 세이브 슬롯 3개, 타이틀에서 슬롯 선택 → 새 게임 / 이어하기"
-    ],
-    "req": [
-     "낮이 끝나기 직전 자동 저장(체크포인트), 설정창에서 수동 저장, 밤에는 수동 저장 불가",
-     "클리어하면 슬롯 삭제, 패배하면 마지막 저장 유지",
-     "저장 도중 게임이 꺼져도 기존 세이브가 깨지지 않아야 함"
-    ],
-    "choice": [
-     [
-      "복원 시점을 나눔",
-      [
+       "너무 이르면 각 시스템의 초기화가 저장값을 지우고, 너무 늦으면 맵이 이미 다른 시드로 배치됨 (R4를 만족하지 못함)",
        {
         "table": {
          "head": [
@@ -355,14 +438,19 @@ const projects = {
          ],
          "rows": [
           [
-           "Awake",
+           "씬 시작 직후",
            "월드 시드, 지역 보스 클리어",
-           "월드오브젝트 배치 · 보스 생성 전에 값이 있어야 같은 맵 · 잡은 보스 생략"
+           "맵 오브젝트 배치 · 보스 생성 **전에** 값이 있어야 같은 맵이 나오고 잡은 보스는 생략됨"
           ],
           [
-           "Playing 진입",
-           "월드오브젝트, 인벤토리, 수정구슬 HP",
-           "각 시스템 초기화가 끝난 뒤에 덮어써야 초기화가 저장값을 지우지 않음"
+           "시계 시작",
+           "게임 시간(일차 · 낮밤 · 경과)",
+           "저장한 시점부터 이어서 진행"
+          ],
+          [
+           "게임 시작 단계 진입",
+           "월드 오브젝트, 인벤토리, 수정구슬 HP",
+           "각 시스템 초기화가 끝난 **뒤에** 덮어써야 저장값이 지워지지 않음"
           ]
          ]
         }
@@ -372,35 +460,40 @@ const projects = {
     ],
     "impl": [
      [
-      "저장 파일 (SaveStore)",
+      "저장 파일",
       [
-       "Newtonsoft JSON (JsonUtility는 DateTime을 저장하지 못해 교체)",
-       "원자적 저장: 임시 파일에 다 쓴 뒤 File.Replace로 교체 → 쓰는 도중 튕겨도 기존 세이브는 그대로",
-       "버전 필드 확인 → 형식이 다른 세이브는 불러오지 않고 무시"
+       "Newtonsoft JSON 사용 (Unity 기본 JSON 변환은 날짜 · 시각을 저장하지 못해 교체)",
+       "버전 값 확인 → 형식이 다른 세이브는 불러오지 않고 무시"
       ]
      ],
      [
-      "여러 시스템 상태를 한 번에 모으기 (SaveManager.Capture)",
+      "여러 시스템 상태를 한 번에 모으기",
       [
-       "시간(일차 · 단계 · 경과), 월드 시드, 월드오브젝트 남은 횟수, 공유 인벤토리, 지역 보스 클리어, 수정구슬 HP",
-       "월드오브젝트 · 인벤토리는 팀원 시스템의 바이너리 스냅샷을 Base64로 감싸 JSON에 저장",
-       "인벤토리는 사본에서 개인 인벤을 공용 인벤으로 합친 뒤 저장 → 실제 진행 중인 인벤은 건드리지 않음"
+       "시간(일차 · 낮밤 · 경과), 월드 시드, 월드 오브젝트 남은 횟수, 공유 인벤토리, 지역 보스 클리어, 수정구슬 HP",
+       "월드 오브젝트 · 인벤토리는 팀원 시스템의 바이너리 스냅샷을 Base64 문자열로 감싸 JSON에 저장",
+       "인벤토리는 **사본**에서 개인 인벤토리를 공용 인벤토리로 합친 뒤 저장"
       ]
      ],
-     "체크포인트: TimeManager.RemainSec를 구독해 낮이 10초 남았을 때 자동 저장 → 패배 시 \"밤 직전 낮\"으로 돌아감",
+     "체크포인트: 남은 시간 값을 구독해 **낮이 10초 남았을 때** 자동 저장",
+     "수동 저장: 밤이면 저장하지 않고 ‘밤에는 저장 불가’ 결과를 돌려줘 설정창이 안내",
+     "게임이 끝나면 결과를 보고 클리어면 슬롯 파일 삭제, 패배면 유지",
      "멀티에서는 세이브 세션을 비워 저장 · 불러오기가 동작하지 않게 제한"
     ],
     "result": [
-     "저장 중 강제 종료에도 세이브 파일이 깨지지 않음",
-     "저장 항목 추가 시 Capture / Restore에 한 줄씩 추가하는 구조"
+     "[R1] 낮이 10초 남을 때마다 자동 저장, 밤에 수동 저장을 누르면 저장하지 않고 안내",
+     "[R2] 클리어 시 슬롯 삭제, 패배 후 이어하면 마지막 저장(밤 직전)으로 돌아감",
+     "[R3] 저장 중 강제 종료에도 **기존 세이브 파일 유지** (덜 쓴 임시 파일만 남음)",
+     "[R4] 같은 시드로 같은 맵이 배치되고 잡은 보스는 다시 나오지 않음, 인벤토리 등은 초기화 뒤에 복원",
+     "[R5] 개인 인벤토리 합치기는 사본에서만 → 플레이 중인 인벤토리는 그대로"
     ],
     "limit": [
-     "멀티 세이브 미지원",
-     "버전이 다르면 무시 → 버전별 변환(마이그레이션) 없음"
+     "멀티 세이브 미지원 (현재 멀티에서는 저장 기능을 끔)",
+     "버전이 다르면 무시 → 업데이트 후 이전 세이브를 변환(마이그레이션)하는 처리 없음",
+     "인벤토리를 합칠 때 칸이 넘치면 넘친 개수는 버림(경고 로그만) → 저장 전에 플레이어에게 알리는 처리 필요"
     ],
     "code": [
      {
-      "title": "원자적 저장",
+      "title": "임시 파일에 쓴 뒤 교체",
       "file": "SaveStore.cs",
       "lines": [
        [
@@ -414,7 +507,7 @@ const projects = {
       "code": "public static bool Save(int slot, SaveData data)\n{\n    if (!IsValidSlot(slot) || data == null)\n        return false;\n\n    string path = GetPath(slot);\n    string temp = path + \".tmp\";\n\n    try\n    {\n        data.Version = SaveData.CURRENT_VERSION;\n        data.SavedAt = DateTime.Now;        // JsonUtility는 DateTime을 저장하지 못함 따라서 Newtonsoft 사용\n        File.WriteAllText(temp, JsonConvert.SerializeObject(data, Formatting.Indented));\n\n        if (File.Exists(path))\n            File.Replace(temp, path, null);\n        else\n            File.Move(temp, path);\n\n        return true;\n    }\n    catch (Exception e)\n    {\n        Debug.LogError($\"[SaveStore] {slot}번 슬롯 저장 실패 : {e.Message}\");\n        return false;\n    }\n}"
      },
      {
-      "title": "복원 시점 분리 · 체크포인트",
+      "title": "복원 시점 분리 · 체크포인트 · 클리어 시 삭제",
       "file": "SaveManager.cs",
       "lines": [
        [
@@ -446,35 +539,34 @@ const projects = {
   ],
   "troubles": [
    {
-    "title": "멀티 인게임 나가기 시 SetProperties not called 에러 (씬 동기화)",
+    "title": "멀티 인게임 나가기 시 방 속성 설정 에러 (씬 동기화)",
     "s": [
-     "멀티 세션이 끝나고 결과창에서 나가기를 누르면, 방장 화면에서 방 속성 설정이 호출되지 않았다는 에러가 발생 (Operation SetProperties ... not called because client is not connected or not ready yet, client state: Leaving)",
-     "에러가 나지 않고 성공하는 경우, 방에 남은 사람까지 아웃게임 씬으로 끌려갈 수 있는 구조"
+     "멀티 결과창에서 나가기를 누르면 방장 화면에 **방 속성 설정이 호출되지 않았다는 에러** (SetProperties not called ... client state: Leaving)",
+     "에러 없이 성공하면 **방에 남은 사람까지 아웃게임 씬으로 끌려갈** 수 있는 구조"
     ],
     "h": [
-     "가설 1) LeaveRoom과 LoadScene 호출 순서 문제",
-     "가설 2) 나가기에서 쓴 SceneManager.LoadScene(동기화 없는 로드)도 PUN 씬 동기화에 걸림"
+     "가설 1) 방 나가기 요청과 씬 로드의 호출 순서 문제",
+     "가설 2) 나가기에 쓴 일반 씬 로드(동기화 없는 로드)도 PUN 씬 동기화에 걸림"
     ],
     "v": [
-     "가설 1: 순서를 바꿔도 LeaveRoom 응답은 비동기라 씬 로드 시점에는 여전히 방 안(Leaving 상태) → 순서만으로 해결 불가",
+     "가설 1: 순서를 바꿔도 방 나가기 응답은 비동기라, 씬을 로드할 때는 여전히 ‘나가는 중’ 상태 → 순서만으로 해결 불가",
      [
       "가설 2: PUN 소스 확인",
       [
-       "PhotonHandler가 SceneManager.sceneLoaded를 구독 → PhotonNetwork.NewSceneLoaded() → SetLevelInPropsIfSynced(현재 씬)",
-       "SetLevelInPropsIfSynced는 AutomaticallySyncScene && IsMasterClient && CurrentRoom != null이면 현재 씬 이름을 방 속성에 기록",
-       "→ LoadLevel이 아니어도 씬이 바뀌기만 하면 방장은 방 속성에 새 씬을 기록하려 함"
+       "PUN은 씬이 로드될 때마다 알림을 받아 ‘현재 씬을 방 속성에 기록’ 함수를 호출",
+       "이 함수는 **씬 자동 동기화가 켜져 있고, 방장이고, 방 안**이면 현재 씬 이름을 방 속성에 기록",
+       "→ 동기화용 로드가 아니어도 씬이 바뀌기만 하면 방장은 새 씬을 기록하려 함"
       ]
      ],
-     "원인: 방을 나가는 중(Leaving)인데 씬 동기화가 켜져 있어, 아웃게임 씬 로드 시 PUN이 방 속성 기록을 시도 → 보낼 수 없는 상태라 에러. 기록이 성공하면 남은 사람도 그 씬으로 이동함"
+     "원인: 방을 나가는 중인데 씬 자동 동기화가 켜져 있어, 아웃게임 씬을 로드하면 PUN이 방 속성 기록을 시도 → 보낼 수 없는 상태라 에러. 기록이 성공하면 남은 사람도 그 씬으로 이동"
     ],
     "f": [
-     "멀티 나가기 시작 시 AutomaticallySyncScene = false → 혼자 떠나는 이동은 동기화 대상에서 제외",
-     "다음 방 입장(OnJoinedRoom) 때 다시 켬 → 방장이 LoadLevel하면 전원 같은 씬으로 이동하는 기존 동작 유지",
+     "나가기 시작 시 **씬 자동 동기화를 끔** → 혼자 떠나는 이동은 동기화 대상에서 제외",
+     "다음 방에 들어갈 때 다시 켬 → 방장이 씬을 바꾸면 전원이 따라가는 기존 동작 유지",
      "결과: 에러 없이 나간 사람만 로비로 이동, 남은 사람은 인게임 유지"
     ],
     "limit": [
-     "씬 동기화 on/off 지점이 2곳으로 나뉨 → 새로운 방 입장 경로가 생기면 다시 켜는 처리를 빠뜨릴 수 있음",
-     "개선 방향: 씬 이동을 \"전원 이동 / 나만 이동\"으로 감싼 함수로 통일"
+     "씬 동기화를 끄고 켜는 지점이 두 곳으로 나뉨 → 새로운 방 입장 경로가 생기면 다시 켜는 처리를 빠뜨릴 수 있음. 씬 이동을 ‘전원 이동 / 나만 이동’ 함수로 감싸 통일 필요"
     ],
     "code": [
      {
@@ -492,30 +584,30 @@ const projects = {
    {
     "title": "방 입장 · 생성 실패 후 로비 요청이 모두 막힘",
     "s": [
-     "가득 찬 방 / 없는 방 코드로 입장에 실패한 뒤, 방 만들기 · 입장 · 퀵매치 버튼이 전부 반응하지 않음",
+     "가득 찬 방 / 없는 방 코드로 입장에 실패한 뒤, **방 만들기 · 입장 · 빠른 입장 버튼이 전부 반응하지 않음**",
      "로비 화면은 그대로인데 방 목록도 더 이상 갱신되지 않음"
     ],
     "h": [
-     "가설 1) 실패 후 앱 상태(FlowState)가 Lobby가 아닌 다른 상태로 남음",
-     "가설 2) 앱 상태는 Lobby인데 PUN의 실제 상태가 로비가 아님"
+     "가설 1) 실패 후 앱 흐름 상태가 ‘로비’가 아닌 다른 상태로 남음",
+     "가설 2) 앱 흐름 상태는 로비인데 **PUN의 실제 상태가 로비가 아님**"
     ],
     "v": [
-     "가설 1: 실패 콜백에서 상태를 바꾸지 않으므로 FlowState는 계속 Lobby → 기각",
+     "가설 1: 실패 처리에서 흐름 상태를 바꾸지 않으므로 계속 ‘로비’ → 기각",
      [
-      "가설 2: 실패 직후 PhotonNetwork.NetworkClientState를 확인하면 JoinedLobby가 아닌 ConnectedToMasterServer",
+      "가설 2: 실패 직후 PUN 연결 상태를 확인하면 ‘로비 입장’이 아닌 **‘마스터 서버 연결’** 상태",
       [
-       "방 입장 · 생성을 요청하면 PUN은 로비에서 빠져 게임 서버로 이동하고, 실패하면 마스터 서버로만 돌아옴 (로비에 자동 재입장하지 않음)"
+       "방 입장 · 생성을 요청하면 PUN은 로비를 떠나 게임 서버로 가고, 실패하면 마스터 서버로만 돌아옴 (로비에 자동으로 다시 들어가지 않음)"
       ]
      ],
-     "원인: PUN이 로비 밖(마스터 서버)에 남아 로비 요청이 나가지 못하고, 로비 밖이라 OnRoomListUpdate도 오지 않음"
+     "원인: PUN이 로비 밖에 남아 로비 요청이 나가지 못하고, 로비 밖이라 방 목록 갱신도 오지 않음"
     ],
     "f": [
-     "최종 실패 지점(입장 실패 · 생성 실패 · 퀵매치 실패 콜백 + 요청 자체가 false인 경우)에서 RejoinLobby() 호출",
-     "ConnectedToMasterServer일 때만 JoinLobby → 다른 상태에서 잘못 호출되지 않게",
-     "결과: 실패 메시지 표시 후 로비로 복귀, 이후 요청 정상 동작"
+     "최종 실패 지점 5곳(입장 · 생성 · 빠른 입장 실패 응답 + 생성 · 빠른 입장 요청 자체 실패)에서 **로비에 다시 입장**",
+     "‘마스터 서버 연결’ 상태일 때만 재입장 → 다른 상태에서 잘못 호출되지 않게",
+     "결과: 실패 메시지를 띄운 뒤 로비로 복귀, 이후 요청 정상 동작"
     ],
     "limit": [
-     "앱 상태와 PUN 상태가 따로 움직여서 생긴 문제 → 이후 로비 요청 가드에 PUN 상태 검사를 같이 넣음(RequireLobbyReady)"
+     "실패 경로마다 재입장 호출을 직접 넣음 → 새 실패 경로가 생기면 빠뜨릴 수 있음. 이후 로비 요청 전에 앱 상태와 PUN 상태를 함께 검사하는 확인 함수를 추가해, 상태가 어긋나면 요청 단계에서 막도록 보강"
     ],
     "code": [
      {
@@ -526,37 +618,37 @@ const projects = {
        "https://github.com/Wanghyesung/NoMorePotion/commit/29a582284e3bc7382a54c6e94b7cb01dca48f086"
       ],
       "note": "NetworkFlowManager.cs 변경 내역으로 연결",
-      "code": "// 수정 전: 실패 메시지만 띄우고 마스터 서버에 남음\npublic override void OnJoinRoomFailed(short returnCode, string message)\n{\n    RaiseError(msg);\n}\n\n// 수정 후: 최종 실패 시 로비 재입장\npublic void HandleJoinRoomFailed(short returnCode, string message)\n{\n    raiseError(GetJoinFailMessage(returnCode));\n    RejoinLobby();\n}\n\n// 방 입장, 생성 요청 시 PUN이 로비에서 빠지고 실패하면 마스터 서버에만 남음 → 로비 재입장 필요\nprivate void RejoinLobby()\n{\n    if (PhotonNetwork.NetworkClientState == ClientState.ConnectedToMasterServer)\n        PhotonNetwork.JoinLobby();\n}"
+      "code": "// 수정 전: 실패 메시지만 띄우고 마스터 서버에 남음\npublic override void OnJoinRoomFailed(short returnCode, string message)\n{\n    ...\n    RaiseError(msg);\n}\n\n// 수정 후: 최종 실패 5곳(입장·생성·빠른 입장 실패 콜백, 생성·빠른 입장 요청 실패)에서 로비 재입장\npublic override void OnJoinRoomFailed(short returnCode, string message)\n{\n    ...\n    RaiseError(msg);\n    RejoinLobby();\n}\n\n// 방 입장, 생성 요청 시 PUN이 로비에서 빠지고 실패하면 마스터 서버에만 남음 → 로비 재입장 필요\nprivate void RejoinLobby()\n{\n    if (PhotonNetwork.NetworkClientState == ClientState.ConnectedToMasterServer)\n        PhotonNetwork.JoinLobby();\n}"
      }
     ]
    },
    {
     "title": "풀에서 생성된 늑대가 'Follow' 상태를 찾지 못함 (풀 경로의 초기화 순서)",
     "s": [
-     "밤 웨이브 몬스터를 NetPool(Photon + 풀)로 생성하도록 바꾼 뒤, 늑대가 'Follow' 상태를 찾지 못하는 오류 발생",
-     "몬스터 코드(팀원 담당)는 그대로인데 생성 경로만 바뀐 뒤 생김"
+     "밤 웨이브 몬스터를 네트워크 풀로 생성하도록 바꾼 뒤, 늑대가 **추적 상태를 찾지 못하는** 오류",
+     "몬스터 코드(팀원 담당)는 그대로이고 **생성 경로만** 바뀐 뒤 생김"
     ],
     "h": [
      "가설 1) 늑대 프리팹의 상태 설정 누락",
-     "가설 2) 풀 경로에서 초기화 함수 호출 순서가 달라짐"
+     "가설 2) 풀 경로에서 초기화 함수가 불리는 순서가 달라짐"
     ],
     "v": [
-     "가설 1: 일반 Instantiate로 만들면 정상 동작 → 프리팹 설정 문제 아님",
+     "가설 1: 일반 생성으로 만들면 정상 동작 → 프리팹 설정 문제 아님",
      [
       "가설 2: 풀 경로 호출 순서 확인",
       [
-       "어댑터가 꺼진 오브젝트 반환 → Photon이 ViewID를 넣고 켬(Awake · OnEnable) → OnPhotonInstantiate → 풀 알림(OnGetFromPool) → AI 시작",
-       "전용 상태 등록(RegisterStates)은 Start에 있었는데, Start는 첫 프레임 Update 직전에야 호출됨"
+       "어댑터가 꺼진 오브젝트 반환 → Photon이 네트워크 ID를 넣고 켬 → Photon 생성 완료 알림 → ‘풀에서 꺼냄’ 알림 → AI 시작",
+       "상태 등록은 Start에 있었는데, Start는 다음 프레임 직전에야 호출됨"
       ]
      ],
-     "원인: 풀 경로에서는 AI 시작이 Start보다 먼저 일어나 아직 등록되지 않은 'Follow' 상태로 전환을 시도"
+     "원인: 풀 경로에서는 **AI 시작이 Start보다 먼저** 일어나, 아직 등록되지 않은 추적 상태로 전환을 시도"
     ],
     "f": [
-     "RegisterStates 호출을 Start에서 Awake 끝으로 이동 → 켜지는 순간 상태가 이미 등록됨",
-     "풀 사용 규칙에 \"재사용 시 Start/Awake는 다시 안 불림, 초기화는 OnGetFromPool에서\" 주석 정리"
+     "상태 등록 호출을 Start에서 **Awake 끝으로 이동** (팀원 코드 3줄 변경) → 켜지는 순간 이미 등록됨",
+     "결과: 풀로 생성한 늑대도 바로 추적 상태로 전환"
     ],
     "limit": [
-     "초기화 순서에 의존하는 코드는 생성 경로가 바뀌면 다시 깨질 수 있음 → 풀 대상 프리팹에 공통 규칙 공유 필요"
+     "‘재사용할 때는 초기화 함수가 다시 불리지 않으니, 매번 할 초기화는 풀에서 꺼낼 때’라는 규칙이 풀 코드 주석에만 있어 팀원 코드에 전달되지 않음 → 풀 대상 프리팹 체크리스트로 팀에 공유 필요"
     ],
     "code": [
      {
@@ -574,19 +666,19 @@ const projects = {
    {
     "title": "알림창 강제 종료 시 DOTween IndexOutOfRangeException",
     "s": [
-     "포션 조합 등으로 공유 인벤 알림이 한꺼번에 들어와 알림 줄이 최대 개수를 넘으면 TweenManager.RemoveActiveTween에서 IndexOutOfRangeException"
+     "포션 조합 등으로 공유 인벤토리 알림이 한꺼번에 들어와 알림 줄이 최대 개수를 넘으면 DOTween 내부에서 **배열 범위 초과 오류**"
     ],
     "cause": [
-     "맨 위 줄 강제 종료 → 토큰 취소 → UniTask가 fade.Kill() 호출 (DOTween 정리 도중)",
-     "ToUniTask(token)의 기본 동작은 취소돼도 정상 완료 → 후처리가 이어져 비활성화 → OnDisable에서 같은 트윈을 또 Kill"
+     "맨 위 알림 줄을 강제 종료 → 토큰 취소 → UniTask가 DOTween 정리 도중에 페이드 트윈을 정리(Kill)",
+     "트윈 대기의 기본 취소 동작은 ‘취소돼도 정상 완료’ → 후처리가 이어져 줄이 꺼지고, 꺼질 때 **같은 트윈을 또 정리**",
+     "→ DOTween이 트윈을 정리하는 도중 같은 트윈을 다시 정리해 활성 트윈 목록이 깨짐"
     ],
     "f": [
-     "ToUniTask(TweenCancelBehaviour.KillAndCancelAwait, token) → 취소되면 후처리를 건너뜀",
-     "Stop()에서 Kill 전에 참조를 먼저 비워 재진입 시 중복 Kill 방지"
+     "트윈 대기를 **취소되면 대기도 취소**되는 옵션(KillAndCancelAwait)으로 변경 → 취소 시 후처리를 건너뜀",
+     "정지 함수에서 정리 전에 트윈 참조를 먼저 비움 → 다시 들어와도 **중복 정리 없음**"
     ],
-    "lesson": [
-     "DOTween 콜백 안에서 이어지는 코드는 DOTween 내부 처리 도중에 실행됨 → 같은 트윈을 다시 Kill하면 위험",
-     "같은 패턴을 쓰는 다른 곳은 후처리 내용이 달라 증상이 없었음 → 숨어 있다가 터지는 버그"
+    "limit": [
+     "팀원 코드 3곳(조합 · 인벤토리 연출)에도 같은 기본 취소 동작이 남아 있음 → 지금은 후처리에서 같은 트윈을 다시 정리하지 않아 증상이 없지만, 후처리가 바뀌면 같은 문제가 생길 수 있음. 취소 옵션을 팀 규칙으로 통일 필요"
     ],
     "code": [
      {
@@ -607,8 +699,13 @@ const projects = {
    [
     "GitHub",
     "https://github.com/Wanghyesung/NoMorePotion"
+   ],
+   [
+    "YouTube 플레이 영상",
+    "https://www.youtube.com/watch?v=lpqhrr2Qu8g"
    ]
   ],
+  "video": "lpqhrr2Qu8g",
   "role": "부팀장 · 멀티 동기화 · 세이브/로드",
   "pdf": "pdf/nomorepotion.pdf",
   "thumb": "img/nomorepotion/card.webp",
@@ -655,42 +752,45 @@ const projects = {
     "what": "몬스터 추적 (다익스트라 거리장)",
     "link": "https://velog.io/@jinnnyjin/UnityC%EB%AA%AC%EC%8A%A4%ED%84%B0-%EC%B6%94%EC%A0%81%EC%9A%A9-%EB%8B%A4%EC%9D%B5%EC%8A%A4%ED%8A%B8%EB%9D%BC-%EA%B1%B0%EB%A6%AC%EC%9E%A5-%EA%B3%84%EC%82%B0%EC%8B%9C%EC%A0%90-%EC%B5%9C%EC%A0%81%ED%99%94",
     "desc": [
-     "방 안의 몬스터가 지형을 따라 플레이어를 쫓아가는 추적 AI"
+     "방 안의 몬스터가 벽과 거친 지형을 피해 **지형을 따라** 플레이어를 쫓아가는 추적 AI"
     ],
     "req": [
-     "몬스터가 벽을 돌아가고 Rough(이동 비용 3)를 피해서 플레이어를 쫓아감",
-     "몬스터 수가 늘어도 경로 계산 비용은 늘지 않음"
+     "[R1] 몬스터가 **벽을 돌아가고**, 이동이 느린 **거친 지형(이동 비용 3)은 피해서** 플레이어를 쫓아감",
+     "[R2] 몬스터 수가 늘어도 **경로 계산 비용은 늘지 않음**",
+     "[R3] 경로를 자주 다시 계산해도 **메모리 할당이 생기지 않음** (가비지 컬렉션으로 인한 끊김 방지)"
     ],
     "choice": [
      [
-      "몬스터마다 A* 대신, 플레이어 기준 거리장을 한 번 계산해 공유",
+      "몬스터마다 A*를 돌리는 대신, **플레이어 기준 거리표를 한 번만 계산해 공유**",
       [
-       "쫓는 대상이 플레이어 하나뿐이라, 플레이어 위치에서 다익스트라를 한 번만 돌려 방 전체의 “플레이어까지 거리” 표(거리장)를 만들고 모든 몬스터가 공유",
-       "몬스터 N마리여도 경로 계산은 1번"
+       "A*는 몬스터 한 마리마다 따로 계산해야 해서, 몬스터 수만큼 계산 비용이 늘어남 (R2를 만족하지 못함)",
+       "쫓는 대상은 플레이어 하나뿐이므로, 플레이어 위치에서 한 번만 계산해 방의 모든 칸에 ‘플레이어까지 거리’를 적은 표(거리장)를 만들면 모든 몬스터가 같은 표를 씀"
       ]
      ],
      [
-      "BFS가 아닌 다익스트라",
+      "BFS가 아닌 **다익스트라**",
       [
-       "가중치: Normal=1, Rough=3, Wall=통과 불가 → 칸 수가 아니라 이동 비용의 합으로 최단 거리를 구해야 함"
+       "BFS는 지나간 칸 수만 세므로 거친 지형을 일반 칸과 똑같이 취급함",
+       "일반 칸 1 · 거친 지형 3 · 벽은 통과 불가처럼 칸마다 비용이 달라, **이동 비용의 합**으로 최단 거리를 구해야 R1을 만족"
       ]
      ]
     ],
     "impl": [
-     "우선순위 큐: Unity가 사용하는 .NET Standard 2.1에는 PriorityQueue(.NET 6부터 제공)가 없어 이진 힙(MinHeap)을 직접 구현",
-     "몬스터 이동: 현재 칸의 상하좌우 이웃 중 거리값이 가장 작은 칸 방향으로 이동",
+     "다익스트라에 필요한 우선순위 큐를 이진 힙으로 **직접 구현** (Unity가 쓰는 .NET 버전에는 기본 제공되지 않음)",
+     "몬스터 이동: 지금 서 있는 칸의 상하좌우 중 **거리값이 가장 작은 칸** 쪽으로 이동 → 몬스터는 표를 읽기만 하고 경로 계산은 하지 않음",
      [
-      "최적화",
+      "재계산 줄이기",
       [
-       "플레이어가 다른 타일로 옮겼을 때 + 방에 몬스터가 있을 때만 재계산",
-       "거리/방문 배열과 힙 버퍼를 방마다 한 번만 만들고 재사용 → 계산할 때 GC 할당 없음"
+       "플레이어가 **다른 칸으로 옮겼고** 방에 **몬스터가 남아 있을 때만** 다시 계산",
+       "계산에 쓰는 거리 · 방문 배열과 큐를 방마다 한 번만 만들고 재사용"
       ]
      ]
     ],
     "result": [
-     "몬스터 수와 관계없이 경로 계산은 한 프레임에 최대 1회",
-     "Profiler 기준 ComputeDistanceField GC Alloc 0 B",
-     "재계산 횟수: 매 FixedUpdate(초당 50회) → 플레이어가 타일을 옮길 때 && 방 내부에 스폰된 몬스터가 있을 때만 (초당 ~3회)"
+     "[R1] 몬스터가 벽을 돌아가고 거친 지형을 우회하는 경로로 플레이어를 추적",
+     "[R2] 몬스터 수와 관계없이 경로 계산은 **물리 업데이트 한 번에 최대 1회**",
+     "[R2] 재계산 횟수: **초당 50회 → 약 3회** (매 물리 업데이트마다 → 플레이어가 칸을 옮기고 몬스터가 남아 있을 때만)",
+     "[R3] 재계산 1회 **0.13ms**, 메모리 할당 **0 B** (Unity Profiler 측정)"
     ],
     "code": [
      {
@@ -760,57 +860,59 @@ const projects = {
    {
     "what": "절차적 던전 생성 (랜덤워크 + BFS)",
     "desc": [
-     "매 판마다 방 배치, 방 종류, 방 안의 지형이 새로 만들어지는 던전을 생성"
+     "매 판마다 **방 배치, 방 종류, 방 안의 지형**이 새로 만들어지는 던전을 생성"
     ],
     "req": [
-     "만들어진 모든 방은 문에서 모든 칸까지 걸어서 갈 수 있다는 것이 보장",
-     "보스방은 시작 방에서 가장 먼 방",
-     "시드를 고정하면 같은 던전을 다시 생성"
+     "[R1] 모든 방이 **시작 방과 이어져** 있음",
+     "[R2] 방 안의 벽이 아닌 **모든 칸에 문에서 걸어서 갈 수 있음** (고립된 구역 없음)",
+     "[R3] 보스방은 **시작 방에서 가장 먼 방**",
+     "[R4] **시드를 고정하면 같은 던전**이 다시 생성됨"
     ],
     "choice": [
      [
-      "방 배치: 랜덤 워크",
+      "방 배치: **랜덤 워크**",
       [
-       "현재 방에서 상하좌우로 한 칸씩 옮기며 방을 만들어, 새 방은 항상 직전 방과 연결됨",
-       "이미 있는 방에 닿으면 연결만 추가해서 순환 경로도 생김"
+       "한 칸씩 걸어가며 방을 만들기 때문에 새 방은 항상 직전 방과 연결됨 → 방을 먼저 흩뿌리고 나중에 이어 붙이는 방식과 달리 **따로 연결 검사를 하지 않아도 R1이 보장**됨",
+       "이미 만든 방을 다시 지나가면 연결만 추가되어 순환 경로가 생김 → 일직선 던전이 되지 않음"
       ]
      ],
      [
-      "보스방 지정: 다익스트라가 아닌 BFS",
+      "보스방 지정: 다익스트라가 아닌 **BFS**",
       [
-       "방 사이 이동 비용이 모두 같아 가중치가 필요 없음",
-       "몬스터 추적의 다익스트라 결과를 재사용하는 방법도 검토했지만, 용도가 달라 따로 계산"
+       "방과 방 사이 이동 비용이 모두 같아 가중치가 필요 없음 → 가장 단순한 BFS로 충분 (칸마다 비용이 다른 몬스터 추적에서 다익스트라를 고른 것과 반대 이유)"
       ]
      ],
      [
-      "생성 단계 분리",
+      "**방 연결 구조 → 방 내부 지형** 2단계로 분리",
       [
-       "던전 생성 알고리즘을 다른 게임 로직과 분리해, 나중에 알고리즘을 바꾸거나 확장하기 쉽게 함"
+       "방 내부 지형은 문 위치가 정해져야 만들 수 있으므로, 방 연결 구조를 먼저 확정한 뒤 방마다 문 위치를 넘겨 지형을 생성",
+       "지형 검증에 실패하면 **그 방의 지형만 다시 생성**하면 되어 던전 전체를 다시 만들 필요가 없음"
       ]
      ]
     ],
     "impl": [
-     "2단계 구조: [방 그래프(DungeonGraph)] → [방 내부 타일(RoomTileGrid)]로 나눠 역할 분리",
-     "방 배치: 격자 위 랜덤 워크. 이미 있는 방에 닿으면 연결만 추가해서 순환 경로도 생김",
+     "방 배치: 격자 위에서 상하좌우 중 한 방향으로 한 칸씩 이동하며 방을 생성하고, 이미 방이 있으면 연결만 추가",
      [
       "방 종류 배치",
       [
-       "보스방: 시작 방에서 BFS로 그래프 거리를 계산해 가장 먼 방으로 지정",
-       "보물방: 일반 방을 Fisher-Yates로 섞은 뒤 {일반 방 수 / 3}개 선택"
+       "보스방: 시작 방에서 BFS로 **방 사이 거리**를 계산해 가장 먼 방으로 지정",
+       "보물방: 일반 방을 무작위로 섞은 뒤(Fisher-Yates) 일반 방 수의 1/3(올림)만큼 지정"
       ]
      ],
      [
-      "방 내부 지형: 테두리 벽(문 칸 제외) + 내부 칸 셔플 후 비율에 따라 벽/거친지형 배치",
+      "방 내부 지형: 테두리는 벽(문 칸 제외), 안쪽 칸을 섞은 뒤 정해진 비율만큼 벽 · 거친 지형 배치",
       [
-       "연결성 검증 → 첫 번째 문에서 BFS를 돌려 방문한 칸 수 == 벽이 아닌 칸 수인지 확인",
-       "고립된 구역이 있으면 다시 생성 (최대 시도 횟수 넘으면 예외 발생)"
+       "**연결성 검증**: 첫 번째 문에서 BFS로 갈 수 있는 칸 수를 세어 **벽이 아닌 칸 수와 같은지** 확인",
+       "고립된 구역이 있으면 그 방의 지형을 다시 생성 (최대 시도 횟수를 넘으면 오류로 중단)"
       ]
      ],
-     "시드 고정 옵션으로 문제가 난 던전을 똑같이 재현해 디버깅"
+     "시드 고정 옵션: 문제가 난 던전을 똑같이 다시 만들어 디버깅"
     ],
     "result": [
-     "시작 방과 보스 방 사이 거리가 항상 최대가 되어 탐험하는 동선이 생김(+순환, 합류 구조)",
-     "고립된 구역이나 막힌 문이 생기지 않음"
+     "[R1] 모든 방이 시작 방과 이어진 상태로 생성되고, 순환 · 합류 경로가 생겨 탐험 동선이 단조롭지 않음",
+     "[R2] 고립된 구역이나 막힌 문이 생기지 않음 (검증을 통과한 지형만 사용)",
+     "[R3] 보스방은 항상 시작 방에서 가장 먼 방에 배치 (시드 10: 4칸 / 시드 11: 5칸 거리)",
+     "[R4] 같은 시드로 같은 던전을 재현해, 문제가 난 던전을 다시 만들어 디버깅에 활용"
     ],
     "code": [
      {
@@ -885,50 +987,54 @@ const projects = {
      },
      {
       "src": "img/dungeon/seeds.webp",
-      "cap": "시드별 던전 생성 결과: 시드마다 방 배치가 달라지며, 보스방은 Start 방에서 BFS 거리가 가장 먼 방에 배치됨 (Seed 10: 4칸 / Seed 11: 5칸)",
+      "cap": "시드별 던전 생성 결과: 시드마다 방 배치가 달라지며, 보스방은 시작 방에서 BFS 거리가 가장 먼 방에 배치됨 (시드 10: 4칸 / 시드 11: 5칸)",
       "w": 584,
       "h": 403
      }
+    ],
+    "limit": [
+     "던전 생성이 Unity의 공용 난수를 다른 시스템(장식 배치 등)과 함께 사용 → 코드 수정으로 난수를 꺼내는 순서가 바뀌면 같은 시드라도 다른 던전이 나올 수 있음. 던전 생성 전용 난수 객체를 따로 두는 구조로 개선 필요"
     ]
    },
    {
     "what": "SO 이벤트 채널 (옵저버 패턴)",
     "desc": [
-     "게임 시스템끼리 서로를 직접 참조하지 않고 ScriptableObject 이벤트 채널로 통신"
+     "게임 시스템끼리 서로를 직접 참조하지 않고, 공용 **이벤트 채널**(ScriptableObject 에셋)을 통해 사건을 주고받는 구조"
     ],
     "req": [
-     "몬스터 사망, 방 클리어 같은 사건 하나를 여러 시스템이 받아야 함 (1:N)",
-     "새 시스템(예: 사운드)을 붙일 때 기존 게임플레이 코드를 거의 고치지 않아야 함"
+     "[R1] 몬스터 사망, 방 클리어 같은 **사건 하나를 여러 시스템이 받아야 함** (1:N)",
+     "[R2] 새 시스템(예: 사운드)을 붙일 때 **기존 게임플레이 코드를 거의 고치지 않아야 함**"
     ],
     "choice": [
      [
-      "ScriptableObject 이벤트 채널",
+      "알릴 대상을 직접 참조하는 대신 **ScriptableObject 이벤트 채널**",
       [
-       "발행자는 채널에 Raise만 하고 누가 받는지 모름 → 발행자와 구독자가 서로를 참조하지 않음",
-       "채널이 에셋이라 씬이 달라도 같은 채널을 공유하고, 인스펙터에서 채널만 바꿔 끼워 연결을 바꿀 수 있음"
+       "직접 참조하면 몬스터가 아이템 드랍 · 사운드 · 스테이지 관리를 모두 알아야 하고, 받는 쪽이 늘 때마다 몬스터 코드를 고쳐야 함 (R2를 만족하지 못함)",
+       "채널을 쓰면 보내는 쪽은 **채널에 알리기만** 하고 누가 받는지 모름 → 받는 쪽은 채널을 구독하기만 하면 됨",
+       "채널이 에셋 파일이라 인스펙터에서 끼워 연결하므로, 씬이 달라도 같은 채널을 공유하고 연결을 바꿀 때 코드를 고치지 않아도 됨"
       ]
      ]
     ],
     "impl": [
      [
-      "제네릭 베이스: EventChannel<T> : ScriptableObject { event Action<T>; Raise(T) }",
+      "공통 채널 틀 하나를 만들고, **전달할 데이터 종류만 바꿔** 새 채널을 추가",
       [
-       "Room / ItemData / MonsterData / MonsterDeathInfo 채널은 한 줄 상속으로 추가",
-       "인자가 없는 이벤트는 VoidEventChannel로 따로 둠"
+       "방 · 아이템 · 몬스터 · 몬스터 사망 정보 채널은 각각 한 줄 상속으로 추가",
+       "전달할 데이터가 없는 사건(플레이어 공격, 승리 등)은 데이터 없는 채널로 따로 둠"
       ]
      ],
-     "구독: OnEnable에서 +=, OnDisable에서 -= 로 짝을 맞춰 구독 해제 누락 방지",
+     "받는 쪽은 오브젝트가 **켜질 때 구독, 꺼질 때 해제**를 짝으로 맞춰 해제 누락 방지",
      [
-      "1:N 예시",
+      "1:N 연결 예시",
       [
-       "OnMonsterKilled → DropSpawner(아이템 드롭), SoundManager(효과음)",
-       "OnRoomCleared → DoorGate(문 열림), DungeonCycleManager(스테이지 클리어)"
+       "몬스터 사망 → 아이템 드랍, 효과음 재생",
+       "방 클리어 → 문 열림, 스테이지 클리어 판정"
       ]
      ]
     ],
     "result": [
-     "사운드 시스템을 추가할 때 기존 게임플레이 코드는 이벤트를 보내는 Raise 호출만 추가, SoundManager가 채널을 구독",
-     "인스펙터에서 채널만 바꿔 끼우면 연결 관계가 바뀌므로 씬이 달라도 같은 채널 에셋을 공유할 수 있음"
+     "[R1] 사건 하나를 여러 시스템이 받음: 몬스터 사망 1건 → 아이템 드랍 + 효과음, 방 클리어 1건 → 문 열림 + 스테이지 클리어 판정",
+     "[R2] 사운드 시스템을 나중에 추가할 때 기존 게임플레이 코드는 **알림 한 줄씩만 추가** (기존 파일당 2~6줄 변경), 재생은 사운드 관리자가 채널을 구독해 처리"
     ],
     "code": [
      {
@@ -972,12 +1078,20 @@ const projects = {
        "https://github.com/Jinnnyjin/DungeonAdventure/blob/711cacd2ded2e652ddd744b7a5706a9254f88269/Assets/Scripts/Item/DropSpawner.cs#L1-L28"
       ],
       "code": "using UnityEngine;\n\npublic class DropSpawner : MonoBehaviour\n{\n    [SerializeField] private GameObject prefab;\n    [SerializeField] private MonsterDeathInfoEventChannel onMonsterKilledChannel;\n\n    private void OnEnable()\n    {\n        onMonsterKilledChannel.OnEventRaised += OnMonsterKilled;\n    }\n\n    private void OnDisable()\n    {\n        onMonsterKilledChannel.OnEventRaised -= OnMonsterKilled;\n    }\n\n    private void OnMonsterKilled(MonsterDeathInfo info)\n    {\n        DropTableRoller roller = new DropTableRoller();\n        ItemData item = roller.RollDrop(info.MonsterData.DropTable);\n\n        DroppedItem droppedItem = ObjectPoolManager.Instance.Get<DroppedItem>(prefab);\n        droppedItem.transform.position = info.Position;\n        droppedItem.SourcePrefab = prefab;\n        droppedItem.SetItem(item);\n    }\n}"
+     },
+     {
+      "title": "사운드 추가 커밋: 기존 코드 변경량",
+      "gh": [
+       "https://github.com/Jinnnyjin/DungeonAdventure/commit/1ec4be8707c23011d5ded94906ccb0033a6cb3e3"
+      ],
+      "note": "커밋 1ec4be8 · 새 파일(사운드 관리자, 채널)을 빼면 기존 게임플레이 코드는 알림(Raise) 추가 위주로 2~6줄씩만 바뀜",
+      "code": "// 기존 파일 변경량 (+추가 / -삭제)\nMonster.cs              | 6 +++--  (공격·피격 알림 추가, 사망 채널 타입 변경)\nPlayerAttack.cs         | 2 ++     (공격 알림 추가)\nPlayerStats.cs          | 2 ++     (피격 알림 추가)\nDungeonCycleManager.cs  | 2 ++     (승리 알림 추가)\nDungeonRunManager.cs    | 2 ++     (던전 시작 알림 추가)\nDropSpawner.cs          | 2 +-     (채널 타입 이름 변경)\nMonsterSpawner.cs       | 2 +-     (채널 타입 이름 변경)\n\n// 새로 추가\nSoundManager.cs         | 108 +    (채널 구독 → 효과음·배경음 재생)"
      }
     ],
     "imgs": [
      {
       "src": "img/dungeon/event-channel.webp",
-      "cap": "SO 이벤트 채널 구조: 발행자(RoomTrigger, Monster)는 채널에 Raise만 하고 구독자를 모름",
+      "cap": "이벤트 채널 구조: 보내는 쪽(방 입장 감지, 몬스터)은 채널에 알리기만 하고 받는 쪽을 모름",
       "w": 851,
       "h": 394
      }
@@ -986,57 +1100,57 @@ const projects = {
    {
     "what": "UI 시스템 (인벤토리 · 설정 패널)",
     "desc": [
-     "인벤토리, 장비창, 스탯 HUD와 설정 패널(볼륨 조절)"
+     "인벤토리 · 장비창 · 스탯 표시와, 볼륨을 조절하는 설정 패널"
     ],
     "req": [
-     "인벤토리를 여는 동안에는 게임 입력이 차단되고, 설정 패널은 게임 흐름을 멈추지 않음",
-     "ESC 키 하나로 설정 패널을 열고 닫을 때 동작이 겹치지 않아야 함",
-     "타이틀과 스테이지에서 같은 설정 패널을 사용"
+     "[R1] 인벤토리를 여는 동안 게임은 계속 진행되지만 **캐릭터는 움직이거나 공격하지 않음**",
+     "[R2] ESC 키 하나로 설정 패널을 열고 닫되, **한 번 누를 때 열기와 닫기가 겹치지 않음**",
+     "[R3] 타이틀과 스테이지에서 **같은 설정 패널**을 사용 (스테이지에서는 게임 일시정지)",
+     "[R4] 인벤토리 칸 수를 바꿀 때 **UI를 손으로 다시 배치하지 않음**"
     ],
     "choice": [
      [
-      "입력 차단: Action Map 단위로 끄기",
+      "입력 차단: 기능마다 확인하는 대신 **플레이어 조작 입력 묶음(Action Map)을 통째로 끔**",
       [
-       "이동 · 공격 코드마다 인벤토리가 열렸는지 확인하지 않고, Player 입력(Action Map) 자체를 꺼서 한 곳에서 차단"
+       "이동 · 공격 코드마다 ‘인벤토리가 열렸나?’를 확인하면, 조작 기능이 늘 때마다 확인 코드를 빠뜨릴 위험이 커짐",
+       "입력 묶음 자체를 끄면 **차단 지점이 한 곳**이라, 나중에 조작이 추가돼도 함께 차단됨"
       ]
      ],
      [
-      "ESC: 여는 쪽과 닫는 쪽 책임 분리",
+      "ESC: **여는 쪽과 닫는 쪽을 나누고 반응 조건을 분리**",
       [
-       "여는 쪽은 패널이 꺼져 있을 때만, 닫는 쪽은 켜져 있을 때만 반응 → ESC 한 번에 열고 닫히는 일이 없음"
+       "닫기는 닫기 버튼과 ESC를 함께 처리하는 공용 닫기 스크립트가, 열기는 설정 패널 전용 스크립트가 맡음 → 둘 다 ESC를 받기 때문에 조건 없이 두면 동작이 겹칠 수 있음",
+       "여는 쪽은 패널이 **꺼져 있을 때만**, 닫는 쪽은 **켜져 있을 때만** 반응하게 하여 한 번 누를 때 하나만 동작"
+      ]
+     ],
+     [
+      "설정 패널: 씬마다 따로 만들지 않고 **프리팹 하나 + ‘일시정지 여부’ 옵션**",
+      [
+       "타이틀에는 멈출 게임이 없고 스테이지에서는 멈춰야 하므로, 같은 패널에 옵션 하나만 다르게 둠"
       ]
      ]
     ],
     "impl": [
      [
-      "인벤토리 슬롯: inventorySize 값만큼 슬롯을 런타임에 생성하고 Grid Layout Group으로 자동 정렬",
+      "인벤토리 슬롯: 설정된 **칸 수만큼 슬롯을 자동 생성**하고 격자 레이아웃으로 자동 정렬",
       [
-       "좌클릭 = 장착, 우클릭 = 버리기 (IPointerClickHandler)"
+       "슬롯 좌클릭 = 장착, 우클릭 = 버리기"
       ]
      ],
+     "인벤토리를 열면 플레이어 조작 입력 묶음을 끄고, 닫으면 다시 켬",
+     "ESC: 열기 담당은 패널이 꺼져 있을 때만, 닫기 담당은 켜져 있을 때만 입력을 받음",
      [
-      "UI와 게임 입력 분리: 인벤토리가 열리면 Player 입력(Action Map)을 끄고, 닫으면 다시 켬",
+      "설정 패널: 하나의 프리팹을 타이틀과 스테이지에 배치하고, 스테이지에서만 열릴 때 게임 일시정지 · 닫힐 때 재개",
       [
-       "아이템을 조작하는 동안 캐릭터가 이동하거나 공격하지 않음"
-      ]
-     ],
-     [
-      "ESC 책임 분리: 여는 쪽은 패널이 꺼져 있을 때만, 닫는 쪽은 켜져 있을 때만 반응",
-      [
-       "ESC 키 하나로 열기와 닫기가 겹치지 않음"
-      ]
-     ],
-     [
-      "설정 패널: 타이틀과 스테이지에서 같은 프리팹을 재사용",
-      [
-       "볼륨 슬라이더 값(0~1)을 데시벨로 변환(Log10 × 20)해 체감 볼륨과 맞춤"
+       "볼륨 슬라이더 값(0~1)을 데시벨로 변환(log10 × 20)해 **귀로 느끼는 크기 변화와 맞춤**"
       ]
      ]
     ],
     "result": [
-     "인벤토리를 조작하는 동안 캐릭터가 의도치 않게 움직이거나 공격하는 문제 없음",
-     "설정 패널 프리팹 하나로 타이틀과 스테이지를 모두 처리",
-     "인벤토리 크기를 데이터 값 하나로 조절 (슬롯 자동 생성, 자동 정렬)"
+     "[R1] 인벤토리를 조작하는 동안 캐릭터가 의도치 않게 움직이거나 공격하지 않음 (아래 영상)",
+     "[R2] ESC 한 번에 열기 · 닫기 중 하나만 동작",
+     "[R3] 설정 패널 프리팹 하나로 타이틀과 스테이지를 모두 처리",
+     "[R4] 인벤토리 크기를 **설정값 하나로 조절** (슬롯 자동 생성 · 정렬)"
     ],
     "code": [
      {
@@ -1085,13 +1199,13 @@ const projects = {
     "imgs": [
      {
       "src": "img/dungeon/inventory-actionmap.mp4",
-      "cap": "인벤토리 조작 시 Action Map 꺼짐 (GIF)",
+      "cap": "인벤토리를 여는 동안 플레이어 조작 입력이 꺼짐 (영상)",
       "w": 1556,
       "h": 592
      },
      {
       "src": "img/dungeon/volume-slider.webp",
-      "cap": "볼륨 슬라이더 OnValueChanged에서 SoundManager 연결, SetMixerVolume()에서 데시벨로 변환",
+      "cap": "볼륨 슬라이더 값이 바뀌면 사운드 관리자로 전달해 데시벨로 변환",
       "w": 607,
       "h": 107
      }
@@ -1103,20 +1217,20 @@ const projects = {
     "title": "방 입장 시 문 콜라이더에 끼는 이슈",
     "link": "https://velog.io/@jinnnyjin/UnityC%EB%B0%A9-%EC%9E%85%EC%9E%A5-%EC%8B%9C-%EB%AC%B8-%EC%BD%9C%EB%9D%BC%EC%9D%B4%EB%8D%94%EC%97%90-%EB%81%BC%EB%8A%94-%EC%9D%B4%EC%8A%88",
     "s": [
-     "방에 들어가는 순간 문이 닫히면서 플레이어가 문 콜라이더에 끼거나 밀려남"
+     "방에 들어가는 순간 문이 닫히면서 플레이어가 **문 콜라이더에 끼거나 밀려남**"
     ],
     "h": [
-     "1차 가설: 방 트리거의 경계가 안쪽 벽면과 같아서, 플레이어가 아직 문 칸 위에 있을 때 입장 이벤트가 발생하고 플레이어 위에서 문 콜라이더가 켜짐",
-     "2차 가설: 트리거를 줄여도 오른쪽·위쪽 문에서만 계속 끼어, 트리거의 위치 자체가 방 중심에서 어긋남"
+     "1차 가설: 방 입장을 감지하는 영역(트리거)의 경계가 벽 안쪽 면과 같아서, 플레이어가 아직 문 칸 위에 있을 때 입장으로 판정되고 그 자리에서 문이 닫힘",
+     "2차 가설: 감지 영역을 줄여도 **오른쪽 · 위쪽 문에서만** 계속 끼므로, 영역의 위치 자체가 방 중심에서 어긋나 있음"
     ],
     "v": [
-     "Scene 뷰에서 방 트리거를 확인한 결과, 오른쪽 위로 0.5칸 치우쳐 있음을 확인",
-     "짝수 크기(10×10) 방의 중심은 칸 사이의 경계인데 GetCellCenterWorld는 칸의 중심을 반환해서 0.5칸 어긋남"
+     "Scene 뷰에서 감지 영역을 확인한 결과 **오른쪽 위로 0.5칸 치우쳐** 있음",
+     "원인: **짝수 크기(10×10) 방의 중심은 칸과 칸 사이의 경계**인데, 칸 하나의 중심 좌표를 기준으로 계산해 0.5칸 어긋남"
     ],
     "f": [
-     "중심 좌표 계산을 GetCellCenterWorld → CellToWorld(칸 모서리 기준)로 변경",
-     "트리거 크기 조건을 정의하고 −3(한쪽 틈 0.5칸)으로 결정",
-     "결과: 문에 끼는 현상과 트리거를 건너뛰고 방을 통과하는 경우가 모두 없어짐"
+     "중심 계산 기준을 **칸 중심 → 칸 모서리**로 변경 (Unity 함수 GetCellCenterWorld → CellToWorld)",
+     "감지 영역을 방 크기보다 3칸 작게 하여 **벽 안쪽 면과 0.5칸씩 틈**을 둠 → 문 칸을 완전히 지난 뒤에 입장으로 판정",
+     "결과: 문에 끼는 현상과, 감지 영역을 건너뛰고 방을 통과하는 경우가 **모두 없어짐**"
     ],
     "s_imgs": [
      {
@@ -1139,26 +1253,26 @@ const projects = {
     "title": "오브젝트 풀링 사용 시 재시작 정리 누락 이슈",
     "link": "https://velog.io/@jinnnyjin/UnityC-%EC%98%A4%EB%B8%8C%EC%A0%9D%ED%8A%B8-%ED%92%80%EB%A7%81-%EC%82%AC%EC%9A%A9-%EC%8B%9C-%EC%9E%AC%EC%8B%9C%EC%9E%91-%EC%A0%95%EB%A6%AC-%EB%88%84%EB%9D%BD-%EC%9D%B4%EC%8A%88",
     "s": [
-     "재시작하면 던전은 새로 생성되지만, 이전 판의 몬스터, 드랍 아이템, 투사체가 그대로 남아 있음"
+     "재시작하면 던전은 새로 생성되지만, **이전 판의 몬스터 · 드랍 아이템 · 투사체가 그대로 남아 있음**"
     ],
     "h": [
-     "재시작할 때 호출되는 ClearDungeon()이 오브젝트 풀에서 꺼낸 오브젝트를 정리하지 않음"
+     "재시작할 때 호출되는 던전 정리 함수가 **오브젝트 풀에서 꺼낸 오브젝트는 정리하지 않음**"
     ],
     "v": [
-     "ClearDungeon()은 던전이 직접 생성한 방 콜라이더, 문, 장식, 타일만 정리하고 있었음",
-     "드랍 아이템과 투사체는 다른 시스템이 풀에서 꺼낸 것이라 추적할 목록이 없었고, 몬스터는 방별 목록(spawnedMonsters)은 있었지만 정리할 때 사용하지 않았음"
+     "던전 정리 함수는 던전이 직접 만든 방 감지 영역 · 문 · 장식 · 타일만 정리하고 있었음",
+     "드랍 아이템과 투사체는 다른 시스템이 풀에서 꺼낸 것이라 **추적할 목록이 없었고**, 몬스터는 방마다 목록이 있었지만 정리할 때 쓰지 않았음"
     ],
     "f": [
-     "몬스터: 방별 spawnedMonsters를 순회하며 풀에 반납",
-     "드랍 아이템 / 투사체: OnEnable/OnDisable에서 static Active 목록에 스스로 등록/해제하게 하고, ClearDungeon()에서 일괄 반납",
-     "반납할 때 OnDisable이 즉시 목록을 수정하므로, 복사본을 순회해 InvalidOperationException을 방지"
+     "몬스터: 방마다 가진 몬스터 목록을 돌며 풀에 반납",
+     "드랍 아이템 · 투사체: 켜질 때 ‘활성 목록’에 스스로 등록하고 꺼질 때 빠지게 한 뒤, 정리 함수에서 **활성 목록 전체를 한 번에 반납**",
+     "반납하는 순간 목록에서 자기 자신이 빠지므로, **목록 복사본을 돌며** 반납해 ‘순회 중 목록 변경’ 오류를 방지"
     ],
     "limit": [
-     "DungeonRenderer가 투사체와 드랍 아이템의 정리까지 맡게 됨. 재시작 이벤트 채널을 발행하고 각 Spawner가 자기가 만든 오브젝트를 반납하는 구조로 개선 필요"
+     "던전을 그리는 스크립트가 투사체 · 드랍 아이템 정리까지 맡게 됨 → 재시작 이벤트 채널을 두고, 각 생성 담당이 자기가 만든 오브젝트를 반납하는 구조로 개선 필요"
     ],
     "code": [
      {
-      "title": "수정 후 ClearDungeon()",
+      "title": "수정 후 던전 정리 함수",
       "file": "DungeonRenderer.cs",
       "lines": [
        [
@@ -1526,281 +1640,97 @@ const projects = {
   ],
   "oneline": "우주 기지에서 아이템을 모아 팔아 목표 골드를 벌고 탈출하는 게임. 단, 게임 도중 한 명이 무작위로 감염자가 된다.",
   "scope": [
-   "아이템 구조: 컴포넌트 분리 · 상태 FSM · 인터페이스 · 데이터 SO",
    "아이템 네트워크 동기화: 물리 동기화 · 생성/제거 처리",
+   "아이템 구조: 컴포넌트 분리 · 상태 FSM · 인터페이스 · 데이터 SO",
    "상호작용 · 상점/판매",
    "인게임 HUD",
    "아이템 제작 에디터 툴: 콜라이더 자동 생성 · 아이콘 캡처"
   ],
   "designs": [
    {
-    "what": "아이템 구조 (컴포넌트 분리 · 상태 FSM · 인터페이스 · 데이터 SO)",
+    "what": "아이템 네트워크 동기화 (물리 동기화 · 생성/제거 처리)",
     "desc": [
-     "아이템은 Placed/Grabbed/Thrown/Dropped 상태를 오가며 상태에 따라 물리 · 충돌 · 공격판정이 달라짐"
+     "던진 아이템의 물리와 아이템 생성 · 제거 · 골드 변경을 **모든 클라이언트에서 같은 결과**로 맞추는 동기화"
     ],
     "req": [
-     "일반 아이템(판매용 7종)과 소비 아이템(부활주사기)이 같은 구조로 동작",
-     "아이템 수치(가격 · 공격력 · 무게 · 희귀도)와 스폰 확률은 데이터 에셋으로 관리"
+     "[R1] 던진 아이템이 모든 화면에서 **같은 위치 · 자세로 멈춤**",
+     "[R2] 아이템이 날아가는 동안 **네트워크 전송이 없음** (아이템 수가 늘어도 트래픽이 늘지 않음)",
+     "[R3] 적중 피해는 접속 인원과 관계없이 **한 번만** 들어감",
+     "[R4] 판매 · 구매 · 소비로 생기는 생성 · 삭제 · 골드 변경이 **한 번만** 일어남 (같은 아이템이 두 번 팔리거나 골드가 두 번 바뀌지 않음)",
+     "[R5] 방장이 나가도 맵의 아이템이 **사라지지 않음**"
     ],
     "choice": [
      [
-      "역할별 컴포넌트 4개로 분리",
+      "위치를 계속 보내는 대신 **시작 조건만 보내고 각자 물리 계산**",
       [
-       "한 클래스에 몰지 않고, 필요한 값과 동작은 Init 매개변수로만 넘겨 컴포넌트끼리 서로 직접 참조하지 않음"
+       "Photon의 위치 동기화 컴포넌트(PhotonTransformView)는 움직이는 동안 계속 위치를 보내므로, 날아가는 아이템 수만큼 전송량이 늘어남 (R2를 만족하지 못함)",
+       "던질 때 시작 위치 · 회전 · 힘만 한 번 보내고 각 화면이 같은 조건으로 물리를 계산, 멈춘 뒤 최종 위치만 한 번 더 보내 오차를 맞춤"
       ]
      ],
      [
-      "상태 전환은 ChangeState 한 곳에서만",
+      "모든 화면에서 판정하는 대신 **던진 사람 화면에서만 적중 판정**",
       [
-       "물리 · 콜라이더 · 히트박스를 상태 하나가 같이 결정 → 설정이 여러 곳에 흩어지지 않음"
+       "모든 화면이 각자 충돌을 판정하면 같은 적중이 인원 수만큼 피해로 들어감 (R3를 만족하지 못함)",
+       "던지기 신호를 받을 때 보낸 사람이 나인지 확인해 판정할 화면을 하나로 정함"
       ]
      ],
      [
-      "소비 아이템은 인터페이스(IUsable)로 구분",
+      "각자 처리하는 대신 **방장(MasterClient) 한 곳에서 처리**",
       [
-       "ItemHit은 IUsable이 붙어있는지만 확인 → 소비 아이템 추가 시 새 컴포넌트 1개"
+       "판매 구역은 모든 화면에서 같은 아이템을 감지하므로, 각자 처리하면 인원 수만큼 팔리고 골드가 더해짐 (R4를 만족하지 못함)",
+       "아이템을 방 소속 오브젝트로 생성(Photon 함수 InstantiateRoomObject) → 플레이어 소유가 아니라서 방장이 나가도 남음 (R5)"
       ]
      ]
     ],
     "impl": [
      [
-      "컴포넌트 분리: 한 클래스에 몰지 않고 역할 별 4개로 분리",
+      "던지기 · 적중",
       [
-       {
-        "table": {
-         "head": [
-          "컴포넌트",
-          "역할"
-         ],
-         "rows": [
-          [
-           "Item",
-           "상태 관리, 다른 컴포넌트 초기화 · 연결"
-          ],
-          [
-           "ItemPhysics",
-           "Rigidbody · 콜라이더 ON/OFF · 정지 판정"
-          ],
-          [
-           "ItemHit",
-           "적중 판정 · 아이템 사용 (피해 적용은 팀원의 DamageSource와 연동)"
-          ],
-          [
-           "ItemNetwork",
-           "RPC 송수신만 담당"
-          ]
-         ]
-        }
-       },
-       "초기화 순서는 Item.Awake에서 Init으로 직접 호출 → Awake 실행 순서가 보장되지 않는 문제 회피",
-       "필요한 값과 동작은 Init 매개변수로 넘겨 컴포넌트끼리 서로 직접 참조하지 않음",
-       "Shoot · Drop · Stop 실행 메서드는 private으로 두고 ItemNetwork에 콜백으로만 전달 → 던지기 · 내려놓기 · 정지 보정은 RPC 수신으로만 실행됨 (외부에서 직접 호출 불가)",
-       "잡기는 로컬에서 먼저 적용(ApplyGrab)하고, 팀원이 구현한 플레이어 RPC가 다른 클라이언트에 전파"
+       "던지기 신호(RPC, 전원 수신)에 시작 위치 · 회전 · 힘 3개 값 → 받는 쪽은 **자세를 먼저 맞추고** 물리를 켠 뒤 발사",
+       "판정 화면만 피해 · 사용 판정, 나머지는 물리 반응과 이펙트만. 한 번 맞으면 표시를 남겨 1회만 적중, 던진 본인은 대상에서 제외"
       ]
      ],
      [
-      "상태 FSM: Placed/Grabbed/Thrown/Dropped ⇒ 전환은 ChangeState 한 곳에서만",
+      "정지 보정",
       [
-       {
-        "table": {
-         "head": [
-          "상태",
-          "물리",
-          "콜라이더",
-          "히트박스"
-         ],
-         "rows": [
-          [
-           "Placed",
-           "Kinematic",
-           "ON(레이캐스트)",
-           "OFF"
-          ],
-          [
-           "Grabbed",
-           "Kinematic",
-           "OFF",
-           "OFF"
-          ],
-          [
-           "Dropped",
-           "ON",
-           "ON",
-           "OFF"
-          ],
-          [
-           "Thrown",
-           "ON",
-           "ON",
-           "ON"
-          ]
-         ]
-        }
-       },
-       "물리 · 콜라이더 · 히트박스를 상태 하나가 같이 결정",
-       "잡기는 Placed에서만 허용(CanGrab) → 날아가는 중이거나 누가 든 아이템은 잡을 수 없음"
+       "선속도 · 각속도가 모두 기준 이하인 상태가 **0.2초** 넘게 이어지면 정지로 판정",
+       "판정 화면이 정지를 감지하면 최종 위치 · 회전을 나머지 화면에 보냄 → 그사이 누가 주운 아이템이면 무시해 손에 든 아이템이 튀지 않음"
       ]
      ],
      [
-      "인터페이스로 상호작용 대상 분리",
+      "요청과 결과 분리",
       [
-       "IInteractable: 줍는 대상(아이템)",
-       "IInteractObject: 사용하는 대상(문 · 상점 · 탈출버튼)",
-       "IUsable: 적중 시 사용되는 소비 아이템, TryUse 성공 시 소모, 실패 시 일반 아이템처럼 피해 + 다시 주울 수 있음",
-       "ItemHit은 IUsable이 붙어있는지만 확인"
+       "플레이어는 던지기 · 내려놓기를 요청만 하고, 신호를 받아 아이템 상태가 바뀐 것을 확인한 뒤 손을 비움",
+       "잡기 알림은 아이템이 전체에 한 번 알리고 각 플레이어가 자기 번호만 골라 처리 → 아이템은 플레이어를 몰라도 됨"
       ]
      ],
      [
-      "데이터 분리 (ScriptableObject)",
+      "생성 · 제거 (방장 전용)",
       [
-       "ItemDataSO: 이름 · 희귀도 · 가격 · 공격력 · 무게 (무게는 Rigidbody 질량에 반영)",
-       "ItemSpawnTableSO: 희귀도별 가중치 + 아이템 목록, Tier1~3 테이블을 구역별로 연결"
-      ]
-     ],
-     [
-      "피벗과 무관한 배치 기준점 (ColliderBoundsUtil)",
-      [
-       "모델마다 피벗 위치가 달라 루트 위치를 그대로 쓰면 아이템이 바닥에 묻히거나 뜸",
-       "콜라이더 상자의 꼭짓점 8개를 루트 좌표계로 변환해 ‘똑바로 선 기준’ 바닥면 중심(UprightBottomCenter)을 계산",
-       "이 값 하나를 손에 들기(소켓) · 놓기/던지기 시작 위치 · 스폰 배치 · 상점 생성 4곳에서 공통 사용",
-       "배치 공식: rootPos = 기준점 - rot * bottomCenter"
+       "다른 클라이언트는 방장에게 요청만 보내고, 방장이 검증 → 실행 → 연출 신호를 전체에 보냄",
+       "판매와 소비의 삭제를 ‘제거 표시’ 함수 하나로 통일 → **이미 표시된 아이템은 다시 처리하지 않음**",
+       "구매 순서: 검증 → 빈자리 확인 → 골드 차감 → 생성 (빈자리는 아이템 레이어만 상자 범위로 검사)",
+       "스폰: 스폰 지점을 Fisher-Yates 부분 셔플로 중복 없이 고르고 → 희귀도 가중치로 등급 추첨 → 그 등급 아이템 중 하나"
       ]
      ]
     ],
     "result": [
-     "아이템 8종(일반 아이템 7 + 부활주사기)이 같은 프리팹 구조(Item_Base Variant) 위에서 동작",
-     "소비 아이템 추가 시 수정 범위: 새 IUsable 컴포넌트 1개",
-     "상태 전환 지점 1곳 → 물리 · 콜라이더 · 히트박스 설정을 한 곳에서만 관리",
-     "배치 기준점 계산 1곳 → 모델별 피벗 보정값을 따로 넣지 않고 들기 · 스폰 · 상점 생성 위치가 모두 맞음"
-    ],
-    "code": [
-     {
-      "title": "컴포넌트 초기화 · 콜백 연결",
-      "file": "Item.cs",
-      "lines": [
-       [
-        36,
-        71
-       ]
-      ],
-      "gh": [
-       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/Item.cs#L36-L71"
-      ],
-      "code": "private void Awake()\n{\n    if (data == null)\n    {\n        Debug.LogError($\"{gameObject.name} ItemDataSO가 연결되지 않음\", this);\n        gameObject.SetActive(false);\n        return;\n    }\n\n    // 아이템 물리 Init\n    physics = GetComponent<ItemPhysics>();\n    if (!physics.Init(data.Weight))\n    {\n        Debug.LogError($\"{gameObject.name} 켜진 콜라이더가 없음\", this);\n        gameObject.SetActive(false);\n        return;\n    }\n\n    ...\n\n    // 네트워크\n    network = GetComponent<ItemNetwork>();\n    network.Init(ExecuteShoot, ApplyStopSync, ExecuteDrop, TryMarkRemoved);\n\n    // ItemHit\n    hit = GetComponent<ItemHit>();\n    hit.Init(network.GetOwnerActorNumber, data, OnUsed);\n\n    ChangeState(State.Placed);\n}"
-     },
-     {
-      "title": "상태 전환",
-      "file": "Item.cs",
-      "lines": [
-       [
-        99,
-        149
-       ]
-      ],
-      "gh": [
-       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/Item.cs#L99-L149"
-      ],
-      "code": "private void ChangeState(State newState)\n{\n    ...\n\n    State prevState = CurrentState;\n    CurrentState = newState;\n\n    switch (newState)\n    {\n        case State.Placed:\n            physics.SetPhysics(false);\n            physics.SetColliders(true); // 레이캐스트 대상\n            hit.Deactivate(); // 히트박스 꺼짐\n            ...\n            break;\n\n        case State.Grabbed:\n            physics.SetPhysics(false);\n            physics.SetColliders(false); // 몸, 벽이랑 부딪히지 않게\n            hit.Deactivate();\n            break;\n\n        case State.Dropped:\n            physics.SetColliders(true);\n            physics.SetPhysics(true);\n            hit.Deactivate();\n            stopTimer = 0f;\n            break;\n\n        case State.Thrown:\n            physics.SetColliders(true);\n            physics.SetPhysics(true);\n            hit.Activate(shooterActorNumber, isLocalReleaser);\n            stopTimer = 0f;\n            break;\n\n        default:\n            Debug.LogError($\"[Item] {data.ItemName} 처리하지 않는 상태 {newState}\", this);\n            break;\n    }\n\n    ...\n}"
-     },
-     {
-      "title": "IUsable 사용 우선 판정",
-      "file": "ItemHit.cs",
-      "lines": [
-       [
-        87,
-        93
-       ]
-      ],
-      "gh": [
-       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ItemHit.cs#L87-L93"
-      ],
-      "code": "// 사용가능한 아이템(부활 주사기 등) 먼저 판정\nif(usable != null && usable.TryUse(new HitContext(collision.gameObject, attackerActorNumber)))\n{\n    Debug.Log($\"[ItemHit] Usable TryUse 사용 : {collision.gameObject.name}, 사용자 {attackerActorNumber}\", this);\n    onUsed?.Invoke();\n    return;\n}"
-     },
-     {
-      "title": "바닥 중심 계산",
-      "file": "ColliderBoundsUtil.cs",
-      "lines": [
-       [
-        11,
-        62
-       ]
-      ],
-      "gh": [
-       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/ColliderBoundsUtil.cs#L11-L62"
-      ],
-      "code": "public static bool TryGetUprightBottomCenter(Transform root, Collider[] colliders, out Vector3 bottomCenter)\n{\n    bottomCenter = Vector3.zero;\n\n    Vector3 min = Vector3.positiveInfinity;\n    Vector3 max = Vector3.negativeInfinity;\n    bool found = false;\n\n    foreach (Collider col in colliders)\n    {\n        if (!col.enabled) continue;\n\n        if (!TryGetLocalBox(col, out Bounds localBounds))\n            return false;\n\n        Transform colliderTransform = col.transform;\n        Vector3 center = localBounds.center;\n        Vector3 extents = localBounds.extents;\n\n        // 로컬 상자 꼭짓점 8개 (축마다 -절반 / +절반)\n        for (int sx = -1; sx <= 1; sx += 2)\n        for (int sy = -1; sy <= 1; sy += 2)\n        for (int sz = -1; sz <= 1; sz += 2)\n        {\n            Vector3 localCorner = center + new Vector3(sx * extents.x, sy * extents.y, sz * extents.z);\n\n            // 콜라이더 기준 → 월드 → 루트 기준\n            // 루트 회전이 되돌려져 놓인 자세와 무관하게 \"똑바로 선 기준\"이 됨\n            Vector3 worldCorner = colliderTransform.TransformPoint(localCorner);\n            Vector3 rootCorner = root.InverseTransformPoint(worldCorner);\n\n            min = Vector3.Min(min, rootCorner);\n            max = Vector3.Max(max, rootCorner);\n        }\n\n        found = true;\n    }\n\n    if (!found)\n        return false;\n\n    bottomCenter = new Vector3((min.x + max.x) * 0.5f, min.y, (min.z + max.z) * 0.5f);\n    return true;\n}"
-     }
-    ],
-    "imgs": [
-     {
-      "src": "img/infectstella/prefab-item.webp",
-      "cap": "일반 아이템 프리팹",
-      "w": 535,
-      "h": 286
-     },
-     {
-      "src": "img/infectstella/prefab-syringe.webp",
-      "cap": "부활주사기 프리팹 → 컴포넌트 추가만으로 소비 아이템 구현",
-      "w": 537,
-      "h": 307
-     }
-    ]
-   },
-   {
-    "what": "아이템 네트워크 동기화 (물리 동기화 · 생존/제거 처리)",
-    "desc": [
-     "던진 아이템의 물리와, 아이템 생성 · 제거 · 골드 변경을 모든 클라이언트에서 같은 결과로 맞추는 동기화"
-    ],
-    "req": [
-     "던진 아이템이 모든 클라이언트에서 같은 궤적으로 날아가 같은 위치에 멈추고 피해는 한번만 들어감",
-     "스폰 · 판매 · 구매 · 소비로 아이템이 생기거나 사라질 때 + 골드가 바뀔 때 결과가 한번만 일어남"
-    ],
-    "choice": [
-     [
-      "① 물리 동기화",
-      [
-       "위치를 계속 보내는 방식(PhotonTransformView) 대신 시작조건 동기화. 던질 때 시작 위치 · 회전 · 힘 3개 값만 RPC(All)로 보내고 각 클라이언트가 같은 조건으로 물리를 직접 계산 → 비행 중에는 패킷을 보내지 않음, 아이템 수가 늘어도 비행 중 트래픽 0"
-      ]
-     ],
-     [
-      "② 생성 · 제거 처리",
-      [
-       "결과가 하나여야 하는 작업(생성 · 삭제 · 골드 변경)은 MasterClient 한 곳에서만 처리. 일반 Client는 RPC(MasterClient)로 요청만 보내고 Master가 검증 → 실행 → 연출 RPC(All). PhotonNetwork.InstantiateRoomObject로 생성 → Master가 나가도 아이템이 사라지지 않음"
-      ]
-     ]
-    ],
-    "impl": [
-     [
-      "① 물리 동기화: 모두가 같은 결과를 봄",
-      [
-       "적중 판정은 던진 사람 컴퓨터 한 곳에서: Shoot RPC 수신 시 PhotonMessageInfo.Sender.IsLocal로 판정 컴퓨터를 지정. 판정 컴퓨터만 피해 · 사용판정, 나머지는 물리 반응 + 이펙트만, isHit 플래그로 1회 적중 보장. 던진 사람 본인은 적중 대상에서 제외 (OwnerActorNr 비교)",
-       "정지 보정: 물리 결과는 클라이언트마다 조금씩 달라질 수 있으므로 판정 컴퓨터가 정지를 감지하면 최종 위치 · 회전을 RPC(Others)로 보내 맞춤. 정지 판정은 선속도 · 각속도 모두 기준 이하인 상태가 0.2초 이상 유지. 이미 누가 주운 아이템(Grabbed)이면 보정을 무시 → 들고 있는 아이템이 튀지 않음",
-       "요청과 결과 분리: PlayerGrabber는 던지기 · 내려놓기를 요청만 하고 들고 있는 아이템을 바로 비우지 않음 → RPC 수신으로 아이템 상태가 Grabbed에서 바뀐 것을 LateUpdate에서 확인한 뒤 해제. 잡기 알림은 Item.Grabbed static 이벤트로 보내고, 각 플레이어가 자기 ActorNumber만 걸러 처리 → 아이템은 플레이어를 몰라도 됨"
-      ]
-     ],
-     [
-      "② 생성 · 제거 처리: 한 번만 일어남",
-      [
-       "중복 삭제 방지: Item.TryMarkRemoved() 하나로 판매 · 사용 삭제 경로를 통일 → 같은 아이템이 여러번 트리거되거나 판매와 사용이 겹쳐도 1회만 처리",
-       "실패해도 손해 없는 구매 순서: 검증 → 빈자리 확인 → 골드 차감 → 생성 (빈자리는 Physics.CheckBox로 Item 레이어만 검사)",
-       "스폰: 스폰 포인트를 Fisher-Yates 부분 셔플로 중복 없이 선택 → 희귀도 가중치 합에서 누적 구간으로 등급 추첨 → 해당 등급 아이템 중 무작위 선택"
-      ]
-     ]
-    ],
-    "result": [
-     "던지기 1회당 RPC 2회(출발 1 + 정지 보정 1), 비행 중 추가 패킷 없음",
-     "피해 판정은 인원 수와 관계없이 1회",
-     "판매 · 구매 · 소비 모두 골드 변경과 삭제가 1회로 보장"
+     "[R1] 클라이언트 3개 테스트에서 비행 시간 · 정지 위치 · 회전이 **모든 화면에서 일치** (트러블 슈팅 1)",
+     "[R2] 던지기 1회당 RPC **2회**(출발 1 + 정지 보정 1), 비행 중 추가 전송 없음",
+     "[R3] 피해 판정은 인원 수와 관계없이 **1회**",
+     "[R4] 같은 아이템이 판매와 소비에 동시에 걸려도 삭제 · 골드 반영은 **1회**, 빈자리가 없으면 골드를 차감하지 않음",
+     "[R5] 스폰 · 구매 아이템은 모두 방 소속으로 생성 → 방장이 바뀌어도 유지"
     ],
     "limit": [
-     "PhysX는 클라이언트 간 결정적이지 않아 비행 중 궤적이 조금씩 다를 수 있음 → 정지 보정으로 최종 위치만 맞춤",
-     "다른 클라이언트는 RPC 지연(RTT/2)만큼 늦게 출발하고, 비행 중 움직이는 플레이어와 부딪히면 화면마다 튕기는 모습이 다를 수 있음",
+     "PhysX는 클라이언트 간 결과가 같다고 보장하지 않아, 비행 중 궤적은 화면마다 조금씩 다를 수 있음 → **정지 보정으로 끝 위치만** 맞춤",
+     "다른 화면은 RPC 지연(RTT/2)만큼 늦게 출발하고, 비행 중 움직이는 플레이어와 부딪히면 화면마다 튕기는 모습이 다를 수 있음",
      "적중은 던진 사람 화면 기준이라 다른 화면에서는 빗나간 것처럼 보일 수 있음",
-     "잡기는 로컬 우선 적용이라 두 명이 거의 동시에 같은 아이템을 잡는 경우는 별도 검증이 필요"
+     "잡기는 내 화면에 먼저 적용하므로, 두 명이 거의 동시에 같은 아이템을 잡으면 **각자 자기가 든 것으로** 보일 수 있음 → 방장 검증이 필요",
+     "구매 실패(골드 부족 · 빈자리 없음) 이유를 요청한 사람에게 알려 주지 않음"
     ],
     "code": [
      {
-      "title": "Shoot 송수신 · 판정 컴퓨터 지정",
+      "title": "던지기 RPC 송수신 · 판정 화면 지정",
       "file": "ItemNetwork.cs",
       "lines": [
        [
@@ -1814,7 +1744,7 @@ const projects = {
       "code": "public void SendShoot(Vector3 startPos, Quaternion startRot, Vector3 force)\n{\n    if(!PhotonNetwork.InRoom)\n    {\n        Debug.LogWarning($\"현재 방에 들어가있지 않음\");\n        return;\n    }\n\n    photonView.RPC(nameof(RpcShoot), RpcTarget.All,startPos, startRot, force);\n}\n\n[PunRPC]\nprivate void RpcShoot(Vector3 startPos, Quaternion startRot, Vector3 force, PhotonMessageInfo info)\n{\n    Debug.Log($\"[ItemNetwork] shoot 수신: 보낸 사람 actorNumber {info.Sender.ActorNumber}, / 내가 보낸사람(판정 컴퓨터)?: {info.Sender.IsLocal}\" ,this);\n\n    if (onShootReceived == null)\n    {\n        Debug.LogError(\"[ItemNetwork] Init 안 됨, Shoot 수신 처리 불가\", this);\n        return;\n    }\n\n    onShootReceived.Invoke(startPos, startRot, force, info.Sender.ActorNumber, info.Sender.IsLocal);\n}"
      },
      {
-      "title": "판정 컴퓨터에서만 적중 처리",
+      "title": "판정 화면에서만 적중 처리",
       "file": "ItemHit.cs",
       "lines": [
        [
@@ -1850,67 +1780,307 @@ const projects = {
     "imgs": [
      {
       "src": "img/infectstella/sync-throw.webp",
-      "cap": "증빙 이미지 1",
+      "cap": "던지기 동기화 흐름: 시작 조건만 보내고 비행 중 전송 없음, 정지 후 보정 1회",
       "w": 1600,
       "h": 1067
      },
      {
       "src": "img/infectstella/sync-spawn.webp",
-      "cap": "증빙 이미지 2",
+      "cap": "생성 · 삭제 · 골드 변경 흐름: 방장 한 곳에서 검증 → 중복 방지 → 실행",
       "w": 1600,
       "h": 853
      }
     ]
    },
    {
-    "what": "아이템 제작 에디터 툴 (콜라이더 자동 생성 · 아이콘 캡처)",
+    "what": "아이템 구조 (컴포넌트 분리 · 상태 FSM · 인터페이스 · 데이터 SO)",
     "desc": [
-     "새 아이템 모델을 추가할 때 콜라이더와 HUD 아이콘을 에디터에서 생성",
-     "메뉴: Tools/Item/Model 콜라이더 생성, Tools/Item/Model Convex 콜라이더 생성, Tools/Item/Capture Icons"
+     "아이템이 **놓임 · 들림 · 던져짐 · 내려놓음** 상태를 오가며, 상태에 따라 물리 · 충돌 · 공격 판정이 달라지는 구조"
     ],
     "req": [
-     "새 아이템을 추가할 때 콜라이더 작업과 아이콘 촬영 · 편집 · 연결을 손으로 반복하지 않아야 함",
-     "모든 아이템 아이콘이 같은 각도 · 크기로 나와야 함 (HUD 톤 통일)",
-     "툴로 만든 결과를 Ctrl + Z로 되돌릴 수 있어야 함"
+     "[R1] 판매용 일반 아이템 7종과 소비 아이템(부활 주사기)이 **같은 프리팹 구조**로 동작",
+     "[R2] 상태마다 물리 · 콜라이더 · 공격 판정 설정이 **어긋나지 않음** (손에 든 아이템이 벽에 부딪히거나, 놓인 아이템에 공격 판정이 남는 일 없음)",
+     "[R3] 소비 아이템을 추가할 때 **기존 코드를 고치지 않음**",
+     "[R4] 아이템 수치(가격 · 공격력 · 무게 · 희귀도)와 스폰 확률은 **데이터 에셋**에서만 바꿈",
+     "[R5] 모델마다 피벗 위치가 달라도 손 · 스폰 · 상점 생성 위치가 **바닥에 딱 맞음**"
     ],
     "choice": [
      [
-      "콜라이더: Box와 Convex 두 방식",
+      "한 클래스에 모두 넣는 대신 **역할별 컴포넌트 4개**",
       [
-       "단순한 모양은 BoxCollider 1개, 불규칙한 모양은 메시마다 Convex MeshCollider"
+       "물리 · 적중 · 네트워크 코드가 한 클래스에 섞이면, 적중 동작만 다른 소비 아이템을 넣을 때도 전체를 고쳐야 함 (R3를 만족하지 못함)",
+       "상태 관리 컴포넌트가 나머지를 초기화하면서 필요한 값과 함수만 넘겨 주므로, 컴포넌트끼리 서로를 직접 참조하지 않음"
       ]
      ],
      [
-      "아이콘: 열린 씬과 분리된 미리보기 씬에서 촬영",
+      "상황마다 설정을 바꾸는 대신 **상태 전환 한 곳에서 일괄 설정**",
       [
-       "EditorSceneManager.NewPreviewScene 사용 → 작업 중인 씬에 영향 없음 (PreviewRenderUtility 크래시 → 트러블 슈팅 2)"
+       "잡기 · 던지기 · 정지 코드가 각자 물리와 콜라이더를 켜고 끄면, 한 곳만 빠뜨려도 상태와 설정이 어긋남 (R2를 만족하지 못함)",
+       "상태 전환 함수 하나가 물리 · 콜라이더 · 공격 판정을 함께 정하므로, 상태가 맞으면 설정도 맞음"
+      ]
+     ],
+     [
+      "아이템 종류로 분기하는 대신 **‘사용 가능’ 인터페이스**",
+      [
+       "적중 처리에서 아이템 종류를 검사하면 소비 아이템이 늘 때마다 그 분기를 고쳐야 함 (R3를 만족하지 못함)",
+       "적중 처리는 이 인터페이스가 붙어 있는지만 확인 → 새 소비 아이템은 인터페이스를 구현한 컴포넌트 하나만 추가"
+      ]
+     ],
+     [
+      "모델마다 보정값을 넣는 대신 **콜라이더로 바닥 중심 계산**",
+      [
+       "보정값을 손으로 넣으면 모델을 바꿀 때마다 다시 맞춰야 함",
+       "콜라이더 범위에서 바닥면 가운데를 계산해 한 값을 4곳에서 같이 쓰면, 모델과 관계없이 위치가 맞음 (R5)"
       ]
      ]
     ],
     "impl": [
      [
-      "콜라이더 자동생성 (ItemColliderFitter)",
+      "역할별 컴포넌트 4개",
       [
-       "Box 방식: Model 아래 렌더러 범위를 합쳐(Encapsulate) BoxCollider 1개 (단순한 모양)",
-       "Convex 방식: 메시마다 Col_ 자식 + Convex MeshCollider (불규칙한 모양)",
-       "두 방식 혼용 차단, 메시 자식에 잘못 붙은 콜라이더 · 메시 Read/Write 꺼짐 경고",
-       "모든 생성/삭제를 Undo에 기록 → Ctrl + Z로 되돌리기 가능",
-       "생성된 콜라이더는 런타임에서 아이템 바닥 중심 계산(소켓 · 스폰 배치 기준점)에도 사용"
+       {
+        "table": {
+         "head": [
+          "컴포넌트",
+          "역할"
+         ],
+         "rows": [
+          [
+           "상태 관리",
+           "상태 전환, 나머지 컴포넌트 초기화 · 연결"
+          ],
+          [
+           "물리",
+           "물리 켜기/끄기 · 콜라이더 켜기/끄기 · 정지 판정"
+          ],
+          [
+           "적중",
+           "적중 판정 · 소비 아이템 사용 (피해 적용은 팀원이 만든 피해 컴포넌트와 연동)"
+          ],
+          [
+           "네트워크",
+           "RPC 송수신만 담당"
+          ]
+         ]
+        }
+       },
+       "초기화: 상태 관리 컴포넌트가 깨어날 때 나머지를 **직접 차례로 초기화** → Unity가 컴포넌트 깨우는 순서(Awake)를 보장하지 않는 문제 회피",
+       "던지기 · 내려놓기 · 정지 보정을 실행하는 함수는 공개하지 않고 네트워크 컴포넌트에만 넘김 → **RPC를 받았을 때만** 실행됨",
+       "잡기는 내 화면에 먼저 적용하고, 팀원이 만든 플레이어 RPC가 다른 화면에 전달"
       ]
      ],
      [
-      "아이콘 캡처 (ItemIconCapturer)",
+      "상태별 설정 (전환 함수 한 곳에서)",
       [
-       "EditorSceneManager.NewPreviewScene으로 열린 씬과 분리된 미리보기 씬에서 촬영",
-       "렌더러 범위에 맞춰 직교 카메라 크기 · 거리 자동 조절, 투명 배경 256 × 256 PNG 저장",
-       "저장한 PNG를 Sprite로 임포트 설정 → SerializedObject로 ItemDataSO.icon에 자동 연결",
-       "try/finally로 미리보기 씬 · RenderTexture 정리 보장"
+       {
+        "table": {
+         "head": [
+          "상태",
+          "물리",
+          "콜라이더",
+          "공격 판정"
+         ],
+         "rows": [
+          [
+           "놓임 (Placed)",
+           "끔 (Kinematic)",
+           "ON (시선 레이 대상)",
+           "OFF"
+          ],
+          [
+           "들림 (Grabbed)",
+           "끔 (Kinematic)",
+           "OFF",
+           "OFF"
+          ],
+          [
+           "내려놓음 (Dropped)",
+           "켬",
+           "ON",
+           "OFF"
+          ],
+          [
+           "던져짐 (Thrown)",
+           "켬",
+           "ON",
+           "ON"
+          ]
+         ]
+        }
+       },
+       "잡기는 ‘놓임’ 상태에서만 허용 → 날아가는 중이거나 누가 든 아이템은 잡을 수 없음"
+      ]
+     ],
+     [
+      "상호작용 대상 인터페이스 3종",
+      [
+       "줍는 대상(아이템) / 사용하는 대상(문 · 상점 · 탈출 버튼) / 적중 시 사용되는 소비 아이템",
+       "소비 아이템은 사용에 성공하면 사라지고, 실패하면(예: 살아 있는 사람에게 맞음) 일반 아이템처럼 피해를 주고 다시 주울 수 있음"
+      ]
+     ],
+     [
+      "데이터 에셋 (ScriptableObject)",
+      [
+       "아이템 데이터: 이름 · 희귀도 · 가격 · 공격력 · 무게 (무게는 물리 질량에 반영)",
+       "스폰 테이블: 희귀도별 가중치 + 아이템 목록, Tier1~3 테이블을 구역별로 연결"
+      ]
+     ],
+     [
+      "피벗과 무관한 바닥 중심",
+      [
+       "콜라이더 상자의 꼭짓점 8개를 아이템 루트 기준 좌표로 바꿔, **똑바로 세웠을 때의 바닥면 가운데**를 계산",
+       "배치 식: 루트 위치 = 기준점 − 회전 × 바닥 중심 → 손 위치 · 놓기/던지기 시작 위치 · 스폰 지점 · 상점 생성 지점 4곳에서 같은 식 사용"
       ]
      ]
     ],
     "result": [
-     "신규 아이템 추가 작업: 콜라이더 수작업 + 아이템 촬영/편집/연결 → 메뉴 2번 클릭",
-     "아이템을 같은 각도 · 크기로 일괄 생성 (HUD 톤 통일)"
+     "[R1] 아이템 **8종**(일반 7 + 부활 주사기)이 모두 같은 기본 프리팹(Item_Base)의 Variant",
+     "[R2] 상태 설정 지점 **1곳** → 손에 든 아이템은 충돌하지 않고, 공격 판정은 던져진 동안에만 켜짐",
+     "[R3] 부활 주사기 추가 커밋에서 바뀐 코드는 **주사기 컴포넌트 1개뿐** (적중 처리 연결은 인터페이스 도입 때 1회)",
+     "[R4] 수치 · 스폰 확률 조정은 데이터 에셋만 수정, 구역별로 Tier1~3 테이블 교체",
+     "[R5] 모델별 보정값 없이 손 · 스폰 · 상점 위치가 모두 바닥에 맞음"
+    ],
+    "code": [
+     {
+      "title": "컴포넌트 초기화 · 콜백 연결",
+      "file": "Item.cs",
+      "lines": [
+       [
+        36,
+        71
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/Item.cs#L36-L71"
+      ],
+      "code": "private void Awake()\n{\n    if (data == null)\n    {\n        Debug.LogError($\"{gameObject.name} ItemDataSO가 연결되지 않음\", this);\n        gameObject.SetActive(false);\n        return;\n    }\n\n    // 아이템 물리 Init\n    physics = GetComponent<ItemPhysics>();\n    if (!physics.Init(data.Weight))\n    {\n        Debug.LogError($\"{gameObject.name} 켜진 콜라이더가 없음\", this);\n        gameObject.SetActive(false);\n        return;\n    }\n\n    ...\n\n    // 네트워크\n    network = GetComponent<ItemNetwork>();\n    network.Init(ExecuteShoot, ApplyStopSync, ExecuteDrop, TryMarkRemoved);\n\n    // ItemHit\n    hit = GetComponent<ItemHit>();\n    hit.Init(network.GetOwnerActorNumber, data, OnUsed);\n\n    ChangeState(State.Placed);\n}"
+     },
+     {
+      "title": "상태 전환",
+      "file": "Item.cs",
+      "lines": [
+       [
+        99,
+        149
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/Item.cs#L99-L149"
+      ],
+      "code": "private void ChangeState(State newState)\n{\n    ...\n\n    State prevState = CurrentState;\n    CurrentState = newState;\n\n    switch (newState)\n    {\n        case State.Placed:\n            physics.SetPhysics(false);\n            physics.SetColliders(true); // 레이캐스트 대상\n            hit.Deactivate(); // 히트박스 꺼짐\n            ...\n            break;\n\n        case State.Grabbed:\n            physics.SetPhysics(false);\n            physics.SetColliders(false); // 몸, 벽이랑 부딪히지 않게\n            hit.Deactivate();\n            break;\n\n        case State.Dropped:\n            physics.SetColliders(true);\n            physics.SetPhysics(true);\n            hit.Deactivate();\n            stopTimer = 0f;\n            break;\n\n        case State.Thrown:\n            physics.SetColliders(true);\n            physics.SetPhysics(true);\n            hit.Activate(shooterActorNumber, isLocalReleaser);\n            stopTimer = 0f;\n            break;\n\n        default:\n            Debug.LogError($\"[Item] {data.ItemName} 처리하지 않는 상태 {newState}\", this);\n            break;\n    }\n\n    ...\n}"
+     },
+     {
+      "title": "소비 아이템 사용 우선 판정",
+      "file": "ItemHit.cs",
+      "lines": [
+       [
+        87,
+        93
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ItemHit.cs#L87-L93"
+      ],
+      "code": "// 사용가능한 아이템(부활 주사기 등) 먼저 판정\nif(usable != null && usable.TryUse(new HitContext(collision.gameObject, attackerActorNumber)))\n{\n    Debug.Log($\"[ItemHit] Usable TryUse 사용 : {collision.gameObject.name}, 사용자 {attackerActorNumber}\", this);\n    onUsed?.Invoke();\n    return;\n}"
+     },
+     {
+      "title": "부활 주사기: 인터페이스 구현 컴포넌트 1개",
+      "file": "ReviveSyringe.cs",
+      "lines": [
+       [
+        3,
+        23
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ReviveSyringe.cs#L3-L23"
+      ],
+      "code": "public class ReviveSyringe : MonoBehaviour, IUsable\n{\n    public bool TryUse(HitContext hitContext)\n    {\n        if (!hitContext.Target.TryGetComponent<PlayerController>(out PlayerController controller))\n            return false;\n\n        if (!Revive(controller))\n            return false;\n\n        Debug.Log($\"[ReviveSyringe] {hitContext.Target.name} 부활\");\n        return true;\n    }\n\n    private bool Revive(PlayerController targetController)\n    {\n\n        return targetController.TryRevive();\n\n    }\n}"
+     },
+     {
+      "title": "바닥 중심 계산",
+      "file": "ColliderBoundsUtil.cs",
+      "lines": [
+       [
+        11,
+        62
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/ColliderBoundsUtil.cs#L11-L62"
+      ],
+      "code": "public static bool TryGetUprightBottomCenter(Transform root, Collider[] colliders, out Vector3 bottomCenter)\n{\n    bottomCenter = Vector3.zero;\n\n    Vector3 min = Vector3.positiveInfinity;\n    Vector3 max = Vector3.negativeInfinity;\n    bool found = false;\n\n    foreach (Collider col in colliders)\n    {\n        if (!col.enabled) continue;\n\n        if (!TryGetLocalBox(col, out Bounds localBounds))\n            return false;\n\n        Transform colliderTransform = col.transform;\n        Vector3 center = localBounds.center;\n        Vector3 extents = localBounds.extents;\n\n        // 로컬 상자 꼭짓점 8개 (축마다 -절반 / +절반)\n        for (int sx = -1; sx <= 1; sx += 2)\n        for (int sy = -1; sy <= 1; sy += 2)\n        for (int sz = -1; sz <= 1; sz += 2)\n        {\n            Vector3 localCorner = center + new Vector3(sx * extents.x, sy * extents.y, sz * extents.z);\n\n            // 콜라이더 기준 → 월드 → 루트 기준\n            // 루트 회전이 되돌려져 놓인 자세와 무관하게 \"똑바로 선 기준\"이 됨\n            Vector3 worldCorner = colliderTransform.TransformPoint(localCorner);\n            Vector3 rootCorner = root.InverseTransformPoint(worldCorner);\n\n            min = Vector3.Min(min, rootCorner);\n            max = Vector3.Max(max, rootCorner);\n        }\n\n        found = true;\n    }\n\n    if (!found)\n        return false;\n\n    bottomCenter = new Vector3((min.x + max.x) * 0.5f, min.y, (min.z + max.z) * 0.5f);\n    return true;\n}"
+     }
+    ],
+    "imgs": [
+     {
+      "src": "img/infectstella/prefab-item.webp",
+      "cap": "일반 아이템 프리팹",
+      "w": 535,
+      "h": 286
+     },
+     {
+      "src": "img/infectstella/prefab-syringe.webp",
+      "cap": "부활 주사기 프리팹: 일반 아이템과 같은 구조에 컴포넌트 하나만 추가",
+      "w": 537,
+      "h": 307
+     }
+    ],
+    "limit": [
+     "바닥 중심 계산은 **상자 · 메시 콜라이더만** 지원 → 구 · 캡슐 콜라이더를 쓰면 계산에 실패해 아이템이 꺼짐. 콜라이더 종류별 범위 계산을 추가해야 함"
+    ]
+   },
+   {
+    "what": "아이템 제작 에디터 툴 (콜라이더 자동 생성 · 아이콘 캡처)",
+    "desc": [
+     "새 아이템 모델을 넣을 때 필요한 **콜라이더와 HUD 아이콘을 에디터 메뉴로 생성**하는 툴"
+    ],
+    "req": [
+     "[R1] 새 아이템을 추가할 때 콜라이더 만들기와 아이콘 촬영 · 편집 · 연결을 **손으로 반복하지 않음**",
+     "[R2] 모든 아이콘이 **같은 각도 · 같은 구도**로 나옴 (HUD 톤 통일)",
+     "[R3] 콜라이더 툴의 결과를 **Ctrl + Z로 되돌릴 수 있음**",
+     "[R4] 아이콘 촬영이 **작업 중인 씬을 바꾸지 않음**"
+    ],
+    "choice": [
+     [
+      "상자 하나로 통일하는 대신 **Box · Convex 두 방식**",
+      [
+       "상자 하나는 휘거나 울퉁불퉁한 모양의 빈 공간까지 덮어, 바닥에 놓으면 뜨거나 엉뚱한 곳에 부딪힘",
+       "단순한 모양은 상자 1개, 불규칙한 모양은 메시마다 볼록(Convex) 메시 콜라이더 → 물리로 던지는 아이템은 Unity 규칙상 볼록 메시만 쓸 수 있음"
+      ]
+     ],
+     [
+      "열린 씬에서 찍는 대신 **분리된 미리보기 씬에서 촬영**",
+      [
+       "열린 씬에 아이템 · 카메라 · 조명을 놓고 찍으면 씬의 조명과 다른 오브젝트가 같이 찍히고, 씬이 수정된 상태로 남음 (R4를 만족하지 못함)",
+       "에디터가 제공하는 빈 미리보기 씬에 복사본 · 카메라 · 조명을 넣고 찍은 뒤 씬째 닫음 (처음 쓴 PreviewRenderUtility는 크래시가 나서 교체 → 트러블 슈팅 2)"
+      ]
+     ]
+    ],
+    "impl": [
+     [
+      "콜라이더 자동 생성 (메뉴 Tools/Item/Model 콜라이더 생성 · Model Convex 콜라이더 생성)",
+      [
+       "Box: 모델 아래 보이는 렌더러 범위를 모두 합쳐 상자 콜라이더 1개",
+       "Convex: 메시마다 콜라이더 전용 자식(Col_)을 만들어 메시와 같은 자세로 맞춘 뒤 볼록 메시 콜라이더",
+       "두 방식이 한 아이템에 섞이면 중단, 메시 자식에 잘못 붙은 콜라이더 · 빌드에서 문제될 수 있는 메시 설정(Read/Write 꺼짐)은 경고",
+       "모든 생성 · 삭제를 에디터 **되돌리기 기록(Undo)**에 남김"
+      ]
+     ],
+     [
+      "아이콘 캡처 (메뉴 Tools/Item/Capture Icons, 여러 프리팹 한 번에)",
+      [
+       "렌더러 범위에 맞춰 직교 카메라 크기 · 거리를 자동 계산 → 고정 각도(위 30° · 옆 45°)에서 투명 배경 **256 × 256** PNG 저장",
+       "저장한 PNG를 UI용 Sprite로 임포트 설정한 뒤, 아이템 데이터의 아이콘 칸에 자동 연결",
+       "예외가 나도 미리보기 씬과 렌더 텍스처는 반드시 정리 (try/finally)"
+      ]
+     ]
+    ],
+    "result": [
+     "[R1] 신규 아이템 준비: 콜라이더 수작업 + 아이콘 촬영 · 편집 · 연결 → **메뉴 2번 실행**",
+     "[R2] 아이템 8종 아이콘을 같은 각도 · 구도로 일괄 생성",
+     "[R3] 콜라이더 생성 · 삭제는 Ctrl + Z로 되돌릴 수 있음 (아이콘 PNG 파일 저장은 되돌리기 대상이 아님)",
+     "[R4] 촬영 후 열린 씬에 **남는 오브젝트 0개**"
     ],
     "code": [
      {
@@ -1942,7 +2112,7 @@ const projects = {
       "code": "private static bool TryCapture(GameObject prefab, out string path)\n{\n    path = $\"{ICON_FOLDER}/Icon_{prefab.name}.png\";\n\n    // 미리보기 전용 씬 (열린 씬과 분리, 닫으면 안의 오브젝트도 같이 정리됨)\n    Scene previewScene = EditorSceneManager.NewPreviewScene();\n    RenderTexture renderTexture = null;\n    Texture2D texture = null;\n\n    try\n    {\n        // 프리팹 복사본을 미리보기 씬에 생성 (에디터 모드라 Item.Awake 등은 실행되지 않음)\n        GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, previewScene);\n\n        if (!TryGetRendererBounds(instance, out Bounds bounds))\n        {\n            Debug.LogWarning($\"[ItemIconCapturer] 렌더러 없음: {prefab.name}\", prefab);\n            return false;\n        }\n\n        // 카메라: 미리보기 씬에 두고, 그 씬만 그리도록 지정\n        GameObject cameraObject = new GameObject(\"IconCamera\");\n        SceneManager.MoveGameObjectToScene(cameraObject, previewScene);\n        Camera camera = cameraObject.AddComponent<Camera>();\n        camera.enabled = false;          // 자동으로 그리지 않고, 아래에서 한 번만\n        camera.scene = previewScene;\n        SetupCamera(camera, bounds);\n\n        // 조명: 미리보기 씬에는 기본 조명이 없음\n        GameObject lightObject = new GameObject(\"IconLight\");\n        SceneManager.MoveGameObjectToScene(lightObject, previewScene);\n        Light light = lightObject.AddComponent<Light>();\n        light.type = LightType.Directional;\n        lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);\n\n        renderTexture = new RenderTexture(ICON_SIZE, ICON_SIZE, 24, RenderTextureFormat.ARGB32);\n        camera.targetTexture = renderTexture;\n        camera.Render();\n\n        RenderTexture previousActive = RenderTexture.active;\n        RenderTexture.active = renderTexture;\n\n        texture = new Texture2D(ICON_SIZE, ICON_SIZE, TextureFormat.RGBA32, false);\n        texture.ReadPixels(new Rect(0, 0, ICON_SIZE, ICON_SIZE), 0, 0);\n        texture.Apply();\n\n        RenderTexture.active = previousActive;\n        camera.targetTexture = null;\n\n        Directory.CreateDirectory(ICON_FOLDER);\n        File.WriteAllBytes(path, texture.EncodeToPNG());\n        AssetDatabase.ImportAsset(path);\n\n        return true;\n    }\n    finally\n    {\n        // 씬을 닫으면 복사본·카메라·조명이 함께 사라짐\n        EditorSceneManager.ClosePreviewScene(previewScene);\n\n        if (renderTexture != null)\n            Object.DestroyImmediate(renderTexture);\n        if (texture != null)\n            Object.DestroyImmediate(texture);\n    }\n}"
      },
      {
-      "title": "SO 아이콘 자동 연결",
+      "title": "아이템 데이터에 아이콘 자동 연결",
       "file": "ItemIconCapturer.cs",
       "lines": [
        [
@@ -1955,54 +2125,65 @@ const projects = {
       ],
       "code": "private static bool TryAssignIcon(Item item, string path)\n{\n    if (item.ItemData == null)\n    {\n        Debug.LogWarning($\"[ItemIconCapturer] ItemData 없음: {item.name}\", item);\n        return false;\n    }\n\n    Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);\n    if (sprite == null)\n    {\n        Debug.LogWarning($\"[ItemIconCapturer] Sprite 로드 실패: {path}\");\n        return false;\n    }\n\n    SerializedObject serializedData = new SerializedObject(item.ItemData);\n    SerializedProperty iconProperty = serializedData.FindProperty(\"icon\");   // ItemDataSO의 필드 이름\n    if (iconProperty == null)\n    {\n        Debug.LogWarning(\"[ItemIconCapturer] ItemDataSO에 'icon' 필드 없음 (이름이 바뀌었는지 확인)\", item.ItemData);\n        return false;\n    }\n\n    iconProperty.objectReferenceValue = sprite;\n    serializedData.ApplyModifiedProperties();   // 값 반영 + Undo 기록 + 저장 필요 표시\n\n    return true;\n}"
      }
+    ],
+    "limit": [
+     "Convex 방식으로 만든 콜라이더 자식은 **기본 레이어**로 생성됨 → 판매 구역이 감지하도록 Item 레이어를 손으로 바꿔야 함 (부활 주사기 프리팹도 손으로 지정). 생성할 때 레이어까지 지정하도록 개선 필요"
     ]
    },
    {
     "what": "이벤트 기반 상호작용 & HUD",
     "desc": [
-     "시선 앞의 아이템/오브젝트(문, 상점, 탈출 버튼)를 감지해 등급별 테두리 정보창과 키 안내 표시",
-     "들고 있는 아이템, 체력, 감염 상태, 탈출 정산 결과를 HUD에 표시"
+     "시선 앞의 아이템 · 오브젝트(문, 상점, 탈출 버튼)를 감지해 **정보창과 키 안내**를 띄우고, 들고 있는 아이템 · 체력 · 감염 상태 · 탈출 결과를 HUD에 표시"
     ],
     "req": [
-     "UI는 보고 있는 대상이나 상태가 바뀔 때만 갱신",
-     "새 상호작용 오브젝트를 추가할 때 HUD 안내 · E키 상호작용이 따로 작업 없이 연결돼야 함",
-     "플레이어 코드는 UI를 몰라야 함 (UI 교체 · 테스트 시 플레이어 수정 불필요)"
+     "[R1] UI는 보고 있는 대상이나 상태가 **바뀔 때만** 갱신",
+     "[R2] 새 상호작용 오브젝트를 추가하면 **HUD 안내와 E키 상호작용이 따로 작업 없이** 연결",
+     "[R3] 플레이어 코드는 **UI를 모름** (UI를 바꾸거나 빼도 플레이어 코드 수정 없음)"
     ],
     "choice": [
      [
-      "이벤트 구독 방식",
+      "UI가 매 프레임 플레이어를 읽는 대신 **플레이어의 변경 이벤트를 UI가 구독**",
       [
-       "플레이어는 이벤트만 발생시키고 각 View(HeldItemView, InteractInfoView, KeyPromptView)가 구독"
+       "UI가 매 프레임 플레이어 상태를 읽으면 바뀌지 않아도 계속 갱신하고 (R1), 반대로 플레이어가 UI를 직접 부르면 UI를 알아야 함 (R3)",
+       "플레이어는 ‘보는 대상 바뀜’ · ‘든 아이템 바뀜’ 이벤트만 보내고, 각 UI 화면이 이를 구독"
       ]
      ],
      [
-      "상호작용 대상은 인터페이스로 구분",
+      "오브젝트 종류마다 분기하는 대신 **‘상호작용 오브젝트’ 인터페이스**",
       [
-       "IInteractable(아이템) / IInteractObject(문·상점·버튼) → E키 하나에서 줍기 / 내려놓기 / 상호작용 분기"
+       "입력 처리와 HUD가 문 · 상점 · 버튼을 종류별로 검사하면 오브젝트가 늘 때마다 분기를 추가해야 함 (R2를 만족하지 못함)",
+       "인터페이스가 안내 문구 · 설명 · 가능 여부 · 실행 함수를 갖고 있어, 입력 처리와 HUD는 인터페이스만 보고 동작"
       ]
      ]
     ],
     "impl": [
      [
-      "탐지: PlayerInteractor가 LateUpdate에서 시선 레이캐스트 → 대상이 바뀔 때만 이벤트 발생 (레이캐스트는 매 프레임, UI 갱신은 대상 · 상태가 바뀔 때만)",
+      "시선 탐지",
       [
-       "보고 있는 아이템을 다른 사람이 집는 경우처럼 대상은 그대로이고 상태만 바뀌면 KeyPromptView가 CanGrab 값만 비교해 바뀔 때 갱신",
-       "IInteractable(아이템) / IInteractObject(문·상점·버튼) 구분으로 E키 하나에서 줍기 / 내려놓기 / 상호작용 분기"
+       "모든 이동이 끝난 뒤(LateUpdate) 시선 방향으로 레이를 쏴 대상을 찾고, **대상이 바뀔 때만** 이벤트 발생",
+       "줍는 대상(아이템)을 먼저 찾고 없으면 상호작용 오브젝트를 찾음 → E키 하나에서 내려놓기 / 줍기 / 상호작용 순으로 분기"
       ]
      ],
      [
-      "HUD는 구독만: PlayerGrabber.HeldItemChanged, PlayerInteractor.targetChanged 등을 각 View(HeldItemView, InteractInfoView, KeyPromptView)가 구독",
+      "대상은 그대로인데 상태만 바뀌는 경우",
       [
-       "플레이어 코드는 UI를 모름 → UI 교체 · 테스트 시 플레이어 수정 불필요",
-       "HeldItemChanged는 모든 클라이언트에서 발생하므로 HUD는 GameManager에 등록된 내 플레이어의 컴포넌트만 연결"
+       "예: 보고 있던 아이템을 다른 사람이 집음 → 키 안내 화면이 ‘잡을 수 있음’ 값 하나만 매 프레임 비교해, 바뀔 때만 문구 갱신"
       ]
      ],
-     "데이터 분리: 등급별 테두리 색(RarityFrameSO), 안내 문구(InteractPromptSO)를 SO로 관리",
-     "패널 표시 연출은 MMF(Feel)로 처리"
+     [
+      "HUD 연결",
+      [
+       "‘든 아이템 바뀜’ 이벤트는 모든 화면의 모든 플레이어에서 발생하므로, HUD는 게임 매니저에 등록된 **내 플레이어**에만 연결",
+       "체력 · 감염 · 탈출 성공/실패도 같은 방식으로 이벤트 구독"
+      ]
+     ],
+     "데이터 에셋: 등급별 테두리 색, 안내 문구",
+     "패널 표시 · 숨김 연출은 Feel(MMF) 피드백으로 처리"
     ],
     "result": [
-     "UI 갱신은 대상 · 상태가 바뀔 때만",
-     "상호작용 오브젝트 추가 시 IInteractObject 구현만으로 HUD 안내 · E키 상호작용이 자동 연결"
+     "[R1] UI 갱신은 대상 · 상태가 바뀔 때만 (매 프레임 하는 일은 **레이캐스트 1회 + 값 비교 1회**)",
+     "[R2] 상점 상품 · 문 · 탈출 버튼 **3종**이 인터페이스 구현만으로 HUD 안내 · E키 상호작용에 연결",
+     "[R3] 플레이어 코드의 UI 참조 **0개** (연결은 HUD 쪽에서만)"
     ],
     "code": [
      {
@@ -2047,6 +2228,9 @@ const projects = {
       ],
       "code": "public void InitialSetting()\n{\n    gm = GameManager.Instance;\n\n    if (gm == null)\n    {\n        Debug.LogError(\"[HUDController] GameManager 없음\", this);\n        return;\n    }\n\n    int myActorNum = PhotonNetwork.LocalPlayer.ActorNumber;\n\n    if (!gm.playerDataDict.TryGetValue(myActorNum, out observer) || observer == null)\n    {\n        Debug.LogError($\"[HUDController] 내 플레이어 데이터가 등록되지 않음 (ActorNr {myActorNum})\", this);\n        return;\n    }\n\n    observer.OnPlayerHpChanged += ChangeHpBar;\n    observer.OnPlayerInfected += ShowInfectedFb;\n\n    GameObject player = observer.gameObject;\n\n    PlayerGrabber grabber = player.GetComponent<PlayerGrabber>();\n    PlayerInteractor interactor = player.GetComponent<PlayerInteractor>();\n\n    if (grabber == null)\n        Debug.LogError($\"[HUDController] {player.name}의 PlayerGrabber 없음\", this);\n    if (interactor == null)\n        Debug.LogError($\"[HUDController] {player.name}의 PlayerInteractor 없음\", this);\n\n    // 들고있는 아이템 HUD\n    if (heldItemView == null)\n        Debug.LogError(\"[HUDController] heldItemView 미연결\", this);\n    else if (grabber != null)\n        heldItemView.InitialSetting(grabber);\n\n    // 상호작용HUD\n    if (interactInfoView == null)\n        Debug.LogError(\"[HUDController] interactInfoView 미연결\", this);\n    else if (grabber != null && interactor != null)\n        interactInfoView.InitialSetting(interactor, grabber);\n\n    // 키 프롬프트 HUD\n    if (promptView == null)\n        Debug.LogError(\"[HUDController] promptView 미연결\", this);\n    else if (grabber != null && interactor != null)\n        promptView.InitialSetting(interactor, grabber);\n\n    gm.OnFailed += ShowFailedUI;\n    gm.OnEscaped += ShowEscapedUI;\n\n}"
      }
+    ],
+    "limit": [
+     "‘잡을 수 있음’ 상태는 아이템이 이벤트로 알리지 않아 키 안내 화면이 매 프레임 비교함 → 아이템 상태가 바뀔 때 이벤트를 보내면 이 비교도 없앨 수 있음"
     ]
    }
   ],
@@ -2055,21 +2239,21 @@ const projects = {
     "title": "던진 아이템이 클라이언트마다 다른 위치 · 시간에 착지",
     "link": "https://velog.io/@jinnnyjin/UnityC-%EB%A9%80%ED%8B%B0%ED%94%8C%EB%A0%88%EC%9D%B4%EC%97%90%EC%84%9C-%EB%8D%98%EC%A7%84-%EC%95%84%EC%9D%B4%ED%85%9C%EC%9D%98-%EC%B0%A9%EC%A7%80-%EC%9C%84%EC%B9%98%EA%B0%80-%ED%81%B4%EB%9D%BC%EC%9D%B4%EC%96%B8%ED%8A%B8%EB%A7%88%EB%8B%A4-%EB%8B%A4%EB%A5%B8-%EC%9D%B4%EC%8A%88-Photon-PUN2",
     "s": [
-     "Actor 1이 긴 큐브를 던졌을 때 화면마다 비행 시간이 약 1초, 정지 위치가 약 0.8m 차이 남",
-     "다른 화면이 먼저 도착하는 경우도 있어 단순 네트워크 지연은 아님",
+     "Actor 1이 긴 큐브를 던지면 화면마다 **비행 시간이 약 1초, 정지 위치가 약 0.8m** 차이 남",
+     "다른 화면이 먼저 도착하는 경우도 있어 **단순 네트워크 지연은 아님**",
      "테스트 환경: PC 1대, Unity Multiplayer Play Mode로 클라이언트 3개 실행 (Photon PUN2)"
     ],
     "h": [
      "가설 1) 시작 위치 차이: 당시 잡기가 동기화되지 않아, 다른 화면의 아이템은 놓여 있던 자리에서 출발했을 수 있음",
-     "가설 2) 시작 회전 차이: 기존 시작 조건은 위치 + 힘뿐이라 회전이 화면마다 다를 수 있음. 모서리가 있는 모양은 출발 자세에 따라 튕기는 방향이 달라짐"
+     "가설 2) 시작 회전 차이: 시작 조건이 위치 + 힘뿐이라 회전이 화면마다 다를 수 있음. 모서리가 있는 모양은 출발 자세에 따라 튕기는 방향이 달라짐"
     ],
     "v": [
-     "가설 1: 받은 startPos로 아이템을 옮긴 뒤 물리를 켬 → 시작 위치는 모든 화면에서 (-0.57, 3.28, 8.22)로 같아졌지만 착지 결과는 여전히 다름",
+     "가설 1: 받은 시작 위치로 아이템을 옮긴 뒤 물리를 켬 → 시작 위치는 모든 화면에서 (-0.57, 3.28, 8.22)로 같아졌지만 **착지 결과는 여전히 다름**",
      [
       "가설 2: 출발 시 시작 회전, 정지 시 비행 시간 · 위치 · 회전을 로그로 남기고, 모양만 다른 구와 큐브를 같은 조건으로 던져 비교",
       [
        "구: 시작 회전이 달라도 비행 시간 · 정지 위치가 거의 같음 → 어느 방향이든 모양이 같아 궤적에 영향 없음",
-       "큐브: 시작 회전이 다르자 비행 시간이 약 1초 차이 남 → 모서리가 닿는 각도가 달라 튕김이 달라짐",
+       "큐브: 시작 회전이 다르자 비행 시간이 **약 1초** 차이 남 → 모서리가 닿는 각도가 달라 튕김이 달라짐",
        {
         "table": {
          "head": [
@@ -2098,13 +2282,13 @@ const projects = {
        }
       ]
      ],
-     "원인: 시작 조건에 회전이 빠져 있었음 → 다른 화면의 아이템은 손에 들린 적이 없어 바닥에 놓였던 자세 그대로 출발"
+     "원인: 시작 조건에 **회전이 빠져** 있었음 → 다른 화면의 아이템은 손에 들린 적이 없어 바닥에 놓였던 자세 그대로 출발"
     ],
     "f": [
-     "Shoot RPC로 시작 위치 · 회전 · 힘 3개 값을 전송",
-     "받는 쪽은 시작 자세를 먼저 맞추고 → Thrown 전환(물리 켜짐) → Launch 순서로 실행",
+     "던지기 신호(RPC)로 시작 위치 · **회전** · 힘 3개 값을 전송",
+     "받는 쪽은 시작 자세를 먼저 맞추고 → 던져짐 상태로 전환(물리 켜짐) → 발사 순서로 실행",
      [
-      "결과: 비행 시간 · 정지 위치 · 정지 회전이 모든 화면에서 같아짐 (비행 중 추가 패킷 없이 RPC 1회)",
+      "결과: 비행 시간 · 정지 위치 · 정지 회전이 **모든 화면에서 같아짐** (비행 중 추가 전송 없이 RPC 1회)",
       [
        {
         "table": {
@@ -2149,9 +2333,9 @@ const projects = {
      }
     ],
     "limit": [
-     "Unity의 3D 물리 엔진(PhysX)은 서로 다른 PC 사이에서 같은 결과를 보장하지 않음. 이번 결과는 PC 1대에서 확인한 것으로, 계산 환경이 같아 결과가 일치하기 쉬운 조건이었음",
-     "그래서 이후 판정 컴퓨터가 정지를 감지하면 최종 위치 · 회전을 한 번 더 보내는 정지 보정을 추가 → 현재는 시작과 끝만 맞추는 구조",
-     "개선 방향: 판정 컴퓨터에서 충돌이 일어날 때마다 그 시점의 위치 · 회전 · 속도를 보내 중간에도 맞추기 (충돌은 클라이언트마다 다르게 일어날 수 있어 판정 컴퓨터 한 곳에서만 전송)"
+     "Unity의 3D 물리 엔진(PhysX)은 서로 다른 PC 사이에서 같은 결과를 보장하지 않음. 이번 결과는 **PC 1대**에서 확인한 것으로, 계산 환경이 같아 결과가 일치하기 쉬운 조건이었음",
+     "그래서 이후 판정 화면이 정지를 감지하면 최종 위치 · 회전을 한 번 더 보내는 정지 보정을 추가 → 현재는 시작과 끝만 맞추는 구조",
+     "개선 방향: 판정 화면에서 충돌이 일어날 때마다 그 시점의 위치 · 회전 · 속도를 보내 중간에도 맞추기 (충돌은 화면마다 다르게 일어날 수 있어 판정 화면 한 곳에서만 전송)"
     ],
     "code": [
      {
@@ -2170,8 +2354,8 @@ const projects = {
     "title": "아이콘 캡처 툴 실행 시 에디터 크래시 (PreviewRenderUtility)",
     "link": "https://velog.io/@jinnnyjin/UnityC-%EC%97%90%EB%94%94%ED%84%B0-%EC%82%AC%EC%9A%A9-%EC%A4%91-%ED%81%AC%EB%9E%98%EC%8B%9C",
     "s": [
-     "열린 씬에 영향을 주지 않으려고 인스펙터 미리보기용 PreviewRenderUtility로 아이콘 캡처 툴(Tools/Item/Capture Icons)을 구현",
-     "메뉴 실행 시 예외가 발생한 뒤 Unity 에디터 자체가 크래시되며 종료",
+     "열린 씬에 영향을 주지 않으려고, Unity가 인스펙터 미리보기에 쓰는 도구(PreviewRenderUtility)로 아이콘 캡처 툴을 구현",
+     "메뉴 실행 시 예외가 난 뒤 **Unity 에디터 자체가 크래시**되며 종료",
      "환경: Unity 6000.3.6f1, URP 17.3",
      [
       "크래시 로그 핵심",
@@ -2182,36 +2366,36 @@ const projects = {
      ]
     ],
     "h": [
-     "가설 1) 내 코드에서 프리팹 인스턴스나 카메라가 null",
-     "가설 2) 예외 자체보다, 예외 이후 에디터가 공유하는 상태가 망가진 것이 크래시 원인",
-     "가설 3) PreviewRenderUtility를 정해진 방식대로 쓰지 않음"
+     "가설 1) 내 코드에서 넘긴 프리팹 복사본이나 카메라가 null",
+     "가설 2) 예외 자체보다, 예외 뒤에 **에디터가 공유하는 상태**가 망가진 것이 크래시 원인",
+     "가설 3) 미리보기 도구를 정해진 순서대로 쓰지 않음"
     ],
     "v": [
-     "가설 1: 직전 단계(TryGetRendererBounds, SetupCamera)는 정상 통과하고 예외 위치는 PreviewRenderUtility.Render 내부 → 내가 넘긴 값이 아니라 API 내부 상태가 준비되지 않은 것",
+     "가설 1: 직전 단계(범위 계산 · 카메라 설정)는 정상 통과하고 예외 위치는 미리보기 도구의 그리기 함수 내부 → 내가 넘긴 값이 아니라 **API 내부 상태가 준비되지 않은 것**",
      "가설 2: ②의 크래시 지점은 내 코드가 아닌 Scene 뷰 그리기 → 내 함수는 끝났는데 에디터 전체가 공유하는 렌더 설정이 NULL을 가리키는 상태로 남아 있음",
-     "가설 3: PreviewRenderUtility는 BeginPreview / BeginStaticPreview → Render → EndPreview 짝으로 쓰는 도구인데, 이 과정을 건너뛰고 targetTexture를 직접 지정한 뒤 Render()만 호출했음",
+     "가설 3: 이 도구는 시작(BeginPreview) → 그리기(Render) → 끝(EndPreview) 짝으로 쓰는데, **시작 · 끝을 건너뛰고** 출력 텍스처만 직접 지정해 그리기만 호출했음",
      [
       "원인 (로그와 API 동작으로 추론)",
       [
-       "1. 사용 순서를 지키지 않아 Render() 내부에서 NullReferenceException 발생",
-       "2. Render()는 그리는 동안 에디터의 조명 · 렌더 설정을 미리보기 씬 쪽으로 잠시 바꿨다가 되돌리는데, 중간에 예외가 나 되돌리는 처리가 실행되지 않음",
-       "3. finally의 preview.Cleanup()이 미리보기 씬을 정리 → 렌더 설정이 이미 사라진 씬을 가리키는 상태가 됨",
-       "4. 다음 프레임에 Scene 뷰가 RenderSettings.fog를 읽다가 NULL을 만나 크래시",
+       "1. 사용 순서를 지키지 않아 그리기 함수 내부에서 NullReferenceException 발생",
+       "2. 그리기 함수는 그리는 동안 에디터의 조명 · 렌더 설정을 미리보기 씬 쪽으로 잠시 바꿨다가 되돌리는데, 중간에 예외가 나 **되돌리는 처리가 실행되지 않음**",
+       "3. finally에서 도구 정리(Cleanup)가 미리보기 씬을 지움 → 렌더 설정이 이미 사라진 씬을 가리킴",
+       "4. 다음 프레임에 Scene 뷰가 렌더 설정(안개)을 읽다가 NULL을 만나 크래시",
        "try/finally로 내가 만든 리소스는 정리했지만, API가 내부에서 바꿔 둔 전역 상태까지는 되돌릴 수 없었음"
       ]
      ]
     ],
     "f": [
      [
-      "내부에서 전역 상태를 바꾸는 PreviewRenderUtility 대신 미리보기 씬과 카메라를 직접 만들어 그 씬만 그리도록 변경",
+      "내부에서 전역 상태를 바꾸는 미리보기 도구 대신 **미리보기 씬과 카메라를 직접 만들어** 그 씬만 그리도록 변경",
       [
-       "EditorSceneManager.NewPreviewScene()으로 열린 씬과 분리된 씬 생성",
-       "카메라를 그 씬에 넣고 camera.scene = previewScene으로 그 씬만 그리도록 지정, camera.Render()로 한 번만 그림 (에디터 렌더 설정을 바꾸지 않음)",
-       "미리보기 씬에는 기본 조명이 없어 Directional Light를 직접 추가",
-       "finally에서 ClosePreviewScene → 복사본 · 카메라 · 조명이 함께 정리됨"
+       "에디터가 제공하는 빈 미리보기 씬(EditorSceneManager.NewPreviewScene)을 만들어 열린 씬과 분리",
+       "카메라를 그 씬에 넣고 그 씬만 그리도록 지정한 뒤 한 번만 그림 → **에디터 렌더 설정을 바꾸지 않음**",
+       "미리보기 씬에는 기본 조명이 없어 방향광을 직접 추가",
+       "finally에서 미리보기 씬을 닫으면 복사본 · 카메라 · 조명이 함께 정리됨"
       ]
      ],
-     "결과: 크래시 없이 아이템 8종 아이콘을 일괄 생성하고 ItemDataSO.icon에 자동 연결, 같은 각도 · 크기 · 조명으로 HUD 톤 통일"
+     "결과: 크래시 없이 아이템 8종 아이콘을 일괄 생성해 아이템 데이터에 자동 연결, 같은 각도 · 크기 · 조명으로 HUD 톤 통일"
     ],
     "s_imgs": [
      {
@@ -2225,9 +2409,9 @@ const projects = {
      "해결 후: 아이템 8종 아이콘 일괄 생성 결과"
     ],
     "limit": [
-     "원본 크래시 로그 파일을 보관하지 못했고 수정 전 코드로 재현하지 않아, 원인 2~3번은 남아 있는 로그 두 줄과 API 동작 방식으로 추론한 것",
-     "확실히 하려면 재현 후 BeginStaticPreview / EndStaticPreview를 붙이면 해결되는지, Scene 뷰를 닫아도 크래시가 나는지 확인 필요",
-     "Editor.log는 에디터를 다시 켤 때마다 덮어써지므로, 크래시 직후 바로 따로 저장해야 함"
+     "원본 크래시 로그 파일을 보관하지 못했고 수정 전 코드로 재현하지 않아, 원인 2~3번은 **남은 로그 두 줄과 API 동작 방식으로 추론**한 것",
+     "확실히 하려면 재현 후 시작 · 끝 함수(BeginStaticPreview / EndStaticPreview)를 붙이면 해결되는지, Scene 뷰를 닫아도 크래시가 나는지 확인 필요",
+     "에디터 로그(Editor.log)는 에디터를 다시 켤 때마다 덮어써지므로, 크래시 직후 바로 따로 저장해야 함"
     ],
     "code": [
      {
@@ -2251,9 +2435,9 @@ const projects = {
     "title": "static 필드에서 NameToLayer 호출 시 아이템 전체가 동작하지 않음",
     "link": "https://velog.io/@jinnnyjin/UnityC-%EB%A0%88%EC%9D%B4%EC%96%B4-%EB%A7%88%EC%8A%A4%ED%81%AC",
     "s": [
-     "콜라이더가 Item 레이어가 아니면 판매 구역에서 감지되지 않아, 프리팹 설정 실수를 바로 경고하는 검사 기능을 추가함",
-     "레이어 번호를 매번 구하지 않으려고 private static readonly int ItemLayer = LayerMask.NameToLayer(\"Item\");처럼 필드에서 미리 구함",
-     "실행 시 아이템마다 UnityException: NameToLayer is not allowed to be called from a MonoBehaviour constructor (or instance field initializer)와 TypeInitializationException이 대량 발생 → 레이어 검사뿐 아니라 아이템 전체가 동작하지 않음"
+     "콜라이더가 Item 레이어가 아니면 판매 구역에서 감지되지 않아, 프리팹 설정 실수를 바로 알려 주는 검사 기능을 추가함",
+     "레이어 번호를 매번 구하지 않으려고 **static 필드 선언**에서 미리 구함 (아래 코드의 ‘수정 전’)",
+     "실행하자 아이템마다 ‘생성자 · 필드 초기화에서는 NameToLayer를 부를 수 없음’ 예외와 타입 초기화 예외가 대량 발생 → **아이템 전체가 동작하지 않음**"
     ],
     "h": [
      "가설 1) 레이어 이름이 없거나 오타",
@@ -2261,18 +2445,18 @@ const projects = {
      "가설 3) static만 빼면 해결되는가"
     ],
     "v": [
-     "가설 1: NameToLayer는 레이어를 못 찾으면 예외가 아니라 -1을 반환 → 예외가 났으므로 기각",
-     "가설 2: 스택 트레이스에 .cctor(static 생성자)가 있고 에러 문구에 constructor / field initializer가 명시됨 → 호출 시점 문제로 확인",
-     "가설 3: 에러 문구에 instance field initializer도 포함됨 → 일반 필드 초기화도 같은 제한을 받으므로, 문제는 static 여부가 아니라 필드 선언에서 Unity API로 값을 구하는 방식 자체",
-     "원인: static readonly 필드 초기화는 static 생성자에서 실행되는데, 이 시점에는 Unity API 호출이 막혀 예외 발생 → static 생성자가 실패하면 .NET 규칙상 타입 초기화 실패 상태가 고정되어, 이후 ItemPhysics에 접근할 때마다 TypeInitializationException 발생 → ItemPhysics 전체를 쓸 수 없게 됨"
+     "가설 1: 레이어 함수는 레이어를 못 찾으면 예외 대신 -1을 반환 → 예외가 났으므로 기각",
+     "가설 2: 오류 위치가 static 생성자(.cctor)이고, 오류 문구에 constructor / field initializer가 명시됨 → **호출 시점** 문제로 확인",
+     "가설 3: 오류 문구에 일반 필드 초기화(instance field initializer)도 포함 → 문제는 static 여부가 아니라 **필드 선언에서 Unity API를 부르는 것** 자체",
+     "원인: static 필드 초기화는 static 생성자에서 실행되는데 이 시점엔 Unity API 호출이 막혀 예외 → static 생성자가 한 번 실패하면 .NET 규칙상 그 타입은 계속 초기화 실패 상태 → 이후 아이템 물리 컴포넌트에 접근할 때마다 예외가 나 아이템 전체가 멈춤"
     ],
     "f": [
-     "필드에는 Unity API 호출이 아닌 레이어 이름 문자열만 const string으로 둠",
-     "NameToLayer 호출은 시점이 명확한 Init(Item.Awake에서 호출)으로 옮김",
-     "결과: 에러 없이 아이템이 정상 동작하고, Item 레이어가 아닌 콜라이더는 경고 로그로 바로 확인 가능"
+     "필드에는 Unity API 호출이 아닌 레이어 이름 문자열만 상수로 둠",
+     "레이어 번호는 **시점이 분명한 초기화 함수**(아이템이 깨어날 때 호출)에서 구함",
+     "결과: 에러 없이 아이템이 동작하고, Item 레이어가 아닌 콜라이더는 경고 로그로 바로 확인 가능"
     ],
     "alt": [
-     "static int? + ??=로 한 번만 구하는 캐싱도 검토했지만, 아이템 수에 비해 NameToLayer 비용이 무시할 수준이라 단순한 방법을 선택"
+     "한 번만 구해 저장해 두는 방법(static int? + ??=)도 검토했지만, 아이템이 생길 때 한 번 부르는 비용이라 무시할 수준이어서 단순한 방법을 선택"
     ],
     "s_imgs": [
      {
@@ -2283,8 +2467,8 @@ const projects = {
      }
     ],
     "limit": [
-     "필드 선언에서 바로 값을 넣는 코드는 실행 시점이 드러나지 않음 → Unity API가 필요한 초기값은 Awake · Init처럼 시점이 명확한 곳에서 구해야 함",
-     "지금은 플레이해야 경고가 뜨므로, 콜라이더 자동 생성 툴에서 레이어까지 지정하거나 OnValidate에서 검사하면 플레이 전에 막을 수 있음"
+     "필드 선언에서 바로 값을 넣는 코드는 실행 시점이 드러나지 않음 → Unity API가 필요한 초기값은 **Awake · 초기화 함수처럼 시점이 분명한 곳**에서 구해야 함",
+     "지금은 플레이해야 경고가 뜨므로, 콜라이더 자동 생성 툴에서 레이어까지 지정하거나 인스펙터 값 변경 시점(OnValidate)에 검사하면 플레이 전에 막을 수 있음"
     ],
     "code": [
      {

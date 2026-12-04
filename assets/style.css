@@ -3,7 +3,7 @@
 :root{
   --bg:#EEF1F5; --ink:#111827; --ink-2:#273142; --muted:#3D4757; --soft:#94A3B8;
   --card:#F8FAFC; --line:#CBD5E1; --fill:#E1E7EF; --td:#FFFFFF;
-  --accent:#7CB2FF; --on-accent:#111827; --link:#2C6FD6; --lim:#8A5A00;
+  --accent:#7CB2FF; --on-accent:#111827; --link:#2C6FD6; --lim:#8A5A00; --em:#1D5BBF;
   /* 남색 면(목차, 코드, 이력서 사이드바, 연락처): 두 모드 모두 어두운 면 */
   --navy:#111827; --navy-2:#1F2937; --navy-line:#334155; --on-navy:#EEF1F5; --on-navy-soft:#A9B4C4;
   --code-kw:#6FA8FF; --code-type:#4EC9B0; --code-str:#E0A07E; --code-com:#86B26E; --code-num:#C3A6F0; --code-fn:#DCDCAA; --code-punc:#A9B4C4;
@@ -17,7 +17,7 @@
   :root:not([data-theme="light"]){
     --bg:#0E131B; --ink:#E6EBF2; --ink-2:#C9D2DE; --muted:#9AA6B8; --soft:#5B6880;
     --card:#151C27; --line:#2A3445; --fill:#1E2733; --td:#111821;
-    --link:#7CB2FF; --lim:#E2B65A;
+    --link:#7CB2FF; --lim:#E2B65A; --em:#9CC6FF;
     --navy:#1A2230; --navy-2:#263142; --navy-line:#36445A;
     --shadow:rgba(0,0,0,.5); color-scheme:dark;
   }
@@ -25,7 +25,7 @@
 :root[data-theme="dark"]{
   --bg:#0E131B; --ink:#E6EBF2; --ink-2:#C9D2DE; --muted:#9AA6B8; --soft:#5B6880;
   --card:#151C27; --line:#2A3445; --fill:#1E2733; --td:#111821;
-  --link:#7CB2FF; --lim:#E2B65A;
+  --link:#7CB2FF; --lim:#E2B65A; --em:#9CC6FF;
   --navy:#1A2230; --navy-2:#263142; --navy-line:#36445A;
   --shadow:rgba(0,0,0,.5); color-scheme:dark;
 }
@@ -416,6 +416,12 @@ ul.b ul.b{margin-top:8px;font-size:15px;gap:6px}
 ul.b li::marker{color:var(--muted)}
 li.t{list-style:none;margin-left:-20px}
 code.i{font-family:var(--mono);font-size:.88em;background:var(--fill);padding:1px 6px;border-radius:5px;color:var(--ink)}
+/* 문구 강조: **글자** → 굵게 + 강조색 (핵심 조건·결정·수치) */
+strong.em{font-weight:700;color:var(--em)}
+/* 요구사항 번호 칩: [R1]. 요구사항 안은 테두리만, 결과에서는 채워서 '충족'을 표시 */
+.rq{display:inline-block;margin-right:8px;padding:2px 7px;border-radius:6px;font:700 12px/1.4 var(--mono);vertical-align:2px;background:var(--accent);color:var(--on-accent);border:1px solid var(--accent)}
+.req .rq{background:transparent;color:var(--link)}
+ul.b>li:has(>.rq:first-child){list-style:none;margin-left:-20px}
 .tw{overflow-x:auto;margin:4px 0}
 .tw table{border-collapse:collapse;font-size:14px;min-width:100%}
 .tw th,.tw td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top;line-height:1.55}

@@ -33,6 +33,14 @@ JOB = "게임 클라이언트 프로그래머"
 E = lambda s: html.escape(str(s))
 
 
+def F(s):
+    """본문 문구: 이스케이프 후 강조 표기 변환 (웹 assets/detail.js의 mark와 같은 규칙)
+    **글자** → 굵게 + 강조색, [R1] → 요구사항 번호 칩"""
+    h = E(s)
+    h = re.sub(r"\[R(\d+)\]\s*", r'<span class="rq">R\1</span>', h)
+    return re.sub(r"\*\*(.+?)\*\*", r'<strong class="em">\1</strong>', h)
+
+
 def load_projects():
     src = (ROOT / "assets" / "projects.js").read_text(encoding="utf-8")
     return json.loads(src[src.index("{"): src.rindex("}") + 1])
@@ -47,11 +55,11 @@ def li(i):
     if isinstance(i, dict) and "table" in i:
         t = i["table"]
         head = "".join(f"<th>{E(h)}</th>" for h in t["head"])
-        rows = "".join("<tr>" + "".join((f"<td>{E(c)}</td>" if k else f"<th>{E(c)}</th>") for k, c in enumerate(r)) + "</tr>" for r in t["rows"])
+        rows = "".join("<tr>" + "".join((f"<td>{F(c)}</td>" if k else f"<th>{F(c)}</th>") for k, c in enumerate(r)) + "</tr>" for r in t["rows"])
         return f'<li class="t"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></li>'
     if isinstance(i, list):
-        return f"<li>{E(i[0])}<ul>" + "".join(li(x) for x in i[1]) + "</ul></li>"
-    return f"<li>{E(i)}</li>"
+        return f"<li>{F(i[0])}<ul>" + "".join(li(x) for x in i[1]) + "</ul></li>"
+    return f"<li>{F(i)}</li>"
 
 
 def L(a):
@@ -139,6 +147,10 @@ li{break-inside:avoid}
 .f.lim h4{background:#F7E8C6;color:#6B4A00}
 .req{margin-top:6px;padding:6px 10px 6px;border-left:3px solid var(--acc);background:var(--card);break-inside:avoid}
 .req h5{margin:0 0 2px;font-size:8.5pt;font-weight:700;color:var(--link)}
+.em{font-weight:700;color:#1D5BBF}
+.rq{display:inline-block;margin-right:5px;padding:0 4px;border-radius:3px;font:700 7.5pt/1.5 'IBM Plex Mono',Consolas,monospace;background:var(--acc);color:var(--ink);border:1px solid var(--acc)}
+.req .rq{background:transparent;color:var(--link)}
+li:has(>.rq:first-child){list-style:none;margin-left:-16px}
 ul{margin:0;padding-left:16px} ul ul{color:var(--ink2);font-size:9.5pt}
 li{margin:2px 0} li.t{list-style:none;margin-left:-16px}
 table{border-collapse:collapse;font-size:8.5pt;margin:4px 0;break-inside:avoid}

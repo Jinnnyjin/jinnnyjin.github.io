@@ -7,7 +7,13 @@ const ID_RE = /\b(?:[A-Za-z]+_[A-Za-z]+|[A-Z][A-Za-z0-9]*(?:\.[A-Za-z_][A-Za-z0-
 const KEEP = new Set(["Unity","PC","RPC","PhysX","Actor","Ctrl","Box","Convex","Master","Client","HUD","UI","GIF","PNG","API","NULL","URP","SO","RTT","Tier1","Tier2","Tier3","Kinematic","ON","OFF","Placed","Grabbed","Thrown","Dropped","Init","Shoot","Drop","Stop","Sprite","Undo","MMF","Feel","Directional","Light","Multiplayer","Play","Mode","Photon","PUN2","Scene","Fisher","Yates","Item","Variant","BFS","DFS","GC","Alloc","Profiler","Start","Boss","Normal","Rough","Wall","Seed","ESC","Action","Map","Input","System","Velog","GitHub","YouTube","Windows","Git","Firebase","Auth","Realtime","Database","Visual","Studio","Notion","MinHeap","Dijkstra","Physics","Physics2D","Rigidbody","Rigidbody2D",
   // 코드 이름이 아닌 일반 단어·제품명
   "Standard","Room","Grid","Layout","Group","Player","Tools","Model","Icons","Read","Write","View","Crash","Properties","JSON","Newtonsoft","Base64","Operation","DOTween","UniTask"]);
-const fmt = s => esc(s).replace(ID_RE, m => (KEEP.has(m) || (m.length < 4 && !/[.()]/.test(m))) ? m : `<code class="i">${m}</code>`);
+// 강조 표기 (projects.js 문구 안에서 사용)
+//   **글자**  → 굵게 + 강조색 (핵심 조건·결정·수치에만, 블록당 1~2개)
+//   [R1]     → 요구사항 번호 칩. 요구사항과 결과에 같은 번호를 달아 1:1로 잇는다
+const mark = h => h
+  .replace(/\[R(\d+)\]\s*/g, '<span class="rq">R$1</span>')
+  .replace(/\*\*(.+?)\*\*/g, '<strong class="em">$1</strong>');
+const fmt = s => mark(esc(s).replace(ID_RE, m => (KEEP.has(m) || (m.length < 4 && !/[.()]/.test(m))) ? m : `<code class="i">${m}</code>`));
 const tbl = t => `<div class="tw"><table><thead><tr>${t.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map((c,i) => i ? `<td>${fmt(c)}</td>` : `<th>${fmt(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 // 목록: 문자열 / [문자열, [하위 항목]] / {table:{head, rows}}
 const li = i => (i && i.table) ? `<li class="t">${tbl(i.table)}</li>` : Array.isArray(i) ? `<li>${fmt(i[0])}<ul class="b">${i[1].map(li).join("")}</ul></li>` : `<li>${fmt(i)}</li>`;
