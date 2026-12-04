@@ -1342,42 +1342,58 @@ const projects = {
   ],
   "designs": [
    {
-    "what": "몬스터 AI 이동",
+    "what": "몬스터 AI 이동 (추적 + 분리)",
     "desc": [
-     "몬스터가 플레이어를 추적하면서, 서로 겹치지 않도록 주변 몬스터와 거리를 유지하며 이동"
+     "몬스터가 플레이어를 쫓으면서 **주변 몬스터와 간격을 벌려** 한 덩어리로 겹치지 않게 이동"
     ],
     "req": [
-     "수십~수백 마리가 동시에 몰려도 서로 완전히 겹치지 않아야 함 (개별 타격감 유지)",
-     "몬스터 수가 많아도 프레임 드랍이 없어야 함"
+     "[R1] 수십 마리가 한꺼번에 몰려도 **한 점에 겹쳐 뭉개지지 않음** (한 마리씩 보이고 맞는 느낌 유지)",
+     "[R2] 겹침을 막아도 몬스터 수와 관계없이 **플레이어 추적이 묻히지 않음**",
+     "[R3] 모든 몬스터가 물리 업데이트마다(초당 50회) 주변을 검사해도 **검사 결과용 배열을 새로 만들지 않음** (가비지 컬렉션으로 인한 끊김 방지)",
+     "[R4] 대시 중에는 방향을 다시 틀지 않고 **처음 방향으로 직진**"
     ],
     "choice": [
      [
-      "분리(separation) 벡터 + 추적 벡터 합산",
+      "몬스터끼리 물리 충돌로 밀어내는 대신, **분리 방향 + 추적 방향 합산**",
       [
-       "반경 안의 다른 몬스터에게서 멀어지는 방향을 추적 방향에 더해, 겹치지 않으면서 플레이어를 쫓음"
+       "물리 충돌로 막으면 몰려 있는 몬스터들이 서로 밀어내며 떨림이 생김 (첫 구현 커밋에서 충돌을 끄고 이 방식으로 바꾼 이유)",
+       "주변 몬스터에게서 멀어지는 방향과 플레이어 쪽 방향을 **둘 다 크기 1로 맞춰 더함** → 겹치지 않으면서(R1), 주변 몬스터가 많아도 밀려나는 힘이 추적을 압도하지 않음(R2)"
       ]
      ],
      [
-      "OverlapCircle 결과 배열 재사용",
+      "매번 새 배열을 받는 검사 대신, **미리 만든 배열에 결과를 받는 검사**",
       [
-       "프레임마다 배열을 새로 만들지 않아 GC 부담을 줄임"
+       "새 배열을 돌려주는 검사(Physics2D.OverlapCircleAll)는 몬스터 수 × 초당 50개의 배열을 만들어 R3을 만족하지 못함",
+       "몬스터마다 10칸 배열을 한 번만 만들고, 검사 결과를 그 배열에 채우게 함"
       ]
      ]
     ],
     "impl": [
-     "Physics2D.OverlapCircle로 반경 내 몬스터를 탐지해 자신과의 벡터 차를 누적한 분리(separation) 벡터를 구하고 플레이어 추적 벡터와 합산해 최종 이동 방향을 결정",
-     "OverlapCircle에서 배열을 프레임마다 생성하지 않게 하기 위해 미리 선언 후 재사용",
-     "LockDir로 스킬 사용 중에는 방향을 고정시켜 이동 로직과 스킬 로직이 상태를 공유하도록 처리"
-    ],
-    "why": [
-     "뱀서류 특성상 몬스터가 수십~수백 마리 동시에 몰릴 때 완전히 겹쳐버리면 시각적으로 뭉개지고 개별 타격감이 사라짐"
+     "몬스터 콜라이더는 트리거로 두어 서로 물리적으로 밀지 않고, 간격 유지는 이동 방향 계산으로만 처리",
+     "분리 방향: 반경 0.2 안의 몬스터(몬스터 레이어만, 자기 자신 제외)마다 ‘그 몬스터 → 나’ 벡터를 더한 뒤 크기 1로 맞춤",
+     "최종 이동: (플레이어 쪽 방향 + 분리 방향)을 다시 크기 1로 맞추고 **이동 속도 × 이동 배율**만큼 이동",
+     "대시 중에는 ‘방향 고정’ 상태가 되어 직전 추적 방향을 그대로 사용. 이동 배율 · 방향 고정 값은 스킬이 바꾸고 이동 담당이 읽는 공유 값 (0이면 정지, 2면 2배 속도)"
     ],
     "result": [
-     "다수의 몬스터가 몰려도 서로 겹치지 않고 자연스럽게 흩어지며 추적, 배열 재사용으로 프레임 드랍 없이 동작"
+     "[R1] 몬스터가 몰려도 한 점에 뭉치지 않고 **서로 간격을 둔 채** 플레이어를 추적 (아래 이미지)",
+     "[R2] 분리 방향을 크기 1로 맞춘 뒤 몬스터가 늘어도 추적 방향이 묻히지 않아 **플레이어 근처 떨림이 사라짐** → 트러블 슈팅 1",
+     "[R3] 주변 검사 결과 배열: **검사마다 새로 생성 → 몬스터당 1번만 생성** 후 재사용 (아래 커밋)",
+     "[R4] 대시 중에는 시작 방향으로 직진하고, 끝나면 방향 고정을 풀어 다시 추적"
+    ],
+    "limit": [
+     "분리 방향을 만들 때 주변 몬스터와의 거리를 그대로 더해 **가까운 몬스터일수록 밀어내는 힘이 작음** → 거리에 반비례하는 가중치로 개선 가능"
+    ],
+    "imgs": [
+     {
+      "src": "img/monster/ai-move.webp",
+      "cap": "몬스터마다 검사 반경(빨간 원)을 두고 서로 겹치지 않게 퍼져서 추적",
+      "w": 318,
+      "h": 215
+     }
     ],
     "code": [
      {
-      "title": "이동 (FixedUpdate)",
+      "title": "추적 + 분리 합산 이동",
       "file": "MonsterAIMove.cs",
       "lines": [
        [
@@ -1388,10 +1404,10 @@ const projects = {
       "gh": [
        "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/MonsterAIMove.cs#L61-L98"
       ],
-      "code": " private void FixedUpdate()\n {\n     if( m_player == null) return;\n\n     // 분리로직 방향 (주변 몬스터로부터 밀려나는 방향)\n     Vector2 separateDir = GetSeparateDir();\n\n     Vector2 chaseDir = Vector2.zero;\n     if (LockDir == false)\n         // 평소: 실시간 플레이어 추적\n         chaseDir = GetChaseDir();\n     else\n         // 대쉬스킬 중: 고정된 방향 유지\n         chaseDir = m_prevDirection;\n\n     // 플레이어 추적 + 타 몬스터 밀려남\n     Vector2 finalDir = (chaseDir + separateDir).normalized;\n\n     // 움직임 최종 로직\n     m_monsterRb.MovePosition(m_monsterRb.position + finalDir * m_monster.Info.Speed * MoveWeight * Time.fixedDeltaTime);\n\n     bool isMoving = finalDir.sqrMagnitude > 0.01f;\n\n     // ======== 애니메이션 ========\n     if (m_animTable != null)\n     {\n         m_animTable.SetBool(eEntityState.Run, isMoving);\n     }\n\n     if (m_animator != null)\n     {\n         m_animator.SetFloat(\"Horizontal\", chaseDir.x);\n         m_animator.SetFloat(\"Vertical\", chaseDir.y);\n     }\n\n     // \n     m_prevDirection = chaseDir;\n }"
+      "code": "private void FixedUpdate()\n{\n    if( m_player == null) return;\n\n    // 분리로직 방향 (주변 몬스터로부터 밀려나는 방향)\n    Vector2 separateDir = GetSeparateDir();\n\n    Vector2 chaseDir = Vector2.zero;\n    if (LockDir == false)\n        // 평소: 실시간 플레이어 추적\n        chaseDir = GetChaseDIr();\n    else\n        // 대쉬스킬 중: 고정된 방향 유지\n        chaseDir = m_prevDirection;\n\n    // 플레이어 추적 + 타 몬스터 밀려남\n    Vector2 finalDir = (chaseDir + separateDir).normalized;\n\n    // 움직임 최종 로직\n    m_monsterRb.MovePosition(m_monsterRb.position + finalDir * m_monster.Info.Speed * MoveWeight * Time.fixedDeltaTime);\n\n    bool isMoving = finalDir.sqrMagnitude > 0.01f;\n\n    // ======== 애니메이션 ========\n    if (m_animTable != null)\n    {\n        m_animTable.SetBool(eEntityState.Run, isMoving);\n    }\n\n    if (m_animator != null)\n    {\n        m_animator.SetFloat(\"Horizontal\", chaseDir.x);\n        m_animator.SetFloat(\"Vertical\", chaseDir.y);\n    }\n\n    //\n    m_prevDirection = chaseDir;\n}"
      },
      {
-      "title": "분리 로직 (GetSeparateDir)",
+      "title": "분리 방향 계산",
       "file": "MonsterAIMove.cs",
       "lines": [
        [
@@ -1402,51 +1418,69 @@ const projects = {
       "gh": [
        "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/MonsterAIMove.cs#L100-L120"
       ],
-      "code": "// 분리 로직 -> 나 제외 주변 몬스터 확인 후 겹치지 않도록 방향 제어\nprivate Vector2 GetSeparateDir()\n{\n    Vector2 separation = Vector2.zero;\n\n    // 반경 내 몬스터 탐색\n    int count = Physics2D.OverlapCircle(transform.position, m_checkRadius, m_contactFilter ,m_overlapBuffer);\n\n    for (int i = 0; i< count; i++)  \n    {\n        Collider2D other = m_overlapBuffer[i];\n\n        // 자기 자신 제외\n        if (other == m_myCollider) continue;\n\n        // 타 몬스터 -> 나 방향 벡터 누적\n        separation += m_monsterRb.position - other.attachedRigidbody.position;\n    }\n\n    return separation.normalized;\n}"
-     }
-    ],
-    "imgs": [
+      "code": "// 분리 로직 -> 나 제외 주변 몬스터 확인 후 겹치지 않도록 방향 제어\nprivate Vector2 GetSeparateDir()\n{\n    Vector2 separation = Vector2.zero;\n\n    // 반경 내 몬스터 탐색\n    int count = Physics2D.OverlapCircle(transform.position, m_checkRadius, m_contactFilter ,m_overlapBuffer);\n\n    for (int i = 0; i< count; i++)\n    {\n        Collider2D other = m_overlapBuffer[i];\n\n        // 자기 자신 제외\n        if (other == m_myCollider) continue;\n\n        // 타 몬스터 -> 나 방향 벡터 누적\n        separation += m_monsterRb.position - other.attachedRigidbody.position;\n    }\n\n    return separation.normalized;\n}"
+     },
      {
-      "src": "img/monster/ai-move.webp",
-      "cap": "몬스터 AI 이동 증빙 이미지",
-      "w": 318,
-      "h": 215
+      "title": "검사 결과 배열 재사용 커밋",
+      "gh": [
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/commit/6a0f1d292de77c4ab4a254fc1b2433d78b2e05fb"
+      ],
+      "note": "커밋 6a0f1d2 · 검사마다 새 배열을 돌려받던 주변 검사를, 미리 만든 10칸 배열에 결과를 받는 검사로 변경",
+      "code": "// 변경 전: 검사할 때마다 새 배열을 돌려받음\nCollider2D[] nearbyMonsters = Physics2D.OverlapCircleAll(transform.position, m_checkRadius);\n\n// 변경 후: 몬스터마다 한 번 만든 배열에 결과를 채움\nprivate Collider2D[] m_overlapBuffer = new Collider2D[10];\nint count = Physics2D.OverlapCircleNonAlloc(transform.position, m_checkRadius, m_overlapBuffer);"
      }
     ]
    },
    {
-    "what": "몬스터 전용 스킬 데이터 설계",
+    "what": "몬스터 스킬 공통 실행 구조",
     "desc": [
-     "몬스터가 사용하는 액티브 스킬(Dash, Range)의 발동 흐름을 표준화한 추상 클래스",
-     "쿨타임 체크 → 발동조건 체크 → 중복 실행 방지 → 스킬 동작 → 종료 처리"
+     "몬스터 스킬(대시 · 범위 공격)의 **발동 순서를 부모 클래스 한 곳에서 처리**하고, 스킬마다 다른 동작만 따로 작성하는 구조"
     ],
     "req": [
-     "새 몬스터 스킬을 추가할 때 실행 조건(쿨타임 · 발동 조건 · 중복 실행) 코드를 다시 쓰지 않아야 함"
+     "[R1] 새 몬스터 스킬을 추가할 때 **쿨타임 · 발동 조건 · 중복 실행 확인 코드를 다시 쓰지 않음**",
+     "[R2] 스킬을 추가해도 **몬스터 본체 스크립트를 고치지 않음**",
+     "[R3] 스킬이 어떤 경로로 끝나든 **‘스킬 사용 중’ 표시가 해제**됨 (해제가 빠지면 그 몬스터는 다시 스킬을 못 씀)"
     ],
     "choice": [
      [
-      "공용 SkillData를 상속한 몬스터 전용 추상 클래스",
+      "스킬마다 조건 확인을 직접 쓰는 대신, **몬스터 전용 부모 클래스**",
       [
-       "몬스터 스킬마다 반복되는 조건 체크를 GameUpdate 한 곳에 모음",
-       "하위 클래스는 SkillRoutine, (필요시) CanUseSkill만 구현"
+       "기존에는 대시 · 범위 공격이 각각 쿨타임 확인 → 실행 중 확인 → 쿨타임 갱신을 반복했고, 대시 동작은 몬스터 본체 안에 있었음 (R1 · R2를 만족하지 못함)",
+       "팀 공용 스킬 데이터를 상속한 부모가 **확인 순서와 종료 처리를 고정** → 자식은 스킬 동작과 (필요할 때만) 발동 조건만 채움 (R1 · R2 · R3)"
       ]
      ]
     ],
     "impl": [
-     "팀원이 설계한 공용 SkillData를 상속받아 Init, GameUpdate를 오버라이드",
-     "GameUpdate에서 쿨타임/조건/중복실행을 순서대로 확인하고 실제 로직은 SkillRoutine(abstract)에 위임",
-     "하위 클래스는 SkillRoutine, (필요시) CanUseSkill만 구현하도록 확장 지점 최소화"
-    ],
-    "why": [
-     "공용 스킬(SkillData)은 범용적이지만 몬스터 스킬 특성상 매 스킬마다 반복 체크해야 하는 조건이 있었음. 이러한 반복을 몬스터 스킬 전용으로 구현하여 반복을 줄임",
-     "새로운 스킬 추가 시, 실행 조건 코드를 다시 쓸 필요가 없게 하기 위함"
+     "팀원이 만든 공용 스킬 데이터(ScriptableObject)를 상속하고, 등록할 때 스킬 이름으로 쿨타임 타이머를 만듦",
+     "매 프레임 **쿨타임 → 발동 조건(기본은 항상 통과) → 다른 스킬 실행 중 여부** 순서로 확인한 뒤, 쿨타임을 다시 돌리고 스킬을 코루틴으로 실행",
+     "스킬 동작 코루틴이 끝나면 부모가 ‘스킬 사용 중’ 표시를 해제",
+     [
+      "자식 스킬",
+      [
+       "대시: 이동 배율 2배 + 방향 고정, 플레이어와 멀어지기 시작하면 0.3초 더 간 뒤 종료",
+       "범위 공격: 사거리 안일 때만 발동(발동 조건), 멈춘 채 3초간 범위를 표시한 뒤 그때도 범위 안이면 피해"
+      ]
+     ]
     ],
     "result": [
-     "새 몬스터 스킬 추가 시 SkillRoutine만 구현하면 되고, 발동 조건 관련 코드를 매번 새로 작성할 필요가 없어짐"
+     "[R1] 대시 · 범위 공격 모두 **스킬 동작만** 남고 쿨타임 · 중복 실행 확인 코드가 사라짐 (범위 공격은 사거리 조건만 추가)",
+     "[R2] 구조 통일 커밋에서 대시 동작을 스킬 쪽으로 옮겨 몬스터 본체가 **57줄 줄었고**, 이후 스킬 추가에 본체 수정이 필요 없음",
+     "[R3] 종료 처리를 부모가 맡아, 범위 공격에 새로 생긴 중간 종료 경로(플레이어 없음)에서도 **표시가 해제됨**"
+    ],
+    "limit": [
+     "대시가 **속도 배율 값을 지속 시간으로도 같이 사용** (배율 2 → 2초) → 배율만 바꾸려 해도 지속 시간이 함께 바뀜. 지속 시간 값을 따로 두어야 함",
+     "스킬 도중 몬스터가 죽으면 코루틴이 중단돼 종료 처리가 실행되지 않음 → 사용 중 표시는 재사용 초기화에서 복구되지만 **대시 잔상은 켜진 채 남을 수 있음**. 중단될 때 정리하는 처리 필요"
+    ],
+    "imgs": [
+     {
+      "src": "img/monster/skill-data.webp",
+      "cap": "스킬 구조: 팀 공용 스킬 데이터 → 몬스터 전용 부모(본인) → 대시 · 범위 공격(본인)",
+      "w": 1600,
+      "h": 941
+     }
     ],
     "code": [
      {
-      "title": "MonsterSkillData",
+      "title": "몬스터 스킬 부모 클래스",
       "file": "MonsterSkillData.cs",
       "lines": [
        [
@@ -1457,45 +1491,76 @@ const projects = {
       "gh": [
        "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/Skill/MonsterSkillData.cs#L4-L47"
       ],
-      "code": "/// <summary>\n/// 몬스터 액티브 스킬 공통 베이스.\n/// 쿨타임 체크 -> 발동 조건 체크 -> 중복 실행 방지 -> 코루틴 실행 -> 종료 처리 흐름을 통일\n/// 실제 스킬 동작(SkillRoutine)만 하위 클래스에서 구현하도록 책임을 분리\n/// </summary>\npublic abstract class MonsterSkillData : SkillData\n{\n    protected abstract string SkillId { get; }\n\n    public override void Init(Skill skill)\n    {\n        base.Init(skill);\n        skill.CoolTimer.SetCool(SkillId, skill.Data.CoolTime, 0, false, null);\n    }\n\n    public override void GameUpdate(Skill skill)\n    {\n        Monster monster = skill.Owner as Monster;\n        if (monster == null) return;\n\n        if (!skill.CoolTimer.IsCoolComp(SkillId)) return;  // 쿨타임 체크\n        if (!CanUseSkill(monster)) return;                // 발동 조건 체크\n        if (!monster.TryStartSkill()) return;             // 중복 실행 방지\n\n        skill.CoolTimer.RefreshCool(SkillId);\n        monster.StartCoroutine(RunSkill(monster, skill)); // 코루틴 실행\n    }\n\n    /// <summary>\n    /// 쿨타임이 다 됐을 때 스킬을 발동할지 여부. (ex. RangeSkill의 사거리 체크)\n    /// </summary>\n    protected virtual bool CanUseSkill(Monster monster) => true;\n\n    private IEnumerator RunSkill(Monster monster, Skill skill)\n    {\n        yield return SkillRoutine(monster, skill);\n        monster.EndSkill();\n    }\n\n    /// <summary>\n    /// 스킬의 실제 동작. 종료 시 EndSkill()은 베이스에서 자동 호출하므로 구현부에서 호출할 필요 없음.\n    /// </summary>\n    protected abstract IEnumerator SkillRoutine(Monster monster, Skill skill);\n}"
-     }
-    ],
-    "imgs": [
+      "code": "/// <summary>\n/// 몬스터 액티브 스킬 공통 베이스.\n/// 쿨타임 체크 -> 발동 조건 체크 -> 중복 실행 방지 -> 코루틴 실행 -> 종료 처리 흐름을 통일하고,\n/// 실제 스킬 동작(SkillRoutine)만 하위 클래스에서 구현하도록 책임을 분리한다.\n/// </summary>\npublic abstract class MonsterSkillData : SkillData\n{\n    protected abstract string SkillId { get; }\n\n    public override void Init(Skill skill)\n    {\n        base.Init(skill);\n        skill.CoolTimer.SetCool(SkillId, skill.Data.CoolTime, 0, false, null);\n    }\n\n    public override void GameUpdate(Skill skill)\n    {\n        Monster monster = skill.Owner as Monster;\n        if (monster == null) return;\n\n        if (!skill.CoolTimer.IsCoolComp(SkillId)) return;\n        if (!CanUseSkill(monster)) return;\n        if (!monster.TryStartSkill()) return;\n\n        skill.CoolTimer.RefreshCool(SkillId);\n        monster.StartCoroutine(RunSkill(monster, skill));\n    }\n\n    /// <summary>\n    /// 쿨타임이 다 됐을 때 스킬을 발동할지 여부. (ex. RangeSkill의 사거리 체크)\n    /// </summary>\n    protected virtual bool CanUseSkill(Monster monster) => true;\n\n    private IEnumerator RunSkill(Monster monster, Skill skill)\n    {\n        yield return SkillRoutine(monster, skill);\n        monster.EndSkill();\n    }\n\n    /// <summary>\n    /// 스킬의 실제 동작. 종료 시 EndSkill()은 베이스에서 자동 호출하므로 구현부에서 호출할 필요 없음.\n    /// </summary>\n    protected abstract IEnumerator SkillRoutine(Monster monster, Skill skill);\n}"
+     },
      {
-      "src": "img/monster/skill-data.webp",
-      "cap": "몬스터 스킬 데이터 구조",
-      "w": 1600,
-      "h": 941
+      "title": "자식 스킬 예: 범위 공격",
+      "file": "RangeSkill.cs",
+      "lines": [
+       [
+        16,
+        66
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/Skill/RangeSkill.cs#L16-L66"
+      ],
+      "code": "protected override bool CanUseSkill(Monster monster)\n{\n    Player player = GameManager.m_Instance.Player;\n    if (player == null) return false;\n\n    float distance = (monster.Position - player.Position).magnitude;\n    return distance <= m_range;\n}\n\nprotected override IEnumerator SkillRoutine(Monster monster, Skill skill)\n{\n\n    // 스킬 중 이동 정지\n    monster.MonsterMove.MonsterAttackSkill();\n    monster.StopMoving();\n\n    // 범위 반경 오브젝트 활성화\n    GameObject indicator = ObjectPoolManager.m_Instance.GetObject(Prefab);\n    indicator.transform.position = monster.Position;\n    monster.SetActiveIndicator(indicator);\n\n    float scale = m_range / m_baseSpriteRadius;\n    indicator.transform.localScale = Vector3.one * scale;\n\n    // 딜레이\n    yield return new WaitForSeconds(m_WarningDelay);\n\n    // 범위 오브젝트 반납\n    ObjectPoolManager.m_Instance.PushObject(indicator);\n    monster.ClearActiveIndicator();\n    SoundManager.m_Instance.PlaySfx(m_audioRangeSkill);\n\n    if (GameManager.m_Instance.Player == null)\n    {\n        monster.ResumeMoving();\n        yield break;\n    }\n\n    // 데미지 판정\n    float distance = (monster.Position - GameManager.m_Instance.Player.Position).magnitude;\n\n    if (distance <= m_range)\n    {\n        Debug.Log($\"[RangeSkill 데미지] 시각: {Time.time}\");\n        DamageInfo info = new DamageInfo { Dmg = Damage };\n        GameManager.m_Instance.Player.TakeDamage(info);\n    }\n\n    // 이동 재개\n    monster.ResumeMoving();\n}"
+     },
+     {
+      "title": "스킬 구조 통일 커밋: 변경량",
+      "gh": [
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/commit/02325ab27dda24b0dd99369e7e84d86221098710"
+      ],
+      "note": "커밋 02325ab · 몬스터 본체에 있던 대시 동작을 대시 스킬로 옮기고, 두 스킬의 조건 확인을 부모 클래스로 모음",
+      "code": "// 파일별 변경량 (+추가 / -삭제)\nMonster.cs           | +2  -57  (대시 동작 · 대시 코루틴 제거)\nMonsterSkillData.cs  | +47      (새 부모 클래스)\nDashSkill.cs         | +37 -22  (조건 확인 제거, 대시 동작만)\nRangeSkill.cs        | +18 -26  (조건 확인 제거, 사거리 조건 + 동작만)"
      }
     ]
    },
    {
-    "what": "근접 공격 / 피격 처리",
+    "what": "근접 공격 · 피격 처리 (풀 재사용)",
     "desc": [
-     "사거리 내 진입 시 주기적 근접 공격, 피격 시 색상 변화 이펙트, 사망 시 오브젝트 풀 반납"
+     "사거리 안에서 주기적으로 근접 공격하고, 맞으면 잠깐 색이 바뀌며, 죽으면 **오브젝트 풀에 반납**되어 재사용되는 몬스터 본체"
     ],
     "req": [
-     "몬스터가 대량으로 생기고 사라져도 GC 부담이 커지지 않아야 함"
+     "[R1] 플레이어가 사거리 안에 **계속 머물 때만 1초마다** 피해 (스치고 지나가면 피해 없음)",
+     "[R2] 연달아 맞아도 피격 색 이펙트가 겹치지 않고 **마지막 피격 기준 0.3초** 유지",
+     "[R3] 몬스터가 대량으로 생기고 죽어도 **매번 새로 만들거나 파괴하지 않음**",
+     "[R4] 재사용된 몬스터에 **이전 상태가 남지 않음** (체력 · 공격 타이머 · 스킬 상태 · 피격 색 · 범위 표시)"
     ],
     "choice": [
      [
-      "오브젝트 풀링 연동 (ObjectPoolManager)",
+      "죽을 때 파괴하는 대신, **팀 공용 오브젝트 풀에 반납**",
       [
-       "사망 시 파괴하지 않고 풀에 반납해 재사용"
+       "파괴 후 새로 만들면 몬스터 수만큼 생성 · 파괴 비용과 가비지가 생겨 R3을 만족하지 못함",
+       "재사용하면 이전 상태가 남는 문제(R4)가 새로 생김 → 켜질 때마다 상태를 다시 채우는 초기화를 둠"
+      ]
+     ],
+     [
+      "피격 이펙트: 진행 중인 이펙트를 **멈추고 새로 시작**",
+      [
+       "이전 이펙트를 그대로 두면 먼저 끝난 이펙트가 원래 색으로 되돌려, 마지막 피격의 색 변화가 0.3초보다 짧게 보임 (R2를 만족하지 못함)"
       ]
      ]
     ],
     "impl": [
-     "CheckAttack에서 거리 체크 후 타이머 누적",
-     "TakeDamage에서 HP 차감 및 사망 판정",
-     "코루틴 기반 피격 색상 이펙트"
+     "근접 공격: 매 프레임 플레이어와의 거리를 재서, 사거리 안이면 타이머를 쌓고 1초가 되면 피해 후 0으로, 사거리를 벗어나면 0으로 초기화",
+     "피격: 체력을 깎고 0 이하면 사망, 아니면 0.3초 색 변경 이펙트 + 피격음",
+     "사망: 사망 알림(팀원 시스템이 경험치 · 아이템 · 스테이지 진행 처리) → 원래 색 복구 → 남아 있는 범위 표시 반납 → 몬스터 반납",
+     "재사용 초기화: 켜질 때 체력 · 공격력 · 이동속도를 기본값으로, 공격 타이머와 ‘스킬 사용 중’ 표시를 초기화 (이동 배율 · 방향 고정은 이동 스크립트가 켜질 때 초기화)"
     ],
-    "why": [
-     "몬스터 대량 스폰/삭제 시 GC 부담을 줄이기 위해 오브젝트 풀링과 연동함 (ObjectPoolManager 사용)"
+    "result": [
+     "[R1] 사거리 안에 1초 이상 머물 때만 1초 간격으로 피해, 벗어나면 **타이머 초기화**",
+     "[R2] 연속 피격 시 이전 이펙트를 멈추고 다시 시작해 **마지막 피격 기준 0.3초** 유지",
+     "[R3] 죽을 때 **파괴 대신 풀 반납**, 스폰은 풀에서 꺼내 재사용",
+     "[R4] 체력 · 공격 타이머 · 스킬 상태 · 피격 색 · 범위 표시를 재사용 전에 복구 (이동 배율 누락은 트러블 슈팅 3에서 수정)"
+    ],
+    "limit": [
+     "스킬 쿨타임은 몬스터가 처음 만들어질 때 한 번만 설정되고 **재사용 때 초기화되지 않음** → 이전에 남은 쿨타임을 이어받아 스폰 직후 바로 스킬을 쓸 수 있음. 켜질 때 쿨타임도 초기화 필요"
     ],
     "code": [
      {
-      "title": "기본 근접 공격 (CheckAttack)",
+      "title": "근접 공격",
       "file": "Monster.cs",
       "lines": [
        [
@@ -1506,10 +1571,10 @@ const projects = {
       "gh": [
        "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/Monster.cs#L138-L160"
       ],
-      "code": "// ======== 기본 근접 공격 ========\nprivate void CheckAttack()\n{\n    Player target = GameManager.m_Instance.Player;\n    if (target == null) return;\n    Vector2 fiff = target.Position - transform.position;\n    float len = fiff.magnitude;\n    if(len < m_SOMonsterInfo.BaseAttackRange)\n    {\n        m_curAttackTime += Time.deltaTime;     // 사거리 이내면 공격 타이머 누적\n        if (m_curAttackTime >= m_baseAttackTime) // 타이머 도달 시 데미지\n        {\n            m_baseDamageInfo.Dmg = m_monsterInfo.Attack;\n            GameManager.m_Instance.Player.TakeDamage(m_baseDamageInfo);\n            m_curAttackTime = 0.0f;\n        }\n    }\n    else\n    {\n        m_curAttackTime = 0.0f; // 사거리에서 벗어나면 타이머 초기화\n    }\n}"
+      "code": "// ======== 기본 근접 공격 ========\nprivate void CheckAttack()\n{\n    Player target = GameManager.m_Instance.Player;\n    if (target == null) return;\n    Vector2 fiff = target.Position - transform.position;\n    float len = fiff.magnitude;\n    if(len < m_SOMonsterInfo.BaseAttackRange)\n    {\n        m_curAttackTime += Time.deltaTime;\n        if (m_curAttackTime >= m_baseAttackTime)\n        {\n            m_baseDamageInfo.Dmg = m_monsterInfo.Attack;\n            Debug.Log($\"[근접 공격 데미지] 시각: {Time.time}\");\n            GameManager.m_Instance.Player.TakeDamage(m_baseDamageInfo);\n            m_curAttackTime = 0.0f;\n        }\n    }\n    else\n    {\n        m_curAttackTime = 0.0f;\n    }\n}"
      },
      {
-      "title": "피격 처리 (TakeDamage, HitEffect)",
+      "title": "피격 · 색 이펙트",
       "file": "Monster.cs",
       "lines": [
        [
@@ -1520,7 +1585,26 @@ const projects = {
       "gh": [
        "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/Monster.cs#L85-L109"
       ],
-      "code": "public void TakeDamage(DamageInfo _damage)\n{\n    m_monsterInfo.HP -= _damage.Dmg;\n\n    if(IsDead())\n    {\n        Die();\n    }\n    else\n    {\n        // 피격 중 중복 실행 방지\n        if (m_hitCoroutine != null)\n            StopCoroutine(m_hitCoroutine);\n        m_hitCoroutine = StartCoroutine(HitEffect());\n        SoundManager.m_Instance.PlaySfx(m_audioDamaged);\n    }\n}\n\nprivate IEnumerator HitEffect()\n{\n    m_renderer.color = m_changeColor;\n    yield return m_waitTime;\n    m_renderer.color = m_originColor;\n\n    m_hitCoroutine = null;\n}"
+      "code": "public void TakeDamage(DamageInfo _damage)\n{\n    m_monsterInfo.HP -= _damage.Dmg;\n\n    if(IsDead())\n    {\n        Die();\n    }\n    else\n    {\n        if (m_hitCoroutine != null)\n            StopCoroutine(m_hitCoroutine);\n        m_hitCoroutine = StartCoroutine(HitEffect());\n        SoundManager.m_Instance.PlaySfx(m_audioDamaged);\n    }\n}\n\nprivate IEnumerator HitEffect()\n{\n    m_renderer.color = m_changeColor;\n    yield return m_waitTime;\n    m_renderer.color = m_originColor;\n\n    m_hitCoroutine = null;\n}"
+     },
+     {
+      "title": "재사용 초기화 · 사망 시 반납",
+      "file": "Monster.cs",
+      "lines": [
+       [
+        67,
+        75
+       ],
+       [
+        116,
+        130
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/Monster.cs#L67-L75",
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/7aaf64ae15ca7de0194ffc7a8b4bbcdfd31e3b67/Assets/heejin/Script/Monster.cs#L116-L130"
+      ],
+      "code": "private void OnEnable()\n{\n    m_monsterInfo.Attack = m_SOMonsterInfo.BaseAttack;\n    m_monsterInfo.Speed = m_SOMonsterInfo.BaseSpeed;\n    m_monsterInfo.HP = m_SOMonsterInfo.Max_HP;\n\n    m_curAttackTime = 0.0f;\n    m_isUsingSkill = false;\n}\n\n// ...\n\nprivate void Die()\n{\n    OnMonsterDied?.Invoke(this);\n    SoundManager.m_Instance.PlaySfx(m_audioDied);\n    m_renderer.color = m_originColor;\n\n    // 죽었을때 인디케이터도 반납\n    if (m_activeIndicator != null)\n    {\n        ObjectPoolManager.m_Instance.PushObject(m_activeIndicator);\n        m_activeIndicator = null;\n    }\n\n    ObjectPoolManager.m_Instance.PushObject(gameObject);\n}"
      }
     ]
    }
@@ -1530,61 +1614,92 @@ const projects = {
     "title": "몬스터 AI 이동 떨림 현상",
     "link": "https://velog.io/@jinnnyjin/UnityC-%EB%AA%AC%EC%8A%A4%ED%84%B0-%EB%96%A8%EB%A6%BC%ED%98%84%EC%83%81-%ED%95%B4%EA%B2%B0",
     "s": [
-     "몬스터 AI 이동 시 플레이어 근처까지 접근하면 방향이 계속 튀며 떨리는 현상 발생"
+     "플레이어 근처에 몬스터가 모이면 **이동 방향이 계속 튀며 떨림**"
     ],
     "h": [
-     "초반에는 떨림 현상이 없다가 주변 몬스터 수가 늘어날수록 증상이 심해지는 것을 관찰",
-     "이를 근거로 주변 몬스터 계산(분리 로직, GetSeparateDir)이 원인일 것이라는 가설을 세움"
+     "처음엔 없다가 **주변 몬스터 수가 늘수록 심해짐** → 주변 몬스터에게서 멀어지는 방향(분리 방향) 계산이 원인이라고 가정"
     ],
     "v": [
-     "분리 로직 자체의 계산식(벡터 누적 후 합산)은 처음엔 문제없다고 판단함",
-     "하지만 몬스터 수가 늘수록 증상이 심해진다는 점에서, chaseDir(정규화됨, 크기 1 고정)에 비해 주변 몬스터로부터 받는 separateDir의 영향이 상대적으로 너무 큰 게 아닌지 의심으로 좁혀, separateDir도 누적 이후 정규화 적용해 테스트"
+     "분리 방향 계산식(주변 몬스터마다 벡터를 더함) 자체는 처음엔 문제없다고 판단",
+     "하지만 플레이어 쪽 방향은 크기 1로 고정인데, 분리 방향은 주변 몬스터 수만큼 커짐 → **분리 방향이 추적 방향을 압도**하는지 의심해 분리 방향도 크기 1로 맞춰 테스트"
     ],
     "f": [
-     "GetSeparateDir() 반환 직전에 .normalized 적용"
+     "분리 방향을 다 더한 뒤 **크기 1로 맞춰** 반환 → 주변 몬스터 수와 관계없이 추적 방향과 같은 크기로 합산되어 떨림이 사라짐"
     ]
    },
    {
     "title": "몬스터 스킬 중복 실행 버그",
     "link": "https://velog.io/@jinnnyjin/UnityC-%EB%AA%AC%EC%8A%A4%ED%84%B0-%EC%8A%A4%ED%82%AC-%EC%A4%91%EB%B3%B5-%EC%8B%A4%ED%96%89-%EB%B2%84%EA%B7%B8",
     "s": [
-     "Dash 스킬과 Range 스킬을 모두 가진 몬스터가 Range 스킬 사용 중(이동 정지 + 인디케이터 표시)에 Dash 스킬 쿨타임이 차면서 곧바로 이동 정지가 풀리고 인디케이터만 자리에 남는 현상 발생"
+     "대시 · 범위 공격을 모두 가진 몬스터가 범위 공격 중(멈춘 채 범위 표시)에 대시 쿨타임이 차면, **멈춤이 풀려 달려가고 범위 표시만 제자리에 남음**"
     ],
     "h": [
-     "두 스킬이 각각 독립적으로 MoveWeight를 제어하고 있다는 점에 주목",
-     "Range 스킬이 StopMoving()으로 이동속도를 0으로 만들어도, 이후 Dash 스킬이 쿨타임 충족 시 자신의 로직으로 MoveWeight를 다시 덮어쓸 수 있다는 가설"
+     "두 스킬이 **같은 이동 배율 값을 서로 모른 채** 바꾸고 있음 → 범위 공격이 0으로 멈춰 둔 값을 대시가 덮어쓴다고 가정"
     ],
     "v": [
-     "Range 스킬 코루틴의 StopMoving()(MoveWeight = 0)과 Dash 스킬 코루틴의 자체 MoveWeight 제어 코드를 대조",
-     "두 스킬이 서로의 실행 여부를 알지 못한 채 동일한 값(MoveWeight)을 독립적으로 건드리고 있다는 것을 코드상에서 확인"
+     "범위 공격 코루틴(이동 배율 0 → 3초 대기 → 1)과 대시 코루틴(이동 배율 2 → 지속 후 원래 값)을 대조",
+     "두 스킬 모두 쿨타임만 확인하고 발동해, **상대 스킬이 실행 중인지 확인하는 코드가 없음**을 확인"
     ],
     "f": [
-     "TryStartSkill() / EndSkill()을 추가해 몬스터당 스킬 실행 여부를 bool 플래그(m_isUsingSkill)로 관리",
-     "각 스킬의 GameUpdate에서 발동 직전 TryStartSkill()로 이미 다른 스킬이 실행 중인지 체크하고, 스킬 종료 시 EndSkill()로 플래그를 해제해 두 스킬의 동시 실행 자체를 원천 차단"
+     "몬스터마다 **‘스킬 사용 중’ 표시**를 두고, 발동 직전 표시가 켜져 있으면 발동하지 않고 스킬이 끝나면 해제 → 한 번에 한 스킬만 실행",
+     "이후 이 확인과 해제를 스킬 부모 클래스로 옮김 (구현 2)"
     ],
     "alt": [
-     "초기에 Queue 기반 순차 실행을 검토했으나, Range 스킬처럼 쿨타임 외 추가 발동 조건이 있는 경우 Queue 진입 시점과 실제 발동 시점의 조건이 달라질 수 있어 적합하지 않다고 판단해 배제"
+     "대기열(Queue)로 순서대로 실행: 범위 공격처럼 쿨타임 외 **발동 조건(사거리)**이 있으면, 대기열에 들어간 시점과 실제 실행 시점의 조건이 달라질 수 있어 제외"
+    ],
+    "limit": [
+     "스킬 사이 우선순위가 없어 **등록 순서가 앞선 스킬이 항상 먼저** 발동됨 → 스킬이 늘면 우선순위 값을 두어 고르는 방식 필요"
+    ],
+    "code": [
+     {
+      "title": "수정 커밋: 스킬 사용 중 표시",
+      "gh": [
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/commit/50dc15522c623fa9d62b3959c45936cb2ffde87a"
+      ],
+      "note": "커밋 50dc155 · 몬스터 본체에 표시 추가, 대시 · 범위 공격 발동 직전 확인 · 종료 시 해제",
+      "code": "// Monster.cs\npublic bool TryStartSkill()\n{\n    if (m_isUsingSkill) return false;\n\n    m_isUsingSkill = true;\n    return true;\n}\n\npublic void EndSkill()\n{\n    m_isUsingSkill = false;\n}\n\n// DashSkill.cs / RangeSkill.cs: 발동 직전\nif (!monster.TryStartSkill()) return;"
+     }
     ]
    },
    {
     "title": "오브젝트 풀링 재사용 시 몬스터가 멈추는 이슈",
     "link": "https://velog.io/@jinnnyjin/UnityC",
     "s": [
-     "보스를 처치해도 스테이지가 종료되지 않는 문제 발견",
-     "확인 결과 새로 스폰된 몬스터 중 일부가 플레이어를 추적하지 않고 제자리에 멈춰 있는 현상이 간헐적으로 발생"
+     "보스를 처치해도 **스테이지가 끝나지 않음**",
+     "확인 결과 새로 나온 몬스터 일부가 플레이어를 쫓지 않고 **제자리에 멈춰** 있는 현상이 간헐적으로 발생"
     ],
     "h": [
-     "1차 가설: RangeSkill 코루틴 중 이동속도를 0으로 만든 뒤, 코루틴이 끝까지 실행되지 못해 ResumeMoving()이 호출되지 않는 것으로 의심 → 콘솔에 오류가 없고 디버깅상 해당 코드까지 정상 도달하는 것을 확인해 기각",
-     "2차 가설: 멈춘 몬스터의 MoveWeight가 0으로 고정되어 있고, 코드 내에서 이 값을 0으로 만드는 지점이 RangeSkill뿐이라는 점에서, 오브젝트 풀 재사용 시 이 값이 초기화되지 않은 채 재사용되는 것으로 의심"
+     "1차 가설: 범위 공격이 이동 배율을 0으로 만든 뒤 코루틴이 끝까지 실행되지 않아 이동 재개가 안 됨 → 오류 로그가 없고 디버깅 시 재개 코드까지 정상 도달해 기각",
+     "2차 가설: 멈춘 몬스터는 이동 배율이 0이고 0으로 만드는 곳은 범위 공격뿐 → **풀에서 재사용될 때 이 값이 초기화되지 않음**"
     ],
     "v": [
-     "Unity에서 코루틴 실행 중인 GameObject가 SetActive(false)되면 해당 코루틴이 남은 코드를 실행하지 않고 즉시 중단된다는 사실을 확인",
-     "이를 근거로, RangeSkill의 WaitForSeconds 대기 중 몬스터가 사망해 오브젝트 풀로 반환되면 코루틴 마지막의 ResumeMoving()이 호출되지 못하고 MoveWeight = 0 상태가 그대로 남는다는 것을 확인",
-     "스킬 대기시간 도중 정확히 사망하는 타이밍에서만 발생하는 문제라 간헐적으로만 재현되는 것과도 일치"
+     "Unity에서 코루틴이 돌고 있는 오브젝트를 끄면 코루틴은 **남은 코드를 실행하지 않고 중단**됨을 확인",
+     "범위 공격의 3초 대기 중 몬스터가 죽어 풀에 반납되면 이동 재개가 실행되지 않고, **이동 배율 0이 남은 채** 재사용됨",
+     "대기 3초 사이에 죽는 경우에만 생기므로 간헐적으로 재현되는 것과도 일치"
     ],
     "f": [
-     "Monster.cs의 OnEnable()에서 체력·스탯·속도는 초기화하고 있었지만 스킬 관련 필드는 누락되어 있었음",
-     "Dash/Range 스킬이 제어하는 이동 가중치·방향 필드를 MonsterAIMove의 OnEnable()에서 함께 초기화하도록 수정해 해결"
+     "몬스터 본체는 켜질 때 체력 · 공격력 · 이동속도 · ‘스킬 사용 중’ 표시를 초기화했지만, **이동 스크립트의 이동 배율 · 방향 고정 값은 빠져** 있었음",
+     "이동 스크립트가 켜질 때 **이동 배율 1, 방향 고정 해제**로 초기화"
+    ],
+    "limit": [
+     "재사용 초기화가 스크립트마다 흩어져 있어 빠뜨리기 쉬움 → 대시 잔상 · 스킬 쿨타임도 같은 이유로 아직 초기화되지 않음 (구현 2 · 3 한계). 풀에서 꺼낼 때 모든 상태를 한 곳에서 초기화하는 구조로 개선 필요"
+    ],
+    "code": [
+     {
+      "title": "수정 후: 켜질 때 이동 상태 초기화",
+      "file": "MonsterAIMove.cs",
+      "lines": [
+       [
+        47,
+        51
+       ]
+      ],
+      "gh": [
+       "https://github.com/Jinnnyjin/2608_UnityTeamProject/blob/303d1072be1beb5759d4a0baa43e6bd381e8808c/Assets/heejin/Script/MonsterAIMove.cs#L47-L51"
+      ],
+      "note": "수정 커밋 303d107 기준",
+      "code": "private void OnEnable()\n{\n    LockDir = false;\n    MoveWeight = 1.0f;\n}"
+     }
     ]
    }
   ],
