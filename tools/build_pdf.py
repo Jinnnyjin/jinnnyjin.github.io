@@ -96,6 +96,11 @@ def field(label, body, cls=""):
     return f'<div class="f {cls}"><h4>{label}</h4>{body}</div>' if body else ""
 
 
+# 기능 설명 칸 안의 요구사항 (data: req)
+def req_block(a):
+    return f'<div class="req"><h5>요구사항</h5>{L(a)}</div>' if a else ""
+
+
 CSS = """
 @page { size: A4; margin: 22mm 18mm 20mm; }
 :root{--ink:#111827;--ink2:#273142;--mut:#3D4757;--line:#CBD5E1;--fill:#E1E7EF;--acc:#7CB2FF;--card:#F8FAFC;--link:#2C6FD6}
@@ -132,6 +137,8 @@ h2{font-size:15pt;font-weight:900;margin:2px 0 12px;line-height:1.35;letter-spac
 li{break-inside:avoid}
 .f h4{margin:0 0 4px;font-size:9pt;font-weight:700;color:var(--mut);background:var(--fill);display:inline-block;padding:1px 8px;border-radius:4px}
 .f.lim h4{background:#F7E8C6;color:#6B4A00}
+.req{margin-top:6px;padding:6px 10px 6px;border-left:3px solid var(--acc);background:var(--card);break-inside:avoid}
+.req h5{margin:0 0 2px;font-size:8.5pt;font-weight:700;color:var(--link)}
 ul{margin:0;padding-left:16px} ul ul{color:var(--ink2);font-size:9.5pt}
 li{margin:2px 0} li.t{list-style:none;margin-left:-16px}
 table{border-collapse:collapse;font-size:8.5pt;margin:4px 0;break-inside:avoid}
@@ -161,9 +168,9 @@ def build_html(pid, p, pages):
         toc.append(("구현 내용", f"{i})", d["what"], aid))
         vel = f'<a class="vel" href="{E(d["link"])}">Velog 원문 ↗</a>' if d.get("link") else ""
         body += f'''<section class="page-start" id="{aid}"><div class="sec-eyebrow">구현 내용 {i}</div><h2>{E(d["what"])}</h2>{vel}
-        {field("기능 설명", L(d.get("desc")))}{field("구현 내용", L(d.get("impl")))}{field("설계 이유", L(d.get("why")))}{field("대안과 트레이드오프", L(d.get("alt")))}
+        {field("기능 설명", L(d.get("desc")) + req_block(d.get("req")))}{field("선택 이유", L(d.get("choice")))}{field("구현 내용", L(d.get("impl")))}{field("설계 이유", L(d.get("why")))}{field("대안과 트레이드오프", L(d.get("alt")))}
         {field("결과", L(d.get("result")))}{field("한계", L(d.get("limit")), "lim")}
-        {field("중심 코드", codes(d.get("code")))}{field("증빙 이미지", figs(d.get("imgs"), f"{web}#impl-{i}"))}</section>'''
+        {field("증빙 이미지", figs(d.get("imgs"), f"{web}#impl-{i}"))}{field("중심 코드", codes(d.get("code")))}</section>'''
     for i, t in enumerate(p["troubles"], 1):
         aid = f"ts{i}"
         toc.append(("트러블 슈팅", str(i), t["title"], aid))

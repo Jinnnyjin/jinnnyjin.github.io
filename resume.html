@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612031">
+<link rel="stylesheet" href="assets/style.css?v=202612047">
 </head>
 <body>
 <div id="hdr"></div>
@@ -57,18 +57,27 @@
         </ol>
       </section>
 
-      <section class="rcard" aria-labelledby="pj-h">
-        <div class="hd"><h2 id="pj-h">주요 프로젝트</h2><a href="portfolio.html">전체 포트폴리오 보기</a></div>
-        <ul class="kp" id="kp"></ul>
-      </section>
+      <!-- 주요 프로젝트와 활동 · 수상을 넓은 화면에서 반씩 나란히 (좁으면 위아래) -->
+      <div class="rpair">
+        <section class="rcard" aria-labelledby="pj-h">
+          <div class="hd"><h2 id="pj-h">주요 프로젝트</h2><a href="portfolio.html">전체 보기</a></div>
+          <ul class="kp" id="kp"></ul>
+        </section>
+
+        <!-- 활동 · 수상: 아래 스크립트의 ACTIVITIES 목록으로 그린다. 목록이 비면 이 칸은 숨긴다 -->
+        <section class="rcard" aria-labelledby="act-h" id="act">
+          <div class="hd"><h2 id="act-h">활동 · 수상</h2><span>최근 순</span></div>
+          <ul class="acts" id="acts"></ul>
+        </section>
+      </div>
     </div>
   </div>
 
   <div class="pnext"><a href="portfolio.html">← 포트폴리오</a><a href="coverletter.html">다음: 자기소개서 →</a></div>
 </main>
 
-<script src="assets/projects.js?v=202612031"></script>
-<script src="assets/site.js?v=202612031"></script>
+<script src="assets/projects.js?v=202612047"></script>
+<script src="assets/site.js?v=202612047"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("", "resume");
 const em = document.getElementById("r-email"), ph = document.getElementById("r-phone");
@@ -79,18 +88,34 @@ document.getElementById("r-links").innerHTML = SITE.links.map(([n,u,ic]) => `<li
 const key = [
   ["nomorepotion", ["Unity", "Photon PUN2", "Firebase", "UniTask", "R3"]],
   ["infectstella", ["Unity", "Photon PUN2", "Editor Scripting"]],
-  ["dungeon", ["Unity", "C#"]],
-  ["monster", ["Unity", "C#"]]
+  ["dungeon", ["Unity", "C#"]]
 ];
 document.getElementById("kp").innerHTML = key.map(([id, tags]) => {
   const p = projects[id], th = thumbOf(p, "");
   const who = (fact(p, "유형") || "").startsWith("개인") ? "개인 1인" : `팀 ${teamWithLead(p)}`;
+  // 담당 문장은 넣지 않는다 (사진 · 제목 · 인원 · 기간 · 기술 태그만, 자세한 담당은 기술 문서에)
   return `<li>
     <div class="th" aria-hidden="true">${th ? `<img src="${th}" alt="" loading="lazy">` : ""}</div>
     <div class="tx"><div><b>${esc(p.title)}</b><small>${esc(who)} · ${esc(fact(p, "기간"))}</small></div>
-      <p>${esc(fact(p, "역할"))}</p><ul>${tags.map(t => `<li>${t}</li>`).join("")}</ul></div>
+      <ul>${tags.map(t => `<li>${t}</li>`).join("")}</ul></div>
     <a class="go" href="projects/${id}.html">기술 문서 →</a></li>`;
 }).join("");
+
+// 활동 · 수상 (공모전, 게임잼, 해커톤, 스터디 등). 최근 순으로 적는다.
+// kind: 공모전 / 게임잼 / 해커톤 / 수상 / 스터디 / 대외활동 등 자유. result(결과), desc(한 줄), link(결과물 주소)는 없으면 null
+// 예: { when: "2027.03", kind: "공모전", name: "대회명", org: "주최 · 주관", result: "장려상", desc: "무엇을 만들었고, 내가 맡은 부분 한 줄", link: null },
+// 목록이 비어 있으면 활동 · 수상 칸을 숨기고, 주요 프로젝트가 전체 폭을 쓴다(.rpair.solo)
+const ACTIVITIES = [
+];
+const actBox = document.getElementById("act");
+if (!ACTIVITIES.length) { actBox.hidden = true; document.querySelector(".rpair").classList.add("solo"); }
+document.getElementById("acts").innerHTML = ACTIVITIES.map(a => `<li>
+  <span class="when">${esc(a.when)}</span>
+  <div class="tx">
+    <div class="top"><span class="kind">${esc(a.kind)}</span><b>${esc(a.name)}</b>${a.org ? `<small>${esc(a.org)}</small>` : ""}${a.result ? `<span class="res">${esc(a.result)}</span>` : ""}</div>
+    ${a.desc ? `<p>${esc(a.desc)}</p>` : ""}
+    ${a.link ? `<a class="lnk" href="${a.link}" target="_blank" rel="noopener">결과물 보기 ↗</a>` : ""}
+  </div></li>`).join("");
 mountToTop();
 </script>
 </body>

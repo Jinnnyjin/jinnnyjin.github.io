@@ -33,6 +33,8 @@ const codes = arr => (arr && arr.length) ? `<div class="codes">${arr.map(c => {
   return `<div class="cbox n${Math.min(gh.length,3)}">${ghHtml}<details><summary><span class="ct">${esc(c.title)}</span>${codeRef(c) ? `<span class="cf">${esc(codeRef(c))}</span>` : ""}</summary>${c.note ? `<p class="note">${esc(c.note)}</p>` : ""}<pre><code class="language-csharp">${esc(c.code)}</code></pre></details></div>`;
 }).join("")}</div>` : "";
 const field = (label, body, cls = "") => body ? `<div class="f ${cls}"><h4>${label}</h4><div>${body}</div></div>` : "";
+// 기능 설명 칸 안의 요구사항 (data: req). 기능 설명 아래에 작은 라벨과 함께 따로 적는다
+const reqBlock = a => (a && a.length) ? `<div class="req"><h5>요구사항</h5>${L(a)}</div>` : "";
 const ext = (u, label, cls = "btn") => `<a class="${cls}" href="${u}" target="_blank" rel="noopener">${label}</a>`;
 
 function renderDetail(id){
@@ -50,8 +52,8 @@ function renderDetail(id){
       toc.push({ grp: "구현 내용", aid, no: `${i+1})`, label: d.what.replace(/\s*\(.*\)\s*$/, "") });
       body += `<section class="card" id="${aid}"><h3><small>${i+1})</small>${esc(d.what)}</h3>
         ${d.link ? `<a class="vlink" href="${d.link}" target="_blank" rel="noopener">Velog에서 자세히 보기 ↗</a>` : ""}
-        ${field("기능 설명", L(d.desc))}${field("구현 내용", L(d.impl))}${field("설계 이유", L(d.why))}${field("대안과 트레이드오프", L(d.alt))}
-        ${field("결과", L(d.result))}${field("한계", L(d.limit), "lim")}${field("중심 코드", codes(d.code))}${field("증빙 이미지", figs(d.imgs))}
+        ${field("기능 설명", L(d.desc) + reqBlock(d.req))}${field("선택 이유", L(d.choice))}${field("구현 내용", L(d.impl))}${field("설계 이유", L(d.why))}${field("대안과 트레이드오프", L(d.alt))}
+        ${field("결과", L(d.result))}${field("한계", L(d.limit), "lim")}${field("증빙 이미지", figs(d.imgs))}${field("중심 코드", codes(d.code))}
       </section>`;
     });
   }
