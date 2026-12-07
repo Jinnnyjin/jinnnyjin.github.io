@@ -99,6 +99,7 @@ const projects = {
     ],
     "result": [
      "[R1] 밤마다 몬스터가 몰려 나와도 모든 클라이언트에서 생성 · 파괴 대신 **풀 재사용**",
+     "[R1] 몬스터 1마리 생성 시 메모리 할당 **55.4 KB → 4.9 KB** (약 1/11, Unity Profiler 측정)",
      "[R2] 몬스터 생성 코드는 **생성 호출 한 줄** → 방 안 / 방 밖, 풀 사용 여부를 몰라도 됨",
      "[R3] 등록하지 않은 프리팹은 리소스 폴더에서 찾음 → 기존 Photon 생성 방식과 같게 동작",
      "[R4] 팀원의 포션 코드(수명 종료 반납 예약 · 반복 공격)에 적용 → 재사용 중인 포션을 옛 예약이 반납하던 오류 해결 (커밋 12f39ed)"
@@ -168,6 +169,14 @@ const projects = {
       ],
       "note": "커밋 12f39ed · 타이머에 취소 토큰 연결 추가, 풀 오브젝트에 반납 토큰 추가, 팀원의 포션 코드(PotionDetector · PotionMover)에 적용",
       "code": "// 수정 전: 예약에 취소 수단이 없음 → 먼저 반납된 뒤 재사용 중인 포션을 옛 예약이 반납\nTimeManager.Instance.Schedule(lifetime, () =>\n{\n    ...\n});\n\n// 수정 후: 이번 사용분 토큰 → 먼저 반납되거나 파괴되면 예약 취소\nTimeManager.Instance.Schedule(releaseDelay, () =>\n{\n    if (PoolManager.Instance == null) // 씬 종료 등으로 PoolManager가 먼저 사라진 경우\n        return;\n    ...\n}, PoolManager.GetReleaseToken(gameObject));\n\n// 반복 공격 대기도 같은 토큰으로 → 반납되면 반복 공격 중단\nbool cancelled = await UniTask.Delay(TimeSpan.FromSeconds(nextAttackDelay),\n        cancellationToken: PoolManager.GetReleaseToken(gameObject))\n    .SuppressCancellationThrow();\nif (cancelled)\n    return;"
+     }
+    ],
+    "imgs": [
+     {
+      "src": "img/nomorepotion/pool-profiler.webp",
+      "cap": "몬스터 1마리를 생성한 프레임의 메모리 할당 (Unity Profiler): 풀 없이 생성 55.4 KB → 풀에서 꺼냄 4.9 KB",
+      "w": 859,
+      "h": 466
      }
     ]
    },
@@ -306,6 +315,21 @@ const projects = {
       "note": "결과 동기화 커밋 8bd7a23 · 시간(ea2743b) · 시작(798e14e) 동기화 커밋도 바뀐 스크립트는 각각 시간 관리자 · 세션 관리자 하나뿐",
       "code": "// 커밋별로 바뀐 스크립트 (+추가 / -삭제)\nea2743b  타임매니저 멀티 동기화\n    TimeManager.cs           | 76 ++++-\n\n798e14e  판 시작 동기화\n    GameSessionManager.cs    | 133 ++++--\n\n8bd7a23  게임 종료 결과 동기화\n    GameSessionManager.cs    | 41 +++\n    RankingService.cs        | 1 +      (랭킹은 방장만 등록)\n\n// 결과창(GameResultPopupUI) · HUD 스크립트: 변경 없음\n// → 종료 단계(Phase == Ended)를 구독하던 기존 구조 그대로 멀티에서 동작"
      }
+    ],
+    "imgs": [
+     {
+      "src": "img/nomorepotion/time-sync.webp",
+      "cap": "왼쪽 타 플레이어 / 오른쪽 방장: 남은 시간이 같게 흐르고, 방장이 밤으로 전환하면 타 플레이어 화면도 함께 바뀜",
+      "w": 1024,
+      "h": 429,
+      "still": "img/nomorepotion/time-sync-still.webp"
+     },
+     {
+      "src": "img/nomorepotion/result-sync.webp",
+      "cap": "두 화면의 결과창: 총 플레이 타임 · 생존 일차가 같음 (랭킹 안내는 랭킹을 등록하는 방장 화면에만 표시)",
+      "w": 1600,
+      "h": 479
+     }
     ]
    },
    {
@@ -402,6 +426,32 @@ const projects = {
        "https://github.com/Wanghyesung/NoMorePotion/blob/be84e2bccc5236604683d5b8aa56ecb206cdefd1/Assets/JHJ/02%20Scripts/InGame/Castle/CastleTeleportManager.cs#L369-L380"
       ],
       "code": "private void CheckGathered()\n{\n    if (!PhotonNetwork.IsMasterClient)\n        return;\n\n    if (Stage != CastleStage.InCastle)\n        return;\n\n    int inCastleCount = 0;\n    foreach (PhotonPlayer player in PhotonNetwork.PlayerList)\n    {\n        if (!PlayerProps.IsInCastle(player))\n            continue;\n\n        inCastleCount++;\n\n        if (!PlayerProps.IsInGather(player))\n            return;\n    }\n\n    if (inCastleCount == 0)\n        return;\n\n    SetStage(CastleStage.Fighting);\n    photonView.RPC(nameof(RpcNotify), RpcTarget.All, (int)SystemNoticeType.FightStarted);\n}\n\npublic override void OnMasterClientSwitched(PhotonPlayer newMasterClient)\n{\n    base.OnMasterClientSwitched(newMasterClient);\n    if (PhotonNetwork.LocalPlayer != newMasterClient)\n        return;\n\n    if (Stage == CastleStage.Voting)\n        CloseVote(VoteCloseReason.PlayerChanged);\n\n    CheckAllReturned();\n    CheckGathered();\n}"
+     }
+    ],
+    "imgs": [
+     {
+      "src": "img/nomorepotion/castle-flow.webp",
+      "cap": "단계 흐름: 넘어가는 조건, 투표 무산 4가지, 방장이 바뀔 때의 처리",
+      "w": 1600,
+      "h": 645
+     },
+     {
+      "src": "img/nomorepotion/castle-vote.webp",
+      "cap": "투표 패널: 남은 시간 · 동의 수가 모두에게 같게 표시되고, 누군가 반대하면 이름과 함께 무산",
+      "w": 944,
+      "h": 240
+     },
+     {
+      "src": "img/nomorepotion/castle-teleport.webp",
+      "cap": "전원 동의 → 모두 마왕성 안으로 이동",
+      "w": 1200,
+      "h": 673
+     },
+     {
+      "src": "img/nomorepotion/castle-gather.webp",
+      "cap": "마왕성 안의 전원이 집결 구역에 모이면 문이 닫히고 전투 단계로 전환",
+      "w": 1200,
+      "h": 678
      }
     ]
    },
@@ -534,6 +584,26 @@ const projects = {
       ],
       "code": "private string CaptureInventory()\n{\n    if (InventoryNetworkSyncManager.Instance == null)\n        return null;\n\n    TeamInventoryState live = InventoryNetworkSyncManager.Instance.State;\n    if (live == null)\n        return null;\n\n    TeamInventoryState copy = new TeamInventoryState();\n    if (!copy.TryLoadSnapshot(live.CreateSnapshot()))\n        return null;\n\n    copy.MergePersonalsIntoPack(out int lost);\n    if (lost > 0)\n        Debug.LogWarning($\"[SaveManager] 인벤토리 병합 중 개수가 넘쳐 {lost}개 버림\");\n\n    return Convert.ToBase64String(copy.CreateSnapshot());\n}"
      }
+    ],
+    "imgs": [
+     {
+      "src": "img/nomorepotion/save-slots.webp",
+      "cap": "세이브 슬롯 3개: 일차 · 저장 일시 · 플레이 시간 표시",
+      "w": 1200,
+      "h": 680
+     },
+     {
+      "src": "img/nomorepotion/save-checkpoint.webp",
+      "cap": "낮이 10초 남았을 때 자동 저장 (화면 알림 + 저장 로그)",
+      "w": 1400,
+      "h": 579
+     },
+     {
+      "src": "img/nomorepotion/save-night-blocked.webp",
+      "cap": "밤에 저장을 누르면 저장하지 않고 마지막 자동 저장 일차를 안내",
+      "w": 1200,
+      "h": 680
+     }
     ]
    }
   ],
@@ -579,6 +649,20 @@ const projects = {
       "note": "NetworkFlowManager.cs 변경 내역으로 연결",
       "code": "// 수정 전: 씬 동기화가 켜진 채 방을 나가며 아웃게임 씬 로드\nisLeavingToLobby = true;\n\nif (!PhotonNetwork.LeaveRoom())\n{\n    isLeavingToLobby = false;\n    PhotonNetwork.Disconnect();\n}\n\nSceneManager.LoadScene(SceneNames.OUT_GAME);\n\n// 수정 후: 나갈 때 씬 동기화 끄기\nisLeavingToLobby = true;\n\n// 켜 둔 채 방장이 아웃게임 씬을 불러오면 PUN이 그 씬을 방 속성에 기록하려 함\n//  → 방을 나가는 중이라 \"SetProperties not called ... Leaving\" 에러, 성공하면 남은 사람까지 아웃게임으로 끌려감\nPhotonNetwork.AutomaticallySyncScene = false;\n\nif (!PhotonNetwork.LeaveRoom())\n{\n    isLeavingToLobby = false;\n    PhotonNetwork.Disconnect();\n}\n\nSceneManager.LoadScene(SceneNames.OUT_GAME);\n\n// 다시 켜는 곳\npublic override void OnJoinedRoom()\n{\n    PhotonNetwork.AutomaticallySyncScene = true;\n    ...\n}"
      }
+    ],
+    "s_imgs": [
+     {
+      "src": "img/nomorepotion/trouble1-error.webp",
+      "cap": "방장이 나갈 때 뜬 에러: 씬 로드 이벤트 → 방 속성 기록 시도 → 나가는 중이라 전송 실패",
+      "w": 1027,
+      "h": 241
+     },
+     {
+      "src": "img/nomorepotion/trouble1-flow.webp",
+      "cap": "수정 전 흐름: 나가는 중(Leaving)에도 방 정보가 남아 있어 방 속성 기록 조건을 모두 통과",
+      "w": 1600,
+      "h": 563
+     }
     ]
    },
    {
@@ -620,12 +704,27 @@ const projects = {
       "note": "NetworkFlowManager.cs 변경 내역으로 연결",
       "code": "// 수정 전: 실패 메시지만 띄우고 마스터 서버에 남음\npublic override void OnJoinRoomFailed(short returnCode, string message)\n{\n    ...\n    RaiseError(msg);\n}\n\n// 수정 후: 최종 실패 5곳(입장·생성·빠른 입장 실패 콜백, 생성·빠른 입장 요청 실패)에서 로비 재입장\npublic override void OnJoinRoomFailed(short returnCode, string message)\n{\n    ...\n    RaiseError(msg);\n    RejoinLobby();\n}\n\n// 방 입장, 생성 요청 시 PUN이 로비에서 빠지고 실패하면 마스터 서버에만 남음 → 로비 재입장 필요\nprivate void RejoinLobby()\n{\n    if (PhotonNetwork.NetworkClientState == ClientState.ConnectedToMasterServer)\n        PhotonNetwork.JoinLobby();\n}"
      }
+    ],
+    "s_imgs": [
+     {
+      "src": "img/nomorepotion/trouble2.webp",
+      "cap": "재현: 없는 방 코드로 입장 실패 → 이후 방 생성을 눌러도 반응 없음",
+      "w": 1024,
+      "h": 512,
+      "still": "img/nomorepotion/trouble2-fail.webp"
+     },
+     {
+      "src": "img/nomorepotion/trouble2-console.webp",
+      "cap": "버튼마다 요청 무시 로그: 화면은 로비인데 Photon은 로비 밖(마스터 서버)에 남아 있음",
+      "w": 766,
+      "h": 294
+     }
     ]
    },
    {
     "title": "풀에서 생성된 늑대가 'Follow' 상태를 찾지 못함 (풀 경로의 초기화 순서)",
     "s": [
-     "밤 웨이브 몬스터를 네트워크 풀로 생성하도록 바꾼 뒤, 늑대가 **추적 상태를 찾지 못하는** 오류",
+     "몬스터(밤 웨이브 · 필드)를 네트워크 풀로 생성하도록 바꾼 뒤, 늑대가 **추적 상태를 찾지 못하는** 오류",
      "몬스터 코드(팀원 담당)는 그대로이고 **생성 경로만** 바뀐 뒤 생김"
     ],
     "h": [
@@ -661,6 +760,14 @@ const projects = {
       "note": "MonsterMove.cs 변경 내역으로 연결",
       "code": "// 수정 전: 상태 등록이 Start에 있음\nprivate void Awake()\n{\n    ...\n    patrolState = (MonsterPatrolState)stateGroup[MonsterState.Patrol];\n}\n\nprivate void Start()\n{\n    RegisterStates();\n}\n\n// 수정 후: Awake 끝에서 등록 → 풀 경로에서 AI가 바로 시작돼도 상태가 있음\nprivate void Awake()\n{\n    ...\n    patrolState = (MonsterPatrolState)stateGroup[MonsterState.Patrol];\n\n    RegisterStates();\n}"
      }
+    ],
+    "s_imgs": [
+     {
+      "src": "img/nomorepotion/trouble3-console.webp",
+      "cap": "재현: 아래에서 위로 풀 생성 → ‘풀에서 꺼냄’ 알림 → AI 시작 → 추적(Follow) 상태를 찾지 못함. 중간에 Start 호출이 없음",
+      "w": 797,
+      "h": 429
+     }
     ]
    },
    {
@@ -690,6 +797,20 @@ const projects = {
       ],
       "note": "NotificationLineUI.cs 변경 내역으로 연결",
       "code": "// 수정 전\ncanceled = await fade.ToUniTask(cancellationToken: token).SuppressCancellationThrow();\n...\nfade?.Kill();\n\n// 수정 후\ncanceled = await fade.ToUniTask(TweenCancelBehaviour.KillAndCancelAwait, cancellationToken: token).SuppressCancellationThrow();\n\nif (canceled)\n    return;\n\nfade = null;   // 이미 끝난 트윈. 이후 OnDisable → Stop()에서 다시 Kill하지 않게\nOnFinished?.Invoke(this);\n...\n\nTween t = fade;\nfade = null;        // 먼저 비워서 재진입 시 같은 트윈을 또 Kill하지 않게\nt?.Kill();"
+     }
+    ],
+    "s_imgs": [
+     {
+      "src": "img/nomorepotion/trouble4-console.webp",
+      "cap": "알림이 몰릴 때 반복되는 배열 범위 초과 오류",
+      "w": 487,
+      "h": 554
+     },
+     {
+      "src": "img/nomorepotion/trouble4-flow.webp",
+      "cap": "수정 전 흐름: 트윈을 Kill하는 도중 후처리가 이어져 같은 트윈을 다시 Kill",
+      "w": 1600,
+      "h": 662
      }
     ]
    }

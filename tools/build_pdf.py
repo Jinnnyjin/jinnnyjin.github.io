@@ -76,7 +76,8 @@ def figs(a, web):
         if i["src"].lower().endswith(".mp4"):
             out += f'<figure><a class="ph" href="{E(web)}">영상: 웹 페이지에서 재생 ↗</a><figcaption>{E(i["cap"])}</figcaption></figure>'
         else:
-            out += f'<figure><img src="{asset(i["src"])}" alt=""><figcaption>{E(i["cap"])}</figcaption></figure>'
+            # 움직이는 이미지는 still(정지 장면)이 있으면 그것을 넣는다
+            out += f'<figure><img src="{asset(i.get("still") or i["src"])}" alt=""><figcaption>{E(i["cap"])}</figcaption></figure>'
     return f'<div class="figs">{out}</div>'
 
 
