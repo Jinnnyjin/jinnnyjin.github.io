@@ -2139,6 +2139,12 @@ const projects = {
       "cap": "부활 주사기 프리팹: 일반 아이템과 같은 구조에 컴포넌트 하나만 추가",
       "w": 537,
       "h": 307
+     },
+     {
+      "src": "img/infectstella/data-assets.webp",
+      "cap": "데이터 에셋: 아이템 수치(왼쪽)와 구역별 스폰 확률 테이블(오른쪽)",
+      "w": 1033,
+      "h": 614
      }
     ],
     "limit": [
@@ -2243,6 +2249,26 @@ const projects = {
     ],
     "limit": [
      "Convex 방식으로 만든 콜라이더 자식은 **기본 레이어**로 생성됨 → 판매 구역이 감지하도록 Item 레이어를 손으로 바꿔야 함 (부활 주사기 프리팹도 손으로 지정). 생성할 때 레이어까지 지정하도록 개선 필요"
+    ],
+    "imgs": [
+     {
+      "src": "img/infectstella/collider-undo.webp",
+      "cap": "메뉴 실행으로 콜라이더 생성 → Ctrl + Z로 되돌리기",
+      "w": 900,
+      "h": 518
+     },
+     {
+      "src": "img/infectstella/icons-grid.webp",
+      "cap": "아이콘 일괄 생성 결과 (8종, 같은 각도 · 구도)",
+      "w": 860,
+      "h": 496
+     },
+     {
+      "src": "img/infectstella/collider-layer.webp",
+      "cap": "생성된 콜라이더 자식: 기본 레이어로 만들어져 Item 레이어로 손으로 바꿔야 함 (한계)",
+      "w": 829,
+      "h": 330
+     }
     ]
    },
    {
@@ -2346,6 +2372,14 @@ const projects = {
     ],
     "limit": [
      "‘잡을 수 있음’ 상태는 아이템이 이벤트로 알리지 않아 키 안내 화면이 매 프레임 비교함 → 아이템 상태가 바뀔 때 이벤트를 보내면 이 비교도 없앨 수 있음"
+    ],
+    "imgs": [
+     {
+      "src": "img/infectstella/hud-interact.webp",
+      "cap": "바라보는 대상에 따라 이름 · 가격 · 키 안내가 바뀜",
+      "w": 800,
+      "h": 500
+     }
     ]
    }
   ],
@@ -2463,6 +2497,14 @@ const projects = {
       "note": "커밋 변경 내역으로 연결",
       "code": "// 수정 전: 시작 조건 = 위치 + 힘 (회전 없음)\nprivate void ExecuteShoot(Vector3 startPos, Vector3 force, int shooterActorNumber)\n{\n    this.shooterActorNumber = shooterActorNumber;\n    transform.position = startPos;\n\n    // Thrown으로 상태 바꿔야 물리 켜짐. 순서 : 상태전환 -> Launch\n    ChangeState(State.Thrown);\n    physics.Launch(force);\n}\n\n// 수정 후: 시작 회전도 RPC로 전송\npublic void SendShoot(Vector3 startPos, Quaternion startRot, Vector3 force)\n{\n    photonView.RPC(nameof(RpcShoot), RpcTarget.All, startPos, startRot, force);\n}\n\n// RPC 수신 시에만 실행\nprivate void ExecuteShoot(Vector3 startPos, Quaternion startRot, Vector3 force, int shooterActorNumber)\n{\n    this.shooterActorNumber = shooterActorNumber;\n\n    // 던진 사람 컴퓨터에서는 이미 같은 값. 다른 컴퓨터는 받은 시작 위치·회전으로 맞춤\n    transform.position = startPos;\n    transform.rotation = startRot;\n\n    ChangeState(State.Thrown);\n    physics.Launch(force);\n}"
      }
+    ],
+    "f_imgs": [
+     {
+      "src": "img/infectstella/throw-after-log.webp",
+      "cap": "해결 후: 클라이언트 3개의 정지 로그가 모두 같은 위치 · 회전",
+      "w": 962,
+      "h": 886
+     }
     ]
    },
    {
@@ -2521,7 +2563,12 @@ const projects = {
      }
     ],
     "f_imgs": [
-     "해결 후: 아이템 8종 아이콘 일괄 생성 결과"
+     {
+      "src": "img/infectstella/icons-grid.webp",
+      "cap": "해결 후: 아이템 8종 아이콘 일괄 생성 결과",
+      "w": 860,
+      "h": 496
+     }
     ],
     "limit": [
      "원본 크래시 로그 파일을 보관하지 못했고 수정 전 코드로 재현하지 않아, 원인 2~3번은 **남은 로그 두 줄과 API 동작 방식으로 추론**한 것",
@@ -2547,69 +2594,64 @@ const projects = {
     ]
    },
    {
-    "title": "static 필드에서 NameToLayer 호출 시 아이템 전체가 동작하지 않음",
-    "link": "https://velog.io/@jinnnyjin/UnityC-%EB%A0%88%EC%9D%B4%EC%96%B4-%EB%A7%88%EC%8A%A4%ED%81%AC",
+    "title": "내려놓는 순간 아이템이 머리 위에서 출발 (Rigidbody 보간)",
+    "link": "https://velog.io/@jinnnyjin/UnityC-Rigidbody-%EB%B3%B4%EA%B0%84%EC%9D%B4-Transform-%EC%9D%B4%EB%8F%99%EC%9D%84-%EB%8D%AE%EC%96%B4%EC%93%B0%EB%8A%94-%EC%9D%B4%EC%8A%88",
     "s": [
-     "콜라이더가 Item 레이어가 아니면 판매 구역에서 감지되지 않아, 프리팹 설정 실수를 바로 알려 주는 검사 기능을 추가함",
-     "레이어 번호를 매번 구하지 않으려고 **static 필드 선언**에서 미리 구함 (아래 코드의 ‘수정 전’)",
-     "실행하자 아이템마다 ‘생성자 · 필드 초기화에서는 NameToLayer를 부를 수 없음’ 예외와 타입 초기화 예외가 대량 발생 → **아이템 전체가 동작하지 않음**"
+     "아이템을 내려놓거나 던지면 시선 앞이 아니라 **머리 위(들고 있던 위치)**에서 떨어지거나 날아감",
+     "시작 위치는 RPC로 받은 값으로 옮기는데(트러블 슈팅 1의 해결 방법), 옮긴 결과가 화면에 남지 않음",
+     "재현 환경: 아이템 기본 프리팹의 보간을 다시 켜고(Interpolate) 같은 조작을 반복, 순간이동 직후 5프레임의 위치를 로그로 기록"
     ],
     "h": [
-     "가설 1) 레이어 이름이 없거나 오타",
-     "가설 2) NameToLayer를 호출하는 시점이 문제",
-     "가설 3) static만 빼면 해결되는가"
+     "가설 1) 시작 위치 계산이 잘못돼 처음부터 머리 위 좌표를 보냄",
+     "가설 2) 시작 위치로는 옮겨지지만, 그 뒤 **다른 무언가가 위치를 다시 덮어씀**",
+     "가설 3) 덮어쓰는 주체는 Rigidbody 보간(Interpolate)"
     ],
     "v": [
-     "가설 1: 레이어 함수는 레이어를 못 찾으면 예외 대신 -1을 반환 → 예외가 났으므로 기각",
-     "가설 2: 오류 위치가 static 생성자(.cctor)이고, 오류 문구에 constructor / field initializer가 명시됨 → **호출 시점** 문제로 확인",
-     "가설 3: 오류 문구에 일반 필드 초기화(instance field initializer)도 포함 → 문제는 static 여부가 아니라 **필드 선언에서 Unity API를 부르는 것** 자체",
-     "원인: static 필드 초기화는 static 생성자에서 실행되는데 이 시점엔 Unity API 호출이 막혀 예외 → static 생성자가 한 번 실패하면 .NET 규칙상 그 타입은 계속 초기화 실패 상태 → 이후 아이템 물리 컴포넌트에 접근할 때마다 예외가 나 아이템 전체가 멈춤"
+     "가설 1: 받은 목표 좌표는 시선 앞(높이 0.597)이고, 순간이동한 프레임에는 목표와의 거리 **0.000m** → 계산은 정상, 기각",
+     "가설 2: 바로 다음 프레임에 머리 위까지 0.002m로 **되돌아가고**, 이후 그 자리에서 떨어짐(높이 0.963 → 0.932) → 물리도 머리 위에서 출발한 것으로 확인",
+     "가설 3: 보간만 끄고(None) 같은 조작 → 5프레임 모두 목표 쪽에 있고, 시선 앞에서 앞으로 날아감(목표에서 0.33 → 1.09m)",
+     "원인: 보간이 켜진 Rigidbody는 매 프레임 **물리 위치 기준으로 화면 위치를 다시 씀** → Transform만 옮긴 값이 물리에 반영되기 전에 덮여, 물리는 들고 있던 위치에서 출발"
     ],
     "f": [
-     "필드에는 Unity API 호출이 아닌 레이어 이름 문자열만 상수로 둠",
-     "레이어 번호는 **시점이 분명한 초기화 함수**(아이템이 깨어날 때 호출)에서 구함",
-     "결과: 에러 없이 아이템이 동작하고, Item 레이어가 아닌 콜라이더는 경고 로그로 바로 확인 가능"
-    ],
-    "alt": [
-     "한 번만 구해 저장해 두는 방법(static int? + ??=)도 검토했지만, 아이템이 생길 때 한 번 부르는 비용이라 무시할 수준이어서 단순한 방법을 선택"
+     "아이템 기본 프리팹(Item_Base)의 Rigidbody **보간을 끔** → Variant 8종에 한 번에 적용",
+     "결과: 내려놓기 · 던지기 모두 받은 시작 위치(시선 앞)에서 출발"
     ],
     "s_imgs": [
      {
-      "src": "img/infectstella/error-log.webp",
-      "cap": "에러 로그",
-      "w": 1424,
-      "h": 613
+      "src": "img/infectstella/interp-before.webp",
+      "cap": "해결 전 (보간 켬): 시선 앞으로 옮겨진 뒤 머리 위로 되돌아가 거기서 떨어짐",
+      "w": 760,
+      "h": 349
+     }
+    ],
+    "f_imgs": [
+     {
+      "src": "img/infectstella/interp-after.webp",
+      "cap": "해결 후 (보간 끔): 시선 앞에서 출발",
+      "w": 760,
+      "h": 349
+     },
+     {
+      "src": "img/infectstella/interp-log.webp",
+      "cap": "순간이동 직후 5프레임 위치 로그: 보간 켬(위) / 보간 끔(아래)",
+      "w": 932,
+      "h": 700
      }
     ],
     "limit": [
-     "필드 선언에서 바로 값을 넣는 코드는 실행 시점이 드러나지 않음 → Unity API가 필요한 초기값은 **Awake · 초기화 함수처럼 시점이 분명한 곳**에서 구해야 함",
-     "지금은 플레이해야 경고가 뜨므로, 콜라이더 자동 생성 툴에서 레이어까지 지정하거나 인스펙터 값 변경 시점(OnValidate)에 검사하면 플레이 전에 막을 수 있음"
+     "보간을 끄면 물리 갱신(초당 50회)보다 화면 갱신이 빠른 환경에서 **날아가는 아이템이 끊겨 보일 수 있음**",
+     "개선 방향: 보간은 켜 두고, 순간이동할 때 Transform과 Rigidbody 위치를 함께 지정하는 함수 하나로 모으면 부드러운 움직임과 정확한 출발 위치를 둘 다 얻을 수 있음"
     ],
     "code": [
      {
-      "title": "수정 전 · 후 코드",
-      "file": "ItemPhysics.cs",
-      "lines": [
-       [
-        9,
-        9
-       ],
-       [
-        28,
-        40
-       ],
-       [
-        121,
-        138
-       ]
-      ],
+      "title": "수정 내용",
+      "file": "Item_Base.prefab · 커밋 453cc0c",
+      "lines": [],
       "gh": [
-       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ItemPhysics.cs#L9-L9",
-       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ItemPhysics.cs#L28-L40",
-       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/bd2b8f156f272c50fc88c4145f86ede05114bb42/Infectstellar/Assets/JHJ/Scripts/Item/ItemPhysics.cs#L121-L138"
+       "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/commit/453cc0c6d5e9b2d6643dd48b06e78232da528dc7"
       ],
-      "note": "수정 전 코드는 커밋 기록에 없어 수정 후 코드로 연결",
-      "code": "// 수정 전: static 필드 초기화에서 Unity API 호출\nprivate static readonly int ItemLayer = LayerMask.NameToLayer(\"Item\");\n\n// 수정 후: 문자열은 Unity API 호출이 아니므로 필드에 둠\nprivate const string ITEM_LAYER_NAME = \"Item\";\n\n// Item.Awake에서 호출\npublic bool Init(float mass)\n{\n    rb = GetComponent<Rigidbody>();\n    colliders = GetColliders(transform);\n\n    if (!HasEnabledCollider())\n        return false;\n\n    WarnIfNotItemLayer();\n\n    rb.mass = mass;\n    return true;\n}\n\nprivate void WarnIfNotItemLayer()\n{\n    // Unity API 호출이 허용되는 시점(Init)에 레이어 번호를 구함\n    int itemLayer = LayerMask.NameToLayer(ITEM_LAYER_NAME);\n\n    if (itemLayer == -1)\n    {\n        Debug.LogWarning($\"[ItemPhysics] '{ITEM_LAYER_NAME}' 레이어가 프로젝트에 없음\", this);\n        return;\n    }\n\n    foreach (Collider collider in colliders)\n    {\n        if (collider.gameObject.layer != itemLayer)\n        {\n            Debug.LogWarning($\"[ItemPhysics] {gameObject.name}의 콜라이더 오브젝트 '{collider.gameObject.name}'가 Item 레이어가 아님, 판매 구역에서 감지되지 않음\", collider);\n        }\n    }\n}"
+      "note": "프리팹 설정 변경이라 커밋 변경 내역으로 연결",
+      "code": "// Item_Base.prefab (Rigidbody)\n-  m_Interpolate: 1   // Interpolate\n+  m_Interpolate: 0   // None\n\n// 순간이동 지점: RPC 수신 시 받은 시작 위치로 옮긴 뒤 물리를 켬\nprivate void ExecuteDrop(Vector3 startPos, Quaternion startRot, bool isLocalReleaser)\n{\n    this.isLocalReleaser = isLocalReleaser;\n    transform.SetPositionAndRotation(startPos, startRot);  // 보간이 켜져 있으면 다음 프레임에 덮임\n    ChangeState(State.Dropped);\n}"
      }
     ]
    }
