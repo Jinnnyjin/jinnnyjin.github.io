@@ -58,3 +58,13 @@ function mountToTop(){
   const onScroll = () => b.classList.toggle("show", window.scrollY > 600);
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
 }
+
+// 고정 상단바 높이를 --hh로 내보낸다 (목차 sticky 위치, #링크 이동 여백에 쓰임). 줄바꿈·글꼴 로딩으로 높이가 바뀌면 따라 갱신
+function watchHeaderHeight(){
+  const h = document.querySelector(".site-h");
+  if (!h) return;
+  const set = () => document.documentElement.style.setProperty("--hh", h.offsetHeight + "px");
+  set();
+  if (window.ResizeObserver) new ResizeObserver(set).observe(h);
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchHeaderHeight); else watchHeaderHeight();
