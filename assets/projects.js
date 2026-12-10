@@ -64,7 +64,7 @@ const projects = {
      [
       "오브젝트 파괴 시 취소 대신 **사용분마다 새 취소 토큰**",
       [
-       "파괴될 때 취소되는 기존 방식은 풀 오브젝트에 맞지 않음: 반납돼도 파괴되지 않아, 옛 예약이 재사용 중인 오브젝트를 반납해 버림 (R4를 만족하지 못함)",
+       "파괴될 때 취소되는 기존 방식은 풀 오브젝트에 맞지 않음: 반납돼도 파괴되지 않아 **예약 · 반복 공격이 반납 뒤에도 남음** → 다음 사용분에 영향을 줄 수 있음 (R4를 만족하지 못함)",
        "풀에서 꺼낼 때마다 새 토큰을 만들고 반납 · 파괴 시 취소 → ‘이번 사용분’이 끝나면 예약과 비동기 작업이 같이 끊김"
       ]
      ]
@@ -102,7 +102,7 @@ const projects = {
      "[R1] 몬스터 1마리 생성 시 메모리 할당 **55.4 KB → 4.9 KB** (약 1/11, Unity Profiler 측정)",
      "[R2] 몬스터 생성 코드는 **생성 호출 한 줄** → 방 안 / 방 밖, 풀 사용 여부를 몰라도 됨",
      "[R3] 등록하지 않은 프리팹은 리소스 폴더에서 찾음 → 기존 Photon 생성 방식과 같게 동작",
-     "[R4] 팀원의 포션 코드(수명 종료 반납 예약 · 반복 공격)에 적용 → 재사용 중인 포션을 옛 예약이 반납하던 오류 해결 (커밋 12f39ed)"
+     "[R4] 팀원의 포션 코드(수명 종료 반납 예약 · 반복 공격)에 적용 → **반납 뒤 남던 예약 · 반복 공격을 반납과 함께 정리**, 재사용 때 남던 값(수명 누적, 공격 횟수)도 초기화 (커밋 12f39ed)"
     ],
     "limit": [
      "오브젝트 상태(체력 · 타겟 · 사망)는 동기화하지 않음 → 각 스크립트에서 방장 기준 동기화 필요",
@@ -168,7 +168,7 @@ const projects = {
        "https://github.com/Wanghyesung/NoMorePotion/commit/12f39ede"
       ],
       "note": "커밋 12f39ed · 타이머에 취소 토큰 연결 추가, 풀 오브젝트에 반납 토큰 추가, 팀원의 포션 코드(PotionDetector · PotionMover)에 적용",
-      "code": "// 수정 전: 예약에 취소 수단이 없음 → 먼저 반납된 뒤 재사용 중인 포션을 옛 예약이 반납\nTimeManager.Instance.Schedule(lifetime, () =>\n{\n    ...\n});\n\n// 수정 후: 이번 사용분 토큰 → 먼저 반납되거나 파괴되면 예약 취소\nTimeManager.Instance.Schedule(releaseDelay, () =>\n{\n    if (PoolManager.Instance == null) // 씬 종료 등으로 PoolManager가 먼저 사라진 경우\n        return;\n    ...\n}, PoolManager.GetReleaseToken(gameObject));\n\n// 반복 공격 대기도 같은 토큰으로 → 반납되면 반복 공격 중단\nbool cancelled = await UniTask.Delay(TimeSpan.FromSeconds(nextAttackDelay),\n        cancellationToken: PoolManager.GetReleaseToken(gameObject))\n    .SuppressCancellationThrow();\nif (cancelled)\n    return;"
+      "code": "// 수정 전: 예약에 취소 수단이 없음 → 반납돼도 예약이 남아 재사용된 오브젝트에 영향을 줄 수 있음\nTimeManager.Instance.Schedule(lifetime, () =>\n{\n    ...\n});\n\n// 수정 후: 이번 사용분 토큰 → 먼저 반납되거나 파괴되면 예약 취소\nTimeManager.Instance.Schedule(releaseDelay, () =>\n{\n    if (PoolManager.Instance == null) // 씬 종료 등으로 PoolManager가 먼저 사라진 경우\n        return;\n    ...\n}, PoolManager.GetReleaseToken(gameObject));\n\n// 반복 공격 대기도 같은 토큰으로 → 반납되면 반복 공격 중단\nbool cancelled = await UniTask.Delay(TimeSpan.FromSeconds(nextAttackDelay),\n        cancellationToken: PoolManager.GetReleaseToken(gameObject))\n    .SuppressCancellationThrow();\nif (cancelled)\n    return;"
      }
     ],
     "imgs": [
@@ -663,7 +663,8 @@ const projects = {
       "w": 1600,
       "h": 563
      }
-    ]
+    ],
+    "link": "https://velog.io/@jinnnyjin/UnityC-멀티-인게임에서-나갈-때-SetProperties-에러이슈PhotonPUN2"
    },
    {
     "title": "방 입장 · 생성 실패 후 로비 요청이 모두 막힘",
@@ -719,12 +720,13 @@ const projects = {
       "w": 766,
       "h": 294
      }
-    ]
+    ],
+    "link": "https://velog.io/@jinnnyjin/UnityC-방-입장생성-실패-후-로비-요청이-모두-무시되는-이슈Photon-PUN2"
    },
    {
     "title": "풀에서 생성된 늑대가 'Follow' 상태를 찾지 못함 (풀 경로의 초기화 순서)",
     "s": [
-     "몬스터(밤 웨이브 · 필드)를 네트워크 풀로 생성하도록 바꾼 뒤, 늑대가 **추적 상태를 찾지 못하는** 오류",
+     "몬스터(밤 웨이브 · 필드)를 네트워크 풀로 생성하도록 바꾼 뒤, 늑대가 **무리를 따라가는 상태(Follow)를 찾지 못하는** 오류",
      "몬스터 코드(팀원 담당)는 그대로이고 **생성 경로만** 바뀐 뒤 생김"
     ],
     "h": [
@@ -740,14 +742,14 @@ const projects = {
        "상태 등록은 Start에 있었는데, Start는 다음 프레임 직전에야 호출됨"
       ]
      ],
-     "원인: 풀 경로에서는 **AI 시작이 Start보다 먼저** 일어나, 아직 등록되지 않은 추적 상태로 전환을 시도"
+     "원인: 풀 경로에서는 **AI 시작이 Start보다 먼저** 일어나, 아직 등록되지 않은 Follow 상태로 전환을 시도"
     ],
     "f": [
      "상태 등록 호출을 Start에서 **Awake 끝으로 이동** (팀원 코드 3줄 변경) → 켜지는 순간 이미 등록됨",
-     "결과: 풀로 생성한 늑대도 바로 추적 상태로 전환"
+     "결과: 풀로 생성한 늑대도 에러 없이 AI 시작"
     ],
     "limit": [
-     "‘재사용할 때는 초기화 함수가 다시 불리지 않으니, 매번 할 초기화는 풀에서 꺼낼 때’라는 규칙이 풀 코드 주석에만 있어 팀원 코드에 전달되지 않음 → 풀 대상 프리팹 체크리스트로 팀에 공유 필요"
+     "원인인 풀 경로의 순서는 그대로 두고 늑대 코드만 고침 → Start에서 준비하는 다른 프리팹을 풀로 생성하면 같은 문제가 생길 수 있어, 풀 사용법에 ‘풀에서 꺼냄 알림이 Start보다 먼저 불리므로 Start에 의존하는 준비는 Awake로’를 남겨야 함"
     ],
     "code": [
      {
@@ -768,7 +770,8 @@ const projects = {
       "w": 797,
       "h": 429
      }
-    ]
+    ],
+    "link": "https://velog.io/@jinnnyjin/UnityC-오브젝트-풀링-시-Start보다-OnPhotonInstantiate가-먼저-실행되는-이슈PhotonPUN2"
    },
    {
     "title": "알림창 강제 종료 시 DOTween IndexOutOfRangeException",
