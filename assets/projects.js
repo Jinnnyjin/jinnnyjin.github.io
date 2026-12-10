@@ -2785,9 +2785,10 @@ const projects = {
    ],
    [
     "YouTube 플레이 영상",
-    null
+    "https://www.youtube.com/watch?v=ye1JCvihxwI"
    ]
   ],
+  "video": "ye1JCvihxwI",
   "role": "팀장 · 아이템 시스템 & 네트워크 동기화",
   "pdf": "pdf/infectstella.pdf",
   "thumb": "img/infectstella/card.webp"
