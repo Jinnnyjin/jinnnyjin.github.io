@@ -8,6 +8,7 @@
   --navy:#111827; --navy-2:#1F2937; --navy-line:#334155; --on-navy:#EEF1F5; --on-navy-soft:#A9B4C4;
   --code-kw:#6FA8FF; --code-type:#4EC9B0; --code-str:#E0A07E; --code-com:#86B26E; --code-num:#C3A6F0; --code-fn:#DCDCAA; --code-punc:#A9B4C4;
   --img-bg:#FFFFFF; /* 투명 배경 다이어그램은 흰 바탕 기준이라 다크 모드에서도 흰 바탕 유지 */
+  --overlay:rgba(8,11,17,.88); /* 이미지 팝업 뒤 어두운 배경 (두 모드 공통) */
   --shadow:rgba(17,24,39,.22);
   --sans:'Noto Sans KR',system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
@@ -476,6 +477,19 @@ ul.b>li:has(>.rq:first-child){list-style:none;margin-left:-20px}
 .figs a{display:block}
 .figs img,.figs video{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);background:var(--img-bg)}
 .figs figcaption{font-size:13px;line-height:1.55;color:var(--muted)}
+.figs a[href]{cursor:zoom-in}
+/* 이미지 팝업: 화면 전체를 어둡게 덮고 가운데에 이미지(최대 92vw × 85vh, 비율 유지) + 캡션 */
+html.lb-open{overflow:hidden}
+.lightbox{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:var(--on-navy);overflow:hidden}
+.lightbox::backdrop{background:var(--overlay)}
+.lightbox[open]{display:flex;align-items:center;justify-content:center}
+.lb-fig{margin:0;width:100%;height:100%;padding:56px 4vw 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.lb-fig img{display:block;max-width:92vw;max-height:min(85vh,calc(100dvh - 150px));width:auto;height:auto;object-fit:contain;border-radius:10px;background:var(--img-bg);cursor:default}
+.lb-fig figcaption{max-width:min(92vw,820px);font-size:14px;line-height:1.6;text-align:center;color:var(--on-navy)}
+.lb-fig figcaption[hidden]{display:none}
+.lb-x{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:1;width:48px;height:48px;border-radius:50%;border:1px solid var(--navy-line);background:var(--navy-2);color:var(--on-navy);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.lb-x:hover{background:var(--navy-line)}
+.lb-x:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .next{display:flex;flex-wrap:wrap;gap:12px;padding-top:8px;border-top:1px solid var(--ink)}
 .next a{flex:1 1 280px;padding:22px 24px;border:1px solid var(--ink);border-radius:16px;display:flex;flex-direction:column;gap:6px}
 .next a:hover{background:var(--fill)}
