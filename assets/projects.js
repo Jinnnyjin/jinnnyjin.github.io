@@ -832,6 +832,21 @@ const projects = {
   "video": "lpqhrr2Qu8g",
   "role": "부팀장 · 멀티 동기화 · 세이브/로드",
   "pdf": "pdf/nomorepotion.pdf",
+  "kind": "Unity",
+  "tags": [
+   "C#",
+   "Photon PUN2",
+   "Firebase",
+   "UniTask",
+   "R3"
+  ],
+  "cardMeta": "팀 4인 · 부팀장 · 2026.11 – 진행 중 (5주)",
+  "cardRole": "네트워크 흐름 · 멀티 동기화 · 세이브/로드 · UI",
+  "cardScope": [
+   "타이틀부터 게임 시작까지: 로그인 · 로비 · 방 생성 · 대기실 UI와 로직",
+   "멀티 동기화: 네트워크 오브젝트 풀링 · 게임 시간 동기화",
+   "싱글 세이브/로드"
+  ],
   "thumb": "img/nomorepotion/card.webp",
   "hero": {
    "src": "img/nomorepotion/card.webp",
@@ -1427,6 +1442,17 @@ const projects = {
   "video": "sN9aghAYg_8",
   "role": "전체 설계·구현",
   "pdf": "pdf/dungeon.pdf",
+  "kind": "Unity",
+  "tags": [
+   "C#"
+  ],
+  "cardMeta": "개인 1인 · 2026.08 – 09 (2주)",
+  "cardRole": "기획 · 설계 · 구현 전담",
+  "cardScope": [
+   "몬스터 추적: 다익스트라 거리장",
+   "절차적 던전 생성: 랜덤 워크 + BFS",
+   "SO 이벤트 채널(옵저버 패턴)"
+  ],
   "thumb": "img/dungeon/card.webp"
  },
  "monster": {
@@ -1845,7 +1871,20 @@ const projects = {
    "h": 460
   },
   "role": "몬스터 시스템 전담",
-  "pdf": "pdf/monster.pdf"
+  "pdf": "pdf/monster.pdf",
+  "thumb": "img/monster/title.webp",
+  "kind": "Unity",
+  "tags": [
+   "C#",
+   "Git"
+  ],
+  "cardMeta": "팀 4인 · 2026.08 (1주) + 개인 리팩토링",
+  "cardRole": "몬스터 시스템 전담",
+  "cardScope": [
+   "몬스터 AI 이동(추적 + 분리)",
+   "원거리·대시·투사체 스킬, 애니메이션·사운드 연동",
+   "팀 구조 변경(SO 데이터, BSObj, IStat)에 맞춘 리팩토링"
+  ]
  },
  "infectstella": {
   "title": "InfectStella",
@@ -2794,6 +2833,19 @@ const projects = {
   "video": "ye1JCvihxwI",
   "role": "팀장 · 아이템 시스템 & 네트워크 동기화",
   "pdf": "pdf/infectstella.pdf",
+  "kind": "Unity",
+  "tags": [
+   "C#",
+   "Photon PUN2",
+   "Editor Scripting"
+  ],
+  "cardMeta": "팀 3인 · 팀장 · 2026.10 (2주)",
+  "cardRole": "아이템 시스템 & 네트워크 동기화",
+  "cardScope": [
+   "아이템 네트워크 동기화: 물리 동기화 · 생성/제거 처리",
+   "아이템 구조: 컴포넌트 분리 · 상태 FSM · 데이터 SO",
+   "아이템 제작 에디터 툴: 콜라이더 자동 생성 · 아이콘 캡처"
+  ],
   "thumb": "img/infectstella/card.webp"
  }
 };

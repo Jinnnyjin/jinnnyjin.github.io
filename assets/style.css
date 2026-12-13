@@ -163,41 +163,39 @@ img,video,iframe{max-width:100%}
 .to-top.show{opacity:1;transform:none;pointer-events:auto}
 @media (min-width:700px){.to-top{right:32px;bottom:32px}}
 
-/* ---------- 포트폴리오 목록 ---------- */
-.plist{display:flex;flex-direction:column;border-top:2px solid var(--ink)}
-.prow-h,.prow>button{display:grid;grid-template-columns:64px minmax(0,3fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1.8fr) 40px;gap:16px;align-items:center}
-.prow-h{padding:14px 0;border-bottom:1px solid var(--ink);font-size:13px;font-weight:500;color:var(--muted)}
-.prow{border-bottom:1px solid var(--ink)}
-.prow>button{width:100%;padding:28px 0;background:transparent;border:0;color:inherit;font-family:inherit;text-align:left;cursor:pointer;transition:background .2s,padding .2s}
-.prow>button:hover{background:var(--fill)}
-.prow>button[aria-expanded="true"]{background:var(--accent);color:var(--on-accent);padding-inline:16px}
-.prow .no{font-size:15px;font-weight:500}
-.prow .tt{font-size:clamp(22px,2.3vw,30px);line-height:1.25;font-weight:900;letter-spacing:-.03em;overflow-wrap:normal}
-.prow .c{font-size:15px;line-height:1.5}
-.prow .sign{font-size:26px;text-align:right}
-.prow .lbl{display:none}
-@media (max-width:900px){
-  .prow-h{display:none}
-  .prow>button{grid-template-columns:40px 1fr 32px;row-gap:6px;padding:22px 0}
-  .prow .tt{grid-column:2;font-size:24px}
-  .prow .sign{grid-column:3;grid-row:1}
-  .prow .c{grid-column:2}
-  .prow .lbl{display:inline;color:var(--muted);margin-right:6px}
-  .prow>button[aria-expanded="true"] .lbl{color:var(--on-accent)}
-}
-.pbody{display:flex;flex-wrap:wrap;gap:32px 40px;padding:12px 0 44px 80px}
-.pbody[hidden]{display:none}
-@media (max-width:900px){.pbody{padding:12px 0 36px}}
-.pbody .media{flex:1 1 520px;min-width:0;aspect-ratio:16/9;background:var(--navy);border-radius:4px;overflow:hidden}
-.pbody .media img,.pbody .media iframe{display:block;width:100%;height:100%;border:0;object-fit:cover}
-.pbody .info{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:20px}
-/* 한 줄 소개: IBM Plex Sans KR (portfolio.html에서 불러옴) */
-.pbody .info p{margin:0;font-family:'IBM Plex Sans KR',var(--sans);font-size:17px;line-height:1.7;font-weight:500;letter-spacing:-.01em}
-.pbody dl{margin:0;display:grid;grid-template-columns:88px 1fr;row-gap:10px;column-gap:12px;font-size:15px;line-height:1.6;padding-top:16px;border-top:1px solid var(--ink)}
-.pbody dt{font-weight:500;color:var(--muted)}
-.pbody dd{margin:0}
-.pbody dd ul{margin:0;padding-left:18px}
-.pbody .btn{border-radius:4px}
+/* ---------- 포트폴리오 목록 (카드 그리드) ---------- */
+.pfilter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.pfilter button{min-height:40px;padding:8px 18px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s}
+.pfilter button:hover{border-color:var(--ink)}
+.pfilter button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+@media (max-width:768px){.pgrid{grid-template-columns:minmax(0,1fr);gap:24px}}
+.pcard{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pcard[hidden]{display:none}
+.pc-img{position:relative;display:block;aspect-ratio:16/9;background:var(--navy);overflow:hidden}
+.pc-img img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.pc-go{position:absolute;right:12px;bottom:12px;padding:8px 14px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:14px;font-weight:700;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s}
+.pc-img:hover .pc-go,.pc-img:focus-visible .pc-go{opacity:1;transform:none}
+.pc-img:hover img{transform:scale(1.03)}
+@media (hover:none){.pc-go{opacity:1;transform:none}}
+.pc-body{flex:1;display:flex;flex-direction:column;gap:12px;padding:24px 28px 20px}
+@media (max-width:480px){.pc-body{padding:20px 20px 16px}}
+.pc-tags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.pc-tags li{padding:3px 10px;border:1px solid var(--line);border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.5;color:var(--muted)}
+.pc-tags li.kind{border-color:var(--ink);color:var(--ink);font-weight:500}
+.pc-tags li.kind.unity{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.pc-tt{margin:4px 0 0;font-size:clamp(22px,2.2vw,28px);line-height:1.25;font-weight:900;letter-spacing:-.03em}
+.pc-tt a:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.pc-meta{margin:0;font-size:13px;color:var(--muted)}
+.pc-role{margin:0;font-size:16px;font-weight:700;line-height:1.5}
+.pc-scope{margin:0;padding-left:18px;font-size:15px;line-height:1.65;color:var(--ink-2)}
+.pc-scope li+li{margin-top:2px}
+.pc-foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.pc-btns{display:flex;flex-wrap:wrap;gap:8px}
+.pc-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border:1px solid var(--ink);border-radius:8px;font-size:14px;font-weight:700;transition:background .15s}
+.pc-btn:hover{background:var(--fill)}
+.pc-doc{margin-left:auto;font-size:13px;font-weight:500;color:var(--link)}
+.pc-doc:hover{text-decoration:underline;text-underline-offset:4px}
 
 /* ---------- 이력서 ---------- */
 .rcols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
