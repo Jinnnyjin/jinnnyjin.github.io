@@ -14,7 +14,6 @@ const SITE = {
   order: ["nomorepotion", "infectstella", "dungeon", "monster"]
 };
 const ICON = {
-  home: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>',
   code: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13.5 5-3 14"/></svg>',
   game: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 11v3"/><path d="M6 12.5h3"/><path d="M15.5 12h.01"/><path d="M17.5 14h.01"/></svg>',
   play: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9.5 5 2.5-5 2.5z"/></svg>',
@@ -34,8 +33,7 @@ const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>
 function siteHeader(root, current){
   const item = (href, label, key) => `<a href="${root}${href}"${current === key ? ' aria-current="page"' : ""}>${label}</a>`;
   return `<header class="site-h"><div class="wrap nav">
-    <a class="logo" href="${root}index.html" title="홈으로"${current === "home" ? ' aria-current="page"' : ""}><i>${ICON.home}</i><b>JinnnyJin <span>포트폴리오</span></b></a>
-    <nav class="menu" aria-label="주요 메뉴">${item("portfolio.html","포트폴리오","portfolio")}${item("resume.html","이력서","resume")}${item("coverletter.html","자기소개서","coverletter")}<a class="cta" href="${root}index.html#contact">연락처</a></nav>
+    <nav class="menu" aria-label="주요 메뉴">${item("index.html","홈","home")}${item("portfolio.html","포트폴리오","portfolio")}${item("resume.html","이력서·자기소개서","resume")}<a class="cta" href="${root}index.html#contact">연락처</a></nav>
   </div></header>`;
 }
 

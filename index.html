@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612130">
+<link rel="stylesheet" href="assets/style.css?v=202612138">
 <script>
 // 예전 주소(index.html#dungeon 등)로 들어오면 개별 상세 페이지로 보낸다
 (function(){ const moved = ["nomorepotion","dungeon","monster","infectstella"]; const h = location.hash.slice(1); if (moved.includes(h)) location.replace("projects/" + h + ".html"); })();
@@ -18,6 +18,7 @@
 <div id="hdr"></div>
 
 <main>
+  <!-- 첫 화면: 왼쪽 이름·직군·엔진·언어, 오른쪽 문구 + 강조 키워드 + 관련 근거. 두 칸이 같은 높이에서 시작 -->
   <section class="wrap hero" aria-label="소개">
     <div class="hero-top">
       <h1>진희진</h1>
@@ -27,13 +28,16 @@
       </dl>
     </div>
     <div class="hero-main">
-      <p class="headline">기획을 이해하고,<br><span class="hl"><span class="rot" id="rot" aria-live="polite">확장 가능한 구조</span></span>로 옮기는<br>게임 프로그래머입니다.</p>
-      <ul class="chips" id="chips" aria-label="강점"></ul>
+      <p class="headline">기획을 이해하고,<br><span class="hl"><span class="rot" id="rot">확장 가능한 구조</span></span>로 옮기는<br>게임 프로그래머입니다.</p>
+      <ul class="chips" id="chips" aria-label="강조 키워드"></ul>
+      <div class="evh" id="evh">관련 근거</div>
+      <div class="ev" id="ev" aria-live="polite"></div>
     </div>
   </section>
 
-  <section class="wrap" aria-roledescription="carousel" aria-label="대표 프로젝트">
-    <div class="slides" id="slides">
+  <section class="wrap feat" aria-labelledby="feat-h">
+    <div class="shd"><h2 id="feat-h">대표 프로젝트</h2><a href="portfolio.html">전체 보기 →</a></div>
+    <div class="slides" id="slides" aria-roledescription="carousel" aria-label="대표 프로젝트">
       <div class="stage" id="stage"></div>
       <div class="sctl">
         <div class="dots" role="group" aria-label="슬라이드 선택" id="dots"></div>
@@ -47,13 +51,20 @@
     </div>
   </section>
 
-  <section class="wrap docs" aria-labelledby="docs-h">
-    <h2 id="docs-h">지원 서류</h2>
-    <nav aria-label="지원 서류 목록">
-      <a class="drow" href="portfolio.html"><span class="n">01</span><span class="t">포트폴리오</span><span class="d">참여한 프로젝트와 기술 문서.</span><span class="arr" aria-hidden="true">→</span></a>
-      <a class="drow" href="resume.html"><span class="n">02</span><span class="t">이력서</span><span class="d">경력, 기술 스택, 교육.</span><span class="arr" aria-hidden="true">→</span></a>
-      <a class="drow" href="coverletter.html"><span class="n">03</span><span class="t">자기소개서</span><span class="d">강점, AI 활용, 협업 방식, 개발자가 된 이유.</span><span class="arr" aria-hidden="true">→</span></a>
-    </nav>
+  <!-- 경력 · 교육 요약 (자세한 내용은 resume.html) -->
+  <section class="wrap hres" aria-labelledby="res-h">
+    <div class="shd"><h2 id="res-h">경력 · 교육</h2><a href="resume.html">자세한 이력과 자기소개서 보기 →</a></div>
+    <div class="rbox">
+      <ul class="rl">
+        <li><span class="k edu">교육</span><div><b>AI를 활용한 메타버스 Unity 게임 부트캠프</b><small>디벨로켓에듀 · 2026.06 – 2026.12 수료 예정 · 기업 프로젝트 과정</small></div></li>
+        <li><span class="k">경력</span><div><b>[회사 A] 마케팅팀 사원</b><small>2023.10 – 2025.12 · Python 업무 자동화 도구 제작</small></div></li>
+        <li><span class="k">학력</span><div><b>부산외국어대학교 외교 전공</b><small>2017.03 – 2021.07 · 부전공 지능형IT융합</small></div></li>
+      </ul>
+      <div class="rr">
+        <h3>기술 스택 · 주력</h3><ul class="tg"><li class="m">Unity</li><li class="m">C#</li></ul>
+        <h3>사용 경험</h3><ul class="tg"><li>Photon PUN2</li><li>Firebase</li><li>UniTask</li><li>R3</li><li>DOTween</li><li>Editor Scripting</li><li>Git</li></ul>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -73,27 +84,45 @@
   </div>
 </footer>
 
-<script src="assets/projects.js?v=202612130"></script>
-<script src="assets/site.js?v=202612130"></script>
+<script src="assets/projects.js?v=202612138"></script>
+<script src="assets/site.js?v=202612138"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("", "home");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// 강조 문구: 칩을 누르거나 자동으로 돌아간다
-const words = ["플레이 가능한 빌드", "확장 가능한 구조", "반복을 줄이는 툴", "읽기 쉬운 문서"];
-let w = 1, wTimer = null;
+// 강조 키워드: 누를 때만 문구 속 단어와 관련 근거(이미지 · 한 문장 · 링크)가 바뀐다. 기본은 "확장 가능한 구조"
+// 근거가 아직 없는 키워드(ev: null)는 관련 근거 칸을 숨긴다
+const KEYS = [
+  { w: "플레이 가능한 빌드", ev: { t: "3개 프로젝트의 플레이 영상을 공개했고, NoMorePotion과 InfectStella는 itch.io에서 바로 플레이할 수 있습니다.",
+      img: "img/infectstella/title.webp", cap: "InfectStella 타이틀", links: [["itch.io에서 플레이", SITE.links[1][1], true], ["플레이 영상", SITE.links[2][1], true]] } },
+  { w: "확장 가능한 구조", ev: { t: "뱀파이어 서바이벌류에서 스킬을 공용 데이터 → 몬스터 전용 부모 → 개별 스킬로 나눠, 새 스킬을 추가해도 Monster.cs를 고치지 않게 했습니다.",
+      img: "img/monster/skill-data.webp", cap: "스킬 구조도", links: [["기술 문서 보기", "projects/monster.html"]] } },
+  { w: "반복을 줄이는 툴", ev: { t: "InfectStella에서 아이템을 추가할 때마다 하던 콜라이더 생성과 아이콘 캡처를 에디터 메뉴로 묶어, 아이템 8종 아이콘을 같은 각도로 한 번에 만들었습니다.",
+      img: "img/infectstella/icons-grid.webp", cap: "아이콘 일괄 생성 결과 (8종)", links: [["기술 문서 보기", "projects/infectstella.html"]] } },
+  { w: "읽기 쉬운 문서", ev: null }
+];
+let w = 1;
 const rot = document.getElementById("rot"), chips = document.getElementById("chips");
-chips.innerHTML = words.map((t,k) => `<li><button type="button" aria-pressed="false" data-k="${k}">${t}</button></li>`).join("");
-function setWord(k){
-  w = (k + words.length) % words.length;
-  chips.querySelectorAll("button").forEach((b,i) => b.setAttribute("aria-pressed", i === w));
-  if (reduce) { rot.textContent = words[w]; return; }
-  rot.classList.add("fade");
-  setTimeout(() => { rot.textContent = words[w]; rot.classList.remove("fade"); }, 300);
+const evh = document.getElementById("evh"), ev = document.getElementById("ev");
+chips.innerHTML = KEYS.map((k,i) => `<li><button type="button" aria-pressed="${i === w}" aria-controls="ev" data-k="${i}">${k.w}</button></li>`).join("");
+function drawEv(){
+  const e = KEYS[w].ev;
+  evh.hidden = ev.hidden = !e;
+  if (!e) { ev.innerHTML = ""; return; }
+  ev.classList.toggle("noimg", !e.img);
+  ev.innerHTML = (e.img ? `<figure><img src="${e.img}" alt="${esc(e.cap)}"><figcaption>${esc(e.cap)}</figcaption></figure>` : "")
+    + `<div><p>${esc(e.t)}</p><div class="lk">${e.links.map(([n,u,out]) => `<a href="${u}"${out ? ' target="_blank" rel="noopener"' : ""}>${esc(n)} →</a>`).join("")}</div></div>`;
 }
-chips.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; clearInterval(wTimer); setWord(+b.dataset.k); });
-chips.querySelectorAll("button")[w].setAttribute("aria-pressed", "true");
-if (!reduce) wTimer = setInterval(() => setWord(w + 1), 2400);
+function setWord(k){
+  w = k;
+  chips.querySelectorAll("button").forEach((b,i) => b.setAttribute("aria-pressed", i === w));
+  drawEv();
+  if (reduce) { rot.textContent = KEYS[w].w; return; }
+  rot.classList.add("fade");
+  setTimeout(() => { rot.textContent = KEYS[w].w; rot.classList.remove("fade"); }, 300);
+}
+chips.addEventListener("click", e => { const b = e.target.closest("button"); if (b && +b.dataset.k !== w) setWord(+b.dataset.k); });
+drawEv();
 
 // 대표 프로젝트 슬라이드
 const picks = ["nomorepotion", "dungeon", "infectstella"];
