@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612140">
+<link rel="stylesheet" href="assets/style.css?v=202612145">
 <script>
 // 예전 주소(index.html#dungeon 등)로 들어오면 개별 상세 페이지로 보낸다
 (function(){ const moved = ["nomorepotion","dungeon","monster","infectstella"]; const h = location.hash.slice(1); if (moved.includes(h)) location.replace("projects/" + h + ".html"); })();
@@ -21,6 +21,7 @@
   <!-- 첫 화면: 왼쪽 이름·직군·엔진·언어, 오른쪽 문구 + 강조 키워드 + 관련 근거. 두 칸이 같은 높이에서 시작 -->
   <section class="wrap hero" aria-label="소개">
     <div class="hero-top">
+      <div class="hero-photo"><img src="img/profile/photo.webp" alt="진희진 증명사진" width="600" height="800"></div>
       <h1>진희진</h1>
       <dl>
         <div><dt>직군</dt><dd>게임 클라이언트 프로그래머</dd></div>
@@ -84,8 +85,8 @@
   </div>
 </footer>
 
-<script src="assets/projects.js?v=202612140"></script>
-<script src="assets/site.js?v=202612140"></script>
+<script src="assets/projects.js?v=202612145"></script>
+<script src="assets/site.js?v=202612145"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("", "home");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
