@@ -66,3 +66,44 @@ function watchHeaderHeight(){
   if (window.ResizeObserver) new ResizeObserver(set).observe(h);
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchHeaderHeight); else watchHeaderHeight();
+
+// 상세 페이지 증빙 이미지(.figs a), 자기소개서 근거 카드 이미지 등: 누르면 같은 화면 위 팝업(<dialog>)으로 크게 보여 준다.
+// 링크 href(원본 파일)는 그대로 두어, 스크립트가 안 돌거나 Ctrl·가운데 클릭이면 예전처럼 원본이 새 탭에서 열린다
+function mountLightbox(root, sel = ".figs a"){
+  if (!window.HTMLDialogElement) return; // <dialog>를 못 쓰는 브라우저는 예전처럼 새 탭
+  const dlg = document.createElement("dialog");
+  dlg.className = "lightbox";
+  dlg.setAttribute("aria-label", "이미지 크게 보기");
+  dlg.innerHTML = `<button type="button" class="lb-x" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <figure class="lb-fig"><img alt=""><figcaption></figcaption></figure>`;
+  document.body.appendChild(dlg);
+  const img = dlg.querySelector("img"), cap = dlg.querySelector("figcaption"), x = dlg.querySelector(".lb-x");
+  let opener = null;
+  root.addEventListener("click", e => {
+    const a = e.target.closest(sel);
+    if (!a || !a.querySelector("img")) return;
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // 새 탭 열기는 그대로
+    e.preventDefault();
+    const src = a.querySelector("img");
+    opener = a;
+    img.src = a.href; img.alt = src.alt;
+    cap.textContent = src.alt; cap.hidden = !src.alt;
+    // 뒤 페이지 스크롤 잠금 (스크롤바가 사라지며 본문이 옆으로 밀리지 않게 그 폭만큼 여백)
+    const sw = innerWidth - document.documentElement.clientWidth;
+    document.documentElement.classList.add("lb-open");
+    if (sw) document.documentElement.style.paddingRight = sw + "px";
+    dlg.showModal();
+    x.focus();
+  });
+  x.addEventListener("click", () => dlg.close());
+  // 이미지 밖 어두운 배경을 누르면 닫기 (이미지·캡션·X 버튼은 제외)
+  dlg.addEventListener("click", e => { if (e.target === dlg || e.target.classList.contains("lb-fig")) dlg.close(); });
+  // Esc는 <dialog>가 기본으로 닫는다. 닫힐 때 잠금 해제 후 눌렀던 이미지로 포커스를 돌려준다
+  dlg.addEventListener("close", () => {
+    document.documentElement.classList.remove("lb-open");
+    document.documentElement.style.paddingRight = "";
+    img.removeAttribute("src");
+    if (opener) opener.focus({ preventScroll: true });
+    opener = null;
+  });
+}

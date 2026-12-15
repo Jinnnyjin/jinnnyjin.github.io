@@ -235,13 +235,14 @@ img,video,iframe{max-width:100%}
 @media (max-width:700px){.rpage{padding-block:24px 80px}}
 /* 섹션 바: 상단바 바로 아래에 고정. 좁으면 가로 스크롤 */
 .sbar{position:sticky;top:var(--hh);z-index:90;background:var(--bg);border-bottom:1px solid var(--line)}
-.sbar .wrap{display:flex;align-items:center;gap:6px;overflow-x:auto;padding-block:10px;scrollbar-width:none}
+.sbar .wrap{display:flex;align-items:center;gap:10px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
 .sbar .wrap::-webkit-scrollbar{display:none}
-.sbar a{flex:none;padding:7px 13px;border-radius:999px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
+/* 묶음: 테두리 안에 이름 라벨 + 세로 구분선 + 링크. 라벨은 링크와 다르게 작고 굵은 회색 글씨, 누를 수 없음 */
+.sbar .sgrp{flex:none;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.sbar .grp{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 12px 0 11px;margin-right:4px;border-right:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--muted);white-space:nowrap;cursor:default;user-select:none}
+.sbar a{flex:none;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
 .sbar a:hover{color:var(--ink);background:var(--fill)}
 .sbar a[aria-current="true"]{background:var(--ink);color:var(--bg);font-weight:700}
-.sbar .grp{flex:none;padding:0 4px 0 12px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
-.sbar .grp:first-child{padding-left:0}
 /* 섹션 바가 있는 페이지: #링크 이동 여백에 섹션 바 높이도 더한다 */
 .rpage [id],.rpage .csec,.rpage .cintro{scroll-margin-top:calc(var(--hh) + var(--sb) + 20px)}
 /* 2단: 왼쪽 프로필 사이드바 + 오른쪽 이력서(경력 · 교육, 주요 프로젝트), 두 칸 높이를 같게. 860px 이하는 사이드바가 위로 */
@@ -331,45 +332,81 @@ img,video,iframe{max-width:100%}
 .acts p{margin:0;font-size:15px;line-height:1.65;color:var(--ink-2);text-wrap:pretty}
 .acts .lnk{align-self:flex-start;font-size:13px;font-weight:700;color:var(--link);text-decoration:underline;text-underline-offset:4px}
 @media (max-width:600px){.acts>li{grid-template-columns:1fr}.acts .when{padding-top:0}}
-/* ---------- 자기소개서 ----------
-   섹션마다 큰 글씨(.big) 한 줄이 결론, 작은 글씨(.why)는 근거. 큰 글씨만 이어 읽어도 내용이 파악되게 크기·굵기 차이를 크게 둔다 */
-.cintro,.csec{padding:36px 40px;border-radius:20px;display:flex;flex-direction:column;gap:16px;min-width:0;scroll-margin-top:calc(var(--hh) + 24px)}
+/* ---------- 자기소개서 ('자소서_근거카드_시안' 기준) ----------
+   섹션마다 작은 라벨(.lbl) → 굵은 주장 1줄(.big) → 근거 카드(.eg) 또는 한 줄 본문(.one) */
+.cintro,.csec{border-radius:20px;display:flex;flex-direction:column;min-width:0}
+.cintro{padding:28px 40px;background:var(--accent);color:var(--on-accent)}
+.csec{padding:36px 40px;background:var(--card);border:1px solid var(--line)}
 @media (max-width:700px){.cintro,.csec{padding:24px 20px}}
-.cintro{background:var(--accent);color:var(--on-accent)}
-.csec{background:var(--card);border:1px solid var(--line)}
-.cmain .lbl{margin:0;display:flex;gap:10px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.cmain .lbl{margin:0;display:flex;gap:10px;font-size:13px;line-height:1.5;font-weight:700;color:var(--muted);letter-spacing:.02em}
 .cmain .lbl span{color:var(--link);font-variant-numeric:tabular-nums}
-.cintro .lbl{color:var(--on-accent)}
-.cmain .big{margin:0;font-size:clamp(24px,2.2vw,28px);line-height:1.45;font-weight:900;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
-.cintro .big{color:var(--on-accent)}
+.cmain .big{margin:12px 0 20px;font-size:clamp(24px,2.2vw,28px);line-height:1.45;font-weight:900;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
+.cintro .big{margin:0;font-size:clamp(19px,1.8vw,22px);line-height:1.45;font-weight:800;color:var(--on-accent)}
+.cmain .note{margin:-8px 0 18px;font-size:15px;line-height:1.7;font-weight:500;color:var(--muted);text-wrap:pretty}
+.cmain .one{margin:-8px 0 0;font-size:16px;line-height:1.75;color:var(--muted);text-wrap:pretty}
+@media (max-width:700px){.cmain .one{font-size:15px}}
+.cmain .sub-h{margin:20px 0 12px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+/* 강점: 한 카드 안에 블록(.pt) 4개. 블록 제목(.pl) → 주장 → 근거, 블록 사이는 얇은 구분선 */
+.cmain .pt{display:flex;flex-direction:column;min-width:0}
+.cmain .lbl+.pt{margin-top:16px}
+.cmain .pt+.pt{margin-top:36px;padding-top:32px;border-top:1px solid var(--line)}
+.cmain .pl{margin:0;font-size:17px;line-height:1.5;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+.cmain .pl span{color:var(--link)}
+/* 보완하고 있는 점 · 개발자가 된 이유: main(예전 자기소개서) 글자 크기 그대로 */
+.cmain .weak{gap:10px}
+.cmain .ck{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.cmain .weak .wt{margin:0;font-size:17px;line-height:1.5;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
 .cmain .why{display:flex;flex-direction:column;gap:8px}
 .cmain .why p{margin:0;font-size:16px;line-height:1.75;font-weight:400;color:var(--muted);text-wrap:pretty}
 @media (max-width:700px){.cmain .why p{font-size:15px}}
-/* 섹션 안쪽 카드 (시안의 강점 · AI · 준비 과정 카드). 크기: 결론 .big 24~28px > 카드 제목 .ct 17~19px > 카드 본문 .cx 15px */
-.cmain .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:4px}
-.cmain .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
-.cmain ol.grid3{padding:0;list-style:none}
-@media (max-width:900px){.cmain .grid2,.cmain .grid3{grid-template-columns:1fr}}
-/* 강점 카드: 3열일 때 카드 폭이 제목 덩어리보다 좁아지면 덩어리 중간에서 줄이 바뀌므로, 1400px 미만에서는 세로로 쌓는다 */
-@media (max-width:1399px){#s1 .grid3{grid-template-columns:1fr}}
-.cmain .cc{padding:20px;background:var(--fill);border-radius:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.cmain .ck{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
-.cmain .ct{margin:0;font-size:19px;line-height:1.45;font-weight:800;letter-spacing:-.015em;color:var(--ink)}
-.cmain .cx{margin:0;font-size:15px;line-height:1.75;font-weight:500;color:var(--muted);text-wrap:pretty}
-/* 큰 글씨 줄바꿈: 의미 덩어리(.ch)는 중간에서 끊기지 않게 묶고, 넓은 화면에서는 덩어리 사이(.br)에서만 줄을 바꾼다.
-   좁은 화면(768px 이하)에서는 .br을 숨겨 덩어리가 이어지다 덩어리 사이에서만 줄이 바뀐다 */
-.cmain .ch{display:inline-block}
-@media (max-width:768px){.cmain .br{display:none}}
-/* 강점 카드 맨 아래 프로젝트 이름: 링크·버튼 모양 없이 작은 회색 글씨 */
-.cmain .cc .pn{margin-top:auto;padding-top:4px;font-size:13px;font-weight:500;color:var(--muted)}
-/* 협업: 테두리 박스 안 문단 (시안 "의견이 달랐던 순간" 박스) */
-.cmain .box{padding:22px 26px;border:1px solid var(--ink);border-radius:14px;gap:10px}
-/* 강점과 보완점: 강점 카드 아래 얇은 구분선 + 보완하고 있는 점. 큰 글씨(.wt)는 강점 카드 제목(.ct 19px)보다 한 단계 작게 */
-.cmain .weak{margin-top:12px;padding-top:24px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
-.cmain .weak .wt{margin:0;font-size:17px;line-height:1.5;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
-/* 개발자가 된 이유: 연도 타임라인 카드 */
-.cmain .tc{padding:20px;border:1px solid var(--ink);border-radius:14px;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;min-width:0}
-.cmain .tc .ct{font-size:17px}
+.cmain .why p.vow{margin-top:10px;font-weight:500;color:var(--ink-2)}
+.cmain .one+.feat,.cmain .one+.eg{margin-top:20px}
+/* 구조도 카드: 이미지 대신 HTML. 작은 상자(태그 모양) + 화살표 글자, 위에서 아래로. 강조 상자만 --accent 배경 */
+.cmain .ei.dia{overflow:visible;display:flex;text-align:center;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px 10px}
+.cmain .dia .dr{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.cmain .dia .dr span{padding:3px 8px;border-radius:6px;background:var(--card);border:1px solid var(--line);font-size:12px;line-height:1.5;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.cmain .dia .dr .hi{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:13px;font-weight:800}
+.cmain .dia .da{font-size:12px;line-height:1.4;font-weight:500;color:var(--muted)}
+.cmain .pdf{justify-self:end;font-size:13px;font-weight:700;color:var(--accent)}
+.cmain .pdf:hover{text-decoration:underline;text-underline-offset:3px}
+/* 근거 카드: 카드가 2장이어도 3열 그대로, 768px 이하 1열 */
+.cmain .eg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:768px){.cmain .eg{grid-template-columns:minmax(0,1fr)}}
+.cmain .ec{min-width:0;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cmain .ei{display:block;aspect-ratio:16/9;width:100%;overflow:hidden;background:var(--fill)}
+.cmain a.ei{cursor:zoom-in}
+.cmain a.ei:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
+.cmain .ei img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.cmain .eb{flex:1;display:flex;flex-direction:column;gap:6px;padding:12px 14px 14px}
+.cmain .et{align-self:flex-start;padding:2px 8px;border-radius:6px;background:var(--accent);color:var(--on-accent);font-size:12px;line-height:1.6;font-weight:700}
+.cmain .ex{margin:0;font-size:15px;line-height:1.7;font-weight:500;color:var(--ink-2);text-wrap:pretty}
+.cmain .eo{margin-top:auto;align-self:flex-end;padding-top:4px;font-size:14px;font-weight:700;color:var(--link)}
+.cmain .eo:hover{text-decoration:underline;text-underline-offset:3px}
+/* 이미지 대신 글 카드 (배경만 회색). 이미지와 같은 16:9, 글이 넘치면 그만큼만 늘어난다. (.doc는 상세 페이지가 쓰는 이름이라 피함) */
+.cmain .etxt{overflow:visible;padding:12px;font-size:12px;line-height:1.5;color:var(--muted)}
+.cmain .etxt b{display:block;margin-top:6px;font-size:13px;color:var(--ink)}
+.cmain .etxt b:first-child{margin-top:0;font-size:15px}
+/* 대표 사례: 어두운 배경, 왼쪽 글 / 오른쪽 이미지. 860px 이하 위아래 */
+.cmain .feat{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;padding:24px;margin-bottom:6px;background:var(--navy);color:var(--on-navy);border:1px solid var(--navy-line);border-radius:14px}
+@media (max-width:860px){.cmain .feat{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.cmain .feat{padding:20px}}
+.cmain .ft{min-width:0;display:flex;flex-direction:column}
+.cmain .fk{font-size:13px;line-height:1.5;font-weight:700;letter-spacing:.02em;color:var(--on-navy-soft)}
+.cmain .fh{margin:6px 0 16px;font-size:22px;line-height:1.4;font-weight:900;letter-spacing:-.02em}
+.cmain .steps{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.cmain .steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;font-size:15px;line-height:1.7;font-weight:500}
+.cmain .steps i{width:28px;height:28px;border-radius:50%;background:var(--navy-2);display:grid;place-items:center;font-size:13px;font-weight:800;font-style:normal;color:var(--accent)}
+.cmain .steps li:last-child i{background:var(--accent);color:var(--on-accent)}
+.cmain .fn{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--navy-line);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cmain .fn b{font-size:44px;line-height:1;font-weight:900;letter-spacing:-.03em;color:var(--accent)}
+.cmain .fn span{font-size:14px;color:var(--on-navy-soft)}
+.cmain .fv{min-width:0;display:grid;gap:10px;align-content:start}
+.cmain .shot{aspect-ratio:16/8;border:1px solid var(--navy-line);border-radius:10px;background:var(--navy-2)}
+.cmain .flog{border:1px solid var(--navy-line);border-radius:10px;padding:10px 12px;font-size:13px}
+.cmain .flog div{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:8px;padding:5px 0;border-top:1px solid var(--navy-2)}
+.cmain .flog div:first-child{border-top:0}
+.cmain .flog small{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--on-navy-soft)}
+.cmain .flog em{font-style:normal;font-weight:700;color:var(--accent);white-space:nowrap}
 /* 자기소개서: 2단 영역 아래 전체 폭. 이력서와는 구분선 없이 여백만 */
 .rpage>.cmain{margin-top:48px;display:flex;flex-direction:column;gap:20px}
 .rend{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:48px}

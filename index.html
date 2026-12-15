@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612145">
+<link rel="stylesheet" href="assets/style.css?v=202612164">
 <script>
 // 예전 주소(index.html#dungeon 등)로 들어오면 개별 상세 페이지로 보낸다
 (function(){ const moved = ["nomorepotion","dungeon","monster","infectstella"]; const h = location.hash.slice(1); if (moved.includes(h)) location.replace("projects/" + h + ".html"); })();
@@ -29,7 +29,7 @@
       </dl>
     </div>
     <div class="hero-main">
-      <p class="headline">기획을 이해하고,<br><span class="hl"><span class="rot" id="rot">확장 가능한 구조</span></span>로 옮기는<br>게임 프로그래머입니다.</p>
+      <p class="headline">기획을 이해하고<br><span class="hl"><span class="rot" id="rot">확장 가능한 구조</span></span>로 옮기는<br>게임 프로그래머입니다.</p>
       <ul class="chips" id="chips" aria-label="강조 키워드"></ul>
       <div class="evh" id="evh">관련 근거</div>
       <div class="ev" id="ev" aria-live="polite"></div>
@@ -85,8 +85,8 @@
   </div>
 </footer>
 
-<script src="assets/projects.js?v=202612145"></script>
-<script src="assets/site.js?v=202612145"></script>
+<script src="assets/projects.js?v=202612164"></script>
+<script src="assets/site.js?v=202612164"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("", "home");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -7,19 +7,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612145">
+<link rel="stylesheet" href="assets/style.css?v=202612164">
 </head>
 <body>
 <div id="hdr"></div>
 <!-- 섹션 바: 상단바 바로 아래에 고정. 스크롤 위치에 따라 지금 섹션을 표시 -->
+<!-- 묶음(.sgrp): 테두리 안에 묶음 이름(.grp, 누를 수 없는 라벨) | 그 묶음의 섹션 링크 -->
 <nav class="sbar" id="sbar" aria-label="이력서 · 자기소개서 섹션"><div class="wrap">
-  <span class="grp">이력서</span>
-  <a href="#exp">경력 · 교육</a><a href="#pj">주요 프로젝트</a>
-  <span class="grp">자기소개서</span>
-  <a href="#s1">강점과 보완점</a><a href="#s2">AI 활용</a><a href="#s3">협업</a><a href="#s4">개발자가 된 이유</a>
+  <div class="sgrp" role="group" aria-label="이력서"><span class="grp" aria-hidden="true">이력서</span><a href="#exp">경력 · 교육</a><a href="#pj">주요 프로젝트</a></div>
+  <div class="sgrp" role="group" aria-label="자기소개서"><span class="grp" aria-hidden="true">자기소개서</span><a href="#cl-strength">강점 · 보완점</a><a href="#cl-ai">AI 활용</a><a href="#cl-goal">포부</a></div>
 </div></nav>
-<!-- 문구 규칙(자기소개서): 섹션마다 큰 글씨(.big) 한 줄이 결론, 그 아래가 근거. 문구는 받은 그대로 쓰고 임의로 고치지 않는다
-     크기 위계: 섹션 결론(.big) > 카드 제목(.ct) > 본문(.why, .cx) -->
 <main class="wrap rpage">
   <h1 class="sr-only">이력서 · 자기소개서</h1>
   <div class="rcols">
@@ -77,94 +74,163 @@
     </div>
   </div>
 
-  <!-- 자기소개서: 사이드바가 있는 2단 영역 밖, 전체 폭 -->
+  <!-- 자기소개서: 사이드바가 있는 2단 영역 밖, 전체 폭. 레이아웃은 '자소서_근거카드_시안' 기준
+       섹션마다 작은 라벨(.lbl) → 굵은 주장 1줄(.big) → 근거 카드(.eg). 문구는 받은 그대로 쓰고 임의로 고치지 않는다
+       근거 카드: 16:9 이미지(위쪽 기준으로 잘림, 누르면 원본 크기 팝업) → 프로젝트 태그 → 캡션 1줄 → (있으면) 오른쪽 아래 링크 -->
   <div class="cmain">
-    <!-- 자기소개서 (문구는 예전 coverletter.html 그대로) -->
-    <section class="cintro" id="cl" aria-labelledby="intro-h">
-      <h2 id="intro-h" class="lbl">자기소개서 · 한 줄 소개</h2>
-      <p class="big"><span class="ch">선택이 결과를 바꾸는 게임처럼,</span> <br class="br"><span class="ch">어떤 구조를 고르느냐가 개발의 결과를 바꾼다고 믿는 프로그래머입니다.</span></p>
+    <section class="cintro" id="cl" aria-label="자기소개서 한 줄 소개">
+      <p class="big">기획을 이해하고 구조로 옮기는 프로그래머입니다.</p>
     </section>
-
-    <!-- 01 강점과 보완점: 강점 카드 3개 가로(모두 같은 색, 맨 아래 프로젝트 이름) → 구분선 → 보완하고 있는 점 -->
-    <section class="csec" id="s1" aria-labelledby="s1-h">
-      <h2 class="lbl" id="s1-h"><span>01</span>강점과 보완점</h2>
-      <div class="grid3">
-        <article class="cc">
-          <span class="ck">강점 1</span>
-          <h3 class="ct"><span class="ch">새 기능을 추가할 때</span> <br class="br"><span class="ch">고칠 곳이 한 곳이 되도록</span> <br class="br"><span class="ch">설계합니다.</span></h3>
-          <p class="cx">기획은 계속 바뀌고 콘텐츠는 계속 늘어나기 때문에, 처음 구현할 때 '다음에 무엇이 추가될지'를 먼저 생각합니다.</p>
-          <span class="pn">InfectStella</span>
-        </article>
-        <article class="cc">
-          <span class="ck">강점 2</span>
-          <h3 class="ct"><span class="ch">반복되는 작업은</span> <br class="br"><span class="ch">도구로 만들어 없앱니다.</span></h3>
-          <p class="cx">손으로 반복하는 작업은 시간이 들 뿐 아니라 실수가 생기기 쉬워서, 반복될 게 보이면 자동화를 고민합니다.</p>
-          <span class="pn">InfectStella</span>
-        </article>
-        <article class="cc">
-          <span class="ck">강점 3</span>
-          <h3 class="ct"><span class="ch">증상을 덮지 않고,</span> <br class="br"><span class="ch">원인을 확인한 뒤에 고칩니다.</span></h3>
-          <p class="cx">원인을 모른 채 고친 버그는 다른 곳에서 다시 나타나기 때문에, 가설을 세우고 하나씩 검증합니다.</p>
-          <span class="pn">NoMorePotion</span>
-        </article>
-      </div>
-      <!-- 보완점: 큰 글씨는 강점 카드 제목(.ct)보다 한 단계 작게 -->
-      <div class="weak">
-        <span class="ck">보완하고 있는 점</span>
-        <h3 class="wt">처음 적용하기까지 시간이 걸리는 편입니다.</h3>
-        <div class="why">
-          <p>이해하지 못한 채 넘어가지 않으려다 보니, 새로운 것을 처음 적용할 때 시간이 더 듭니다.</p>
-          <p>그래서 들은 내용은 바로 기록하고, 공식 문서와 AI로 먼저 확인한 뒤 이해한 대로 시도해 봅니다.</p>
-          <p>팀 프로젝트를 시작할 때 이 점을 먼저 이야기했고, 그 계기로 팀 전체가 '30분 넘게 막히면 바로 묻기'를 규칙으로 정했습니다.</p>
+    <!-- 강점: 한 카드 안에 블록 4개가 얇은 구분선으로 이어진다
+    <!-- 강점: 섹션 바에서는 하나(#cl-strength), 안에는 카드 블록 4개가 차례로
+         강점 1 구조 설계 → 강점 2 에디터 툴 → 강점 3 문서화 → 보완하고 있는 점. 블록마다 작은 라벨 → 주장 → 근거 -->
+    <section class="csec" id="cl-strength" aria-labelledby="cl-strength-h">
+      <h2 class="lbl" id="cl-strength-h"><span>01</span>강점 및 보완점</h2>
+    <div class="pt" id="cl-structure">
+      <h3 class="pl"><span>강점 1</span> · 구조 설계</h3>
+      <p class="big">기능이 늘어나도 기존 코드는 그대로 두도록 설계합니다.</p>
+      <p class="one">새 아이템, 스킬, 이벤트는 파일이나 데이터만 추가하면 되게 만들어 한 곳의 수정이 다른 곳을 깨뜨리지 않게 합니다.</p>
+      <!-- 대표 사례 박스: 사이드바처럼 어두운 배경(--navy), 왼쪽 글 / 오른쪽 이미지, 860px 이하 위아래 -->
+      <div class="feat">
+        <div class="ft">
+          <span class="fk">대표 사례 · NoMorePotion · 팀 4인</span>
+          <h3 class="fh">팀 공용 오브젝트 풀</h3>
+          <ol class="steps">
+            <li><i>1</i><span>흐름 담당으로 팀 전체가 쓸 오브젝트 풀을 설계했습니다</span></li>
+            <li><i>2</i><span>사용법을 코드 주석과 Notion에 정리해 공유했습니다</span></li>
+            <li><i>3</i><span>팀원 3명이 재해 효과와 보스 스킬을 이 풀로 추가했습니다</span></li>
+          </ol>
+          <p class="fn"><b>0줄</b><span>그동안 바뀐 풀 코드</span></p>
+        </div>
+        <div class="fv">
+          <a class="ei shot" href="img/coverletter/pool-usage.webp"><img src="img/coverletter/pool-usage.webp" alt="Notion 풀 사용법 페이지 윗부분: Get, Release, Prewarm 사용법" loading="lazy"></a>
+          <a class="pdf" href="img/coverletter/pool-usage.pdf" target="_blank" rel="noopener">사용법 전체 보기 (PDF 3쪽) →</a>
+          <div class="flog">
+            <div><small>11.17</small><span>블랙홀 재해 효과</span><em>풀 변경 0</em></div>
+            <div><small>11.23</small><span>마왕성 보스 스킬</span><em>풀 변경 0</em></div>
+            <div><small>11.25</small><span>빙하 보스 스킬 (프리팹 연결만)</span><em>풀 변경 0</em></div>
+          </div>
         </div>
       </div>
-    </section>
-
-    <!-- 02 AI 활용: 결론 + 작은 카드 4개 (넓은 화면 2x2) -->
-    <section class="csec" id="s2" aria-labelledby="s2-h">
-      <h2 class="lbl" id="s2-h"><span>02</span>AI 활용 방식</h2>
-      <p class="big"><span class="ch">AI는 확인과 정리, 직접 하기 어려운 작업에 쓰고,</span> <br class="br"><span class="ch">판단과 검증은 직접 합니다.</span></p>
-      <div class="grid2">
-        <div class="cc"><h3 class="ct">최종 확인은 직접 합니다</h3><p class="cx">AI가 만든 결과를 그대로 쓰면 왜 그렇게 동작하는지 설명할 수 없기 때문에, 방향과 최종 확인은 제가 맡습니다.</p></div>
-        <div class="cc"><h3 class="ct">흐름은 단계별로 검토합니다</h3><p class="cx">구현 방법이 떠오르지 않을 때는 흐름을 단계별로 나눠 이 순서가 맞는지 AI와 함께 검토한 뒤 직접 구현하고, 처음 다루는 에디터 API는 예시 코드를 직접 따라 쳐 보며 익힙니다.</p></div>
-        <div class="cc"><h3 class="ct">방향은 직접, 정리와 구현은 함께</h3><p class="cx">NoMorePotion 설계서와 이 포트폴리오도 방향과 문구는 제가 정하고, 정리와 구현은 AI와 함께 진행했습니다.</p></div>
-        <div class="cc"><h3 class="ct">맞는 에셋이 없으면 AI로 만들어 씁니다</h3><p class="cx">NoMorePotion에서 팀원 모두가 괜찮다고 할 UI 에셋을 찾지 못해, AI로 간단한 UI 이미지를 만들어 최종 빌드에 적용했습니다.</p></div>
+      <h3 class="sub-h">다른 프로젝트에서 같은 원칙으로 만든 구조</h3>
+      <div class="eg">
+        <article class="ec">
+          <!-- 구조도: 이미지 대신 HTML. 작은 상자(태그 모양) + 화살표 글자, 위에서 아래로. 강조 상자만 --accent 배경 -->
+          <div class="ei dia" role="img" aria-label="키 안내 UI, 정보창 UI, E키 입력은 IInteractObject 인터페이스만 보고, 진열대, 문 버튼, 탈출 버튼이 이를 구현">
+            <div class="dr"><span>키 안내 UI</span><span>정보창 UI</span><span>E키 입력</span></div>
+            <div class="da">↓ 인터페이스만 봄</div>
+            <div class="dr"><span class="hi">IInteractObject</span></div>
+            <div class="da">↑ 구현</div>
+            <div class="dr"><span>진열대</span><span>문 버튼</span><span>탈출 버튼</span></div>
+          </div>
+          <div class="eb"><span class="et">인터페이스 · InfectStella</span><p class="ex">상호작용 오브젝트를 인터페이스로 묶어 문 버튼을 추가할 때 기존 스크립트를 하나도 고치지 않았습니다</p><a class="eo" href="projects/infectstella.html">기술 문서 →</a></div>
+        </article>
+        <article class="ec">
+          <div class="ei dia" role="img" aria-label="인벤토리, 방 입장 · 클리어가 이벤트 채널(SO)에 Raise하고, 장비 슬롯 UI, 체력바, 사운드는 구독만 추가">
+            <div class="dr"><span>인벤토리</span><span>방 입장 · 클리어</span></div>
+            <div class="da">↓ Raise</div>
+            <div class="dr"><span class="hi">이벤트 채널 (SO)</span></div>
+            <div class="da">↓ 구독만 추가</div>
+            <div class="dr"><span>장비 슬롯 UI</span><span>체력바</span><span>사운드</span></div>
+          </div>
+          <div class="eb"><span class="et">이벤트 채널 · DungeonAdventure</span><p class="ex">발행과 구독을 이벤트 채널로 나눠 장비 슬롯 UI와 체력바를 새 스크립트만으로 붙였습니다</p><a class="eo" href="projects/dungeon.html">기술 문서 →</a></div>
+        </article>
+        <article class="ec">
+          <a class="ei" href="img/coverletter/nmp-guide-wave.webp"><img src="img/coverletter/nmp-guide-wave.webp" alt="팀원이 추가한 튜토리얼용 Guide Wave Table 인스펙터" loading="lazy"></a>
+          <div class="eb"><span class="et">데이터(SO) · NoMorePotion</span><p class="ex">웨이브를 에셋 목록으로 만들어 팀원이 튜토리얼 웨이브를 코드 없이 에셋 하나로 추가했습니다</p><a class="eo" href="projects/nomorepotion.html">기술 문서 →</a></div>
+        </article>
       </div>
-    </section>
+    </div>
 
-    <!-- 03 협업: 결론 + 테두리 박스 안 문단 하나 -->
-    <section class="csec" id="s3" aria-labelledby="s3-h">
-      <h2 class="lbl" id="s3-h"><span>03</span>협업 방식</h2>
-      <p class="big">팀이 같은 그림을 보고 움직이도록 먼저 맞춥니다.</p>
-      <div class="box why">
-        <p>InfectStella에서는 팀장으로 회의 때마다 기획을 구체적으로 정하자고 이끌어, 수치와 역할 분담을 미리 확정하고 2주 동안 큰 틀을 바꾸지 않고 완성했습니다.</p>
-        <p>기획을 구체적으로 정하지 않고 시작한 NoMorePotion에서는 진행 상황이 공유되지 않아 놓치는 일이 생겨, 부팀장으로서 CBT 이후 할 일을 Notion에 팀원별 목록으로 정리해 각자 작업을 가져가는 방식으로 바꿨습니다.</p>
-        <p>담당이 정해지지 않았던 UI는 제가 로비 UI와 HUD의 기본 틀을 먼저 잡아 디자인 기준을 정했고, 팀원들이 이를 바탕으로 뒤이어 UI 작업을 함께 했습니다.</p>
+    <div class="pt" id="cl-tools">
+      <h3 class="pl"><span>강점 2</span> · 에디터 툴</h3>
+      <p class="big">반복되는 작업은 에디터 툴로 만들어 없앱니다.</p>
+      <div class="eg">
+        <article class="ec">
+          <a class="ei" href="img/coverletter/infect-collider-undo.gif"><img src="img/coverletter/infect-collider-undo.gif" alt="아이템 콜라이더 툴 실행 후 실행 취소" loading="lazy"></a>
+          <div class="eb"><span class="et">InfectStella</span><p class="ex">누가 아이템을 추가해도 메뉴 하나로 같은 결과가 나오고 실행 취소로 되돌릴 수 있게 만들었습니다</p><a class="eo" href="projects/infectstella.html">기술 문서 →</a></div>
+        </article>
+        <article class="ec">
+          <a class="ei" href="img/infectstella/icons-grid.webp"><img src="img/infectstella/icons-grid.webp" alt="아이템 8종 아이콘" loading="lazy"></a>
+          <div class="eb"><span class="et">InfectStella</span><p class="ex">아이템 8종 아이콘을 같은 각도로 한 번에 만들었습니다</p><a class="eo" href="projects/infectstella.html">기술 문서 →</a></div>
+        </article>
       </div>
-    </section>
+    </div>
 
-    <!-- 04 개발자가 된 이유: 결론 + 본문 + 연도 타임라인 카드 3개(제목 + 한 줄 설명, 모두 같은 색) -->
-    <section class="csec" id="s4" aria-labelledby="s4-h">
-      <h2 class="lbl" id="s4-h"><span>04</span>개발자가 된 이유</h2>
-      <p class="big">기획한 것이 직접 움직이는 순간이 좋아서 개발자가 되기로 했습니다.</p>
+    <div class="pt" id="cl-docs">
+      <h3 class="pl"><span>강점 3</span> · 문서화</h3>
+      <p class="big">정한 것은 문서로 남겨 팀이 같은 기준으로 움직이게 합니다.</p>
+      <div class="eg">
+        <article class="ec">
+          <a class="ei" href="img/coverletter/nmp-todo.webp"><img src="img/coverletter/nmp-todo.webp" alt="Notion 팀원별 작업 목록" loading="lazy"></a>
+          <div class="eb"><span class="et">NoMorePotion</span><p class="ex">진행 상황 공유가 안 되자 할 일을 팀원별 목록으로 바꿨습니다</p></div>
+        </article>
+        <article class="ec">
+          <a class="ei" href="img/coverletter/nmp-minutes-discord.webp"><img src="img/coverletter/nmp-minutes-discord.webp" alt="디스코드에 회의록을 공유한 화면" loading="lazy"></a>
+          <div class="eb"><span class="et">NoMorePotion</span><p class="ex">기획 초안이 나오기 전 회의 내용을 직접 정리해 디스코드로 공유했습니다</p></div>
+        </article>
+        <article class="ec">
+          <a class="ei" href="img/coverletter/infect-plan.webp"><img src="img/coverletter/infect-plan.webp" alt="Notion 기획 페이지: 코어 루프와 1차 개발 우선순위" loading="lazy"></a>
+          <div class="eb"><span class="et">InfectStella</span><p class="ex">첫 기획 페이지에 코어 루프와 보상 수치, 기능별 담당을 정했고 일정상 텔레포트 비콘 하나만 빼고 2주 안에 그대로 구현했습니다</p></div>
+        </article>
+      </div>
+    </div>
+
+    <!-- 보완하고 있는 점: main(예전 자기소개서)의 문구 · 글자 크기 그대로. 작은 라벨(.ck) → 제목(.wt, 17px) → 본문(.why) -->
+    <div class="pt weak" id="cl-weak">
+      <span class="ck">보완하고 있는 점</span>
+      <h3 class="wt">처음 적용하기까지 시간이 걸리는 편입니다.</h3>
       <div class="why">
-        <p>대학 시절 마인크래프트 서버 매니저로 이벤트와 밸런스를 기획하면서, 필요한 기능을 직접 코드로 만들어 기획이 동작으로 바뀌는 과정에 더 몰입했습니다.</p>
-        <p>마케팅팀에서 2년간 일할 때도 반복 업무를 Python 도구로 자동화해 팀원 3명이 매주 1시간 넘게 쓰던 작업을 30분 안으로 줄였고, 그때 만드는 일이 제게 맞는다는 것을 다시 확인했습니다.</p>
+        <p>이해하지 못한 채 넘어가지 않으려다 보니 새로운 것을 처음 적용할 때 시간이 더 듭니다.</p>
+        <p>그래서 들은 내용은 바로 기록하고 공식 문서와 AI로 먼저 확인한 뒤 이해한 대로 시도해 봅니다.</p>
+        <p>팀 프로젝트를 시작할 때 이 점을 먼저 이야기했고 그 계기로 팀 전체가 '30분 넘게 막히면 바로 묻기'를 규칙으로 정했습니다.</p>
       </div>
-      <ol class="grid3 tl3" aria-label="개발자가 되기까지">
-        <li class="tc"><span class="ck">대학 4학년</span><span class="ct">마인크래프트 서버 매니저</span><span class="cx">확률형 재화 기능 구현</span></li>
-        <li class="tc"><span class="ck">마케팅팀 2년</span><span class="ct">Python 자동화</span><span class="cx">팀원 3명이 매주 1시간 넘게 하던 작업을 30분으로</span></li>
-        <li class="tc"><span class="ck">2026.06</span><span class="ct">게임 개발 부트캠프</span><span class="cx">기업 프로젝트 과정 수료 예정(2026.12)</span></li>
-      </ol>
+    </div>
     </section>
 
+    <section class="csec" id="cl-ai" aria-labelledby="cl-ai-h">
+      <h2 class="lbl" id="cl-ai-h"><span>02</span>AI 활용</h2>
+      <p class="big">AI에게 맡길 때는 '바꾸지 말 것'까지 적고 결과는 직접 플레이해 검증합니다.</p>
+      <p class="note">OX 팩토리 AI 게임 공모전 · 12일 동안 v1에서 v12까지 · 기획 방향, 테스트, 수정 요청 담당</p>
+      <div class="eg">
+        <article class="ec">
+          <a class="ei" href="img/coverletter/ox-autoplace.webp"><img src="img/coverletter/ox-autoplace.webp" alt="v4 배치 화면: 자동 배치 버튼 옆에 기준 표시" loading="lazy"></a>
+          <div class="eb"><span class="et">사례 · 정답이 새는 길 막기</span><p class="ex">AI가 덧붙인 자동 배치가 숨은 정답을 흘릴 수 있어 공개 정보만 쓰고 기준을 화면에 표시하게 바꿨습니다</p></div>
+        </article>
+        <article class="ec">
+          <a class="ei" href="img/coverletter/ox-fallen.webp"><img src="img/coverletter/ox-fallen.webp" alt="v7 쓰러진 궁수: 서 있는 그림을 회전만 함" loading="lazy"></a>
+          <div class="eb"><span class="et">사례 · AI는 암묵적 상식을 모른다</span><p class="ex">쓰러지는 모션을 그림 회전으로 처리해 '회전 · 늘이기 금지'를 적어 다시 요청했고 8종 모두 새 그림으로 바뀌었습니다</p></div>
+        </article>
+        <article class="ec">
+          <div class="ei etxt">
+            <b>요청 한 건마다</b>
+            <b>1. 고칠 범위</b>어디까지 바꿀지 한 줄
+            <b>2. 바꾸지 말 것</b>옆 기능이 깨지지 않게 한 줄
+            <b>3. 150자 안, 치명도 순</b>못 하는 문제 → 추리 → 조작 → 표시
+          </div>
+          <div class="eb"><span class="et">바뀐 요청 작성법</span><p class="ex">같은 실수를 세 번 겪은 뒤 모든 요청에 고칠 범위와 바꾸지 말 것을 함께 적습니다</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="csec" id="cl-goal" aria-labelledby="cl-goal-h">
+      <h2 class="lbl" id="cl-goal-h"><span>03</span>지원동기 및 포부</h2>
+      <p class="big">기획이 동작으로 바뀌는 과정에 끌려 개발을 시작했습니다.</p>
+      <div class="why">
+        <p>대학 시절 마인크래프트 서버 매니저로 이벤트와 밸런스를 기획하며 플러그인 설정을 고치고 확률형 재화 같은 기능은 JavaScript로 직접 만들었습니다.</p>
+        <p>그러다 서버 개발자가 보내 준 플러그인 코드를 보고 제가 짠 스크립트와의 차이를 느껴 개발을 제대로 배워 보고 싶어졌습니다.</p>
+        <p>마케팅팀에서 2년간 일할 때도 팀원 3명이 매일 1시간 넘게 쓰던 반복 업무를 Python 도구로 주 30분으로 줄였고 그 도구를 만드는 시간이 가장 즐거워 게임 개발로 방향을 정했습니다.</p>
+        <!-- 포부: 위 본문과 간격을 조금 더 두고, 본문보다 조금 진하게 -->
+        <p class="vow">제 코드는 묻지 않고도 쓸 수 있게, 반복되는 작업은 툴로 덜어 내, 같이 일하고 싶은 개발자가 되겠습니다.</p>
+      </div>
+    </section>
   </div>
 
   <div class="btns rend"><a class="btn solid" href="portfolio.html">포트폴리오 보기</a><a class="btn" href="#" id="go-top">맨 위로</a></div>
 </main>
 
-<script src="assets/projects.js?v=202612145"></script>
-<script src="assets/site.js?v=202612145"></script>
+<script src="assets/projects.js?v=202612164"></script>
+<script src="assets/site.js?v=202612164"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("", "resume");
 const em = document.getElementById("r-email"), ph = document.getElementById("r-phone");
@@ -203,6 +269,8 @@ document.getElementById("acts").innerHTML = ACTIVITIES.map(a => `<li>
   </div></li>`).join("");
 
 // 섹션 바: 높이를 --sb로 내보내고(사이드바 sticky 위치·#링크 이동 여백), 스크롤 위치에 따라 지금 섹션을 표시
+const OLD_CL = { "#s1": "#cl-strength", "#s2": "#cl-ai", "#s3": "#cl-docs", "#s4": "#cl-goal" };
+if (OLD_CL[location.hash]) { history.replaceState(null, "", OLD_CL[location.hash]); document.querySelector(location.hash).scrollIntoView(); }
 const sbar = document.getElementById("sbar"), track = sbar.firstElementChild;
 const sLinks = [...sbar.querySelectorAll("a")];
 const sSecs = sLinks.map(a => document.getElementById(a.getAttribute("href").slice(1)));
@@ -237,6 +305,8 @@ document.getElementById("go-top").addEventListener("click", e => {
   if (location.hash) history.replaceState(null, "", location.pathname);
 });
 mountToTop();
+// 자기소개서 근거 카드 이미지: 누르면 같은 화면 팝업으로 원본 크기
+mountLightbox(document.querySelector(".cmain"), "a.ei");
 </script>
 </body>
 </html>

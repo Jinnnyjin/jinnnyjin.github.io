@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>자기소개서 · 진희진</title>
 <!-- 자기소개서는 resume.html 아래로 합쳤다. 이미 보낸 링크가 깨지지 않게 resume.html#cl로 넘긴다.
-     예전 섹션 주소(#s1~#s4)는 새 페이지에서도 같은 id라 그대로 이어 준다 -->
+     예전 섹션 주소(#s1~#s4)는 새 섹션 id로 바꿔 이어 준다 (협업 → 문서화) -->
 <script>
 (function(){
-  var h = location.hash, ok = { "#s1":1, "#s2":1, "#s3":1, "#s4":1, "#cl":1 };
-  location.replace("resume.html" + (ok[h] ? h : "#cl"));
+  var map = { "#s1":"#cl-strength", "#s2":"#cl-ai", "#s3":"#cl-docs", "#s4":"#cl-goal",
+    "#cl":"#cl", "#cl-strength":"#cl-strength", "#cl-structure":"#cl-structure", "#cl-tools":"#cl-tools", "#cl-docs":"#cl-docs", "#cl-ai":"#cl-ai", "#cl-weak":"#cl-weak", "#cl-goal":"#cl-goal" };
+  location.replace("resume.html" + (map[location.hash] || "#cl"));
 })();
 </script>
 <meta http-equiv="refresh" content="0; url=resume.html#cl">
