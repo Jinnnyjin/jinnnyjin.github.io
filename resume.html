@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612164">
+<link rel="stylesheet" href="assets/style.css?v=202612167">
 </head>
 <body>
 <div id="hdr"></div>
@@ -78,9 +78,10 @@
        섹션마다 작은 라벨(.lbl) → 굵은 주장 1줄(.big) → 근거 카드(.eg). 문구는 받은 그대로 쓰고 임의로 고치지 않는다
        근거 카드: 16:9 이미지(위쪽 기준으로 잘림, 누르면 원본 크기 팝업) → 프로젝트 태그 → 캡션 1줄 → (있으면) 오른쪽 아래 링크 -->
   <div class="cmain">
-    <section class="cintro" id="cl" aria-label="자기소개서 한 줄 소개">
-      <p class="big">기획을 이해하고 구조로 옮기는 프로그래머입니다.</p>
-    </section>
+    <!-- 자기소개서 제목 블록: 이력서 카드 제목(.rcard h2)과 같은 크기. id="cl"은 예전 링크용 -->
+    <header class="chead" id="cl">
+      <h2>자기소개서</h2>
+    </header>
     <!-- 강점: 한 카드 안에 블록 4개가 얇은 구분선으로 이어진다
     <!-- 강점: 섹션 바에서는 하나(#cl-strength), 안에는 카드 블록 4개가 차례로
          강점 1 구조 설계 → 강점 2 에디터 툴 → 강점 3 문서화 → 보완하고 있는 점. 블록마다 작은 라벨 → 주장 → 근거 -->
@@ -96,19 +97,19 @@
           <span class="fk">대표 사례 · NoMorePotion · 팀 4인</span>
           <h3 class="fh">팀 공용 오브젝트 풀</h3>
           <ol class="steps">
-            <li><i>1</i><span>흐름 담당으로 팀 전체가 쓸 오브젝트 풀을 설계했습니다</span></li>
-            <li><i>2</i><span>사용법을 코드 주석과 Notion에 정리해 공유했습니다</span></li>
-            <li><i>3</i><span>팀원 3명이 재해 효과와 보스 스킬을 이 풀로 추가했습니다</span></li>
+            <li><i>1</i><span>흐름 담당으로 팀 전체가 쓸 오브젝트 풀 설계</span></li>
+            <li><i>2</i><span>프리팹만 넘기면 풀이 자동으로 생기고 초기화는 IPoolable 인터페이스로 받게 해 종류별 등록이나 분기 제거</span></li>
+            <li><i>3</i><span>팀원 3명이 재해 효과와 보스 스킬을 이 풀로 추가</span></li>
           </ol>
-          <p class="fn"><b>0줄</b><span>그동안 바뀐 풀 코드</span></p>
         </div>
         <div class="fv">
-          <a class="ei shot" href="img/coverletter/pool-usage.webp"><img src="img/coverletter/pool-usage.webp" alt="Notion 풀 사용법 페이지 윗부분: Get, Release, Prewarm 사용법" loading="lazy"></a>
-          <a class="pdf" href="img/coverletter/pool-usage.pdf" target="_blank" rel="noopener">사용법 전체 보기 (PDF 3쪽) →</a>
-          <div class="flog">
-            <div><small>11.17</small><span>블랙홀 재해 효과</span><em>풀 변경 0</em></div>
-            <div><small>11.23</small><span>마왕성 보스 스킬</span><em>풀 변경 0</em></div>
-            <div><small>11.25</small><span>빙하 보스 스킬 (프리팹 연결만)</span><em>풀 변경 0</em></div>
+          <!-- 구조도: 아래 카드 구조도와 같은 방식(HTML 상자 + 화살표 글자), 어두운 배경에 맞춘 색 -->
+          <div class="dia fdia" role="img" aria-label="블랙홀 재해 효과, 마왕성 보스 스킬, 빙하 보스 스킬은 Get / Release만 호출하고, PoolManager(로컬)와 NetPool(네트워크)은 필요할 때만 IPoolable로 꺼낼 때 · 반납할 때 초기화">
+            <div class="dr"><span>블랙홀 재해 효과</span><span>마왕성 보스 스킬</span><span>빙하 보스 스킬</span></div>
+            <div class="da">↓ Get / Release만 호출</div>
+            <div class="dr"><span class="hi">PoolManager (로컬)</span><span class="hi">NetPool (네트워크)</span></div>
+            <div class="da">↓ 필요할 때만</div>
+            <div class="dr"><span>IPoolable: 꺼낼 때 · 반납할 때 초기화</span></div>
           </div>
         </div>
       </div>
@@ -162,12 +163,12 @@
       <p class="big">정한 것은 문서로 남겨 팀이 같은 기준으로 움직이게 합니다.</p>
       <div class="eg">
         <article class="ec">
-          <a class="ei" href="img/coverletter/nmp-todo.webp"><img src="img/coverletter/nmp-todo.webp" alt="Notion 팀원별 작업 목록" loading="lazy"></a>
-          <div class="eb"><span class="et">NoMorePotion</span><p class="ex">진행 상황 공유가 안 되자 할 일을 팀원별 목록으로 바꿨습니다</p></div>
+          <a class="ei" href="img/coverletter/pool-usage.webp"><img src="img/coverletter/pool-usage.webp" alt="Notion 풀 사용법 페이지 윗부분: Get, Release, Prewarm 사용법" loading="lazy"></a>
+          <div class="eb"><span class="et">NoMorePotion</span><p class="ex">만든 구조는 사용법을 Notion과 주석으로 남겨, 팀원 3명이 묻지 않고 가져다 썼습니다</p><a class="eo" href="img/coverletter/pool-usage.pdf" target="_blank" rel="noopener">사용법 전체 보기 (PDF) →</a></div>
         </article>
         <article class="ec">
-          <a class="ei" href="img/coverletter/nmp-minutes-discord.webp"><img src="img/coverletter/nmp-minutes-discord.webp" alt="디스코드에 회의록을 공유한 화면" loading="lazy"></a>
-          <div class="eb"><span class="et">NoMorePotion</span><p class="ex">기획 초안이 나오기 전 회의 내용을 직접 정리해 디스코드로 공유했습니다</p></div>
+          <a class="ei" href="img/coverletter/nmp-todo.webp"><img src="img/coverletter/nmp-todo.webp" alt="Notion 팀원별 작업 목록" loading="lazy"></a>
+          <div class="eb"><span class="et">NoMorePotion</span><p class="ex">진행 상황 공유가 안 되자 할 일을 팀원별 목록으로 바꿨습니다</p></div>
         </article>
         <article class="ec">
           <a class="ei" href="img/coverletter/infect-plan.webp"><img src="img/coverletter/infect-plan.webp" alt="Notion 기획 페이지: 코어 루프와 1차 개발 우선순위" loading="lazy"></a>
@@ -229,8 +230,8 @@
   <div class="btns rend"><a class="btn solid" href="portfolio.html">포트폴리오 보기</a><a class="btn" href="#" id="go-top">맨 위로</a></div>
 </main>
 
-<script src="assets/projects.js?v=202612164"></script>
-<script src="assets/site.js?v=202612164"></script>
+<script src="assets/projects.js?v=202612167"></script>
+<script src="assets/site.js?v=202612167"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("", "resume");
 const em = document.getElementById("r-email"), ph = document.getElementById("r-phone");

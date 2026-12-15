@@ -244,7 +244,7 @@ img,video,iframe{max-width:100%}
 .sbar a:hover{color:var(--ink);background:var(--fill)}
 .sbar a[aria-current="true"]{background:var(--ink);color:var(--bg);font-weight:700}
 /* 섹션 바가 있는 페이지: #링크 이동 여백에 섹션 바 높이도 더한다 */
-.rpage [id],.rpage .csec,.rpage .cintro{scroll-margin-top:calc(var(--hh) + var(--sb) + 20px)}
+.rpage [id],.rpage .csec{scroll-margin-top:calc(var(--hh) + var(--sb) + 20px)}
 /* 2단: 왼쪽 프로필 사이드바 + 오른쪽 이력서(경력 · 교육, 주요 프로젝트), 두 칸 높이를 같게. 860px 이하는 사이드바가 위로 */
 .rcols{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:stretch}
 @media (max-width:860px){.rcols{grid-template-columns:minmax(0,1fr)}}
@@ -334,14 +334,15 @@ img,video,iframe{max-width:100%}
 @media (max-width:600px){.acts>li{grid-template-columns:1fr}.acts .when{padding-top:0}}
 /* ---------- 자기소개서 ('자소서_근거카드_시안' 기준) ----------
    섹션마다 작은 라벨(.lbl) → 굵은 주장 1줄(.big) → 근거 카드(.eg) 또는 한 줄 본문(.one) */
-.cintro,.csec{border-radius:20px;display:flex;flex-direction:column;min-width:0}
-.cintro{padding:28px 40px;background:var(--accent);color:var(--on-accent)}
+/* 자기소개서 제목 블록: 이력서 카드 제목(.rcard h2)과 같은 크기 */
+.chead{display:flex;flex-direction:column;gap:8px;padding:4px 4px 0}
+.chead h2{margin:0;font-size:22px;font-weight:900}
+.csec{border-radius:20px;display:flex;flex-direction:column;min-width:0}
 .csec{padding:36px 40px;background:var(--card);border:1px solid var(--line)}
-@media (max-width:700px){.cintro,.csec{padding:24px 20px}}
+@media (max-width:700px){.csec{padding:24px 20px}}
 .cmain .lbl{margin:0;display:flex;gap:10px;font-size:13px;line-height:1.5;font-weight:700;color:var(--muted);letter-spacing:.02em}
 .cmain .lbl span{color:var(--link);font-variant-numeric:tabular-nums}
 .cmain .big{margin:12px 0 20px;font-size:clamp(24px,2.2vw,28px);line-height:1.45;font-weight:900;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
-.cintro .big{margin:0;font-size:clamp(19px,1.8vw,22px);line-height:1.45;font-weight:800;color:var(--on-accent)}
 .cmain .note{margin:-8px 0 18px;font-size:15px;line-height:1.7;font-weight:500;color:var(--muted);text-wrap:pretty}
 .cmain .one{margin:-8px 0 0;font-size:16px;line-height:1.75;color:var(--muted);text-wrap:pretty}
 @media (max-width:700px){.cmain .one{font-size:15px}}
@@ -367,6 +368,11 @@ img,video,iframe{max-width:100%}
 .cmain .dia .dr span{padding:3px 8px;border-radius:6px;background:var(--card);border:1px solid var(--line);font-size:12px;line-height:1.5;font-weight:700;color:var(--ink-2);white-space:nowrap}
 .cmain .dia .dr .hi{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:13px;font-weight:800}
 .cmain .dia .da{font-size:12px;line-height:1.4;font-weight:500;color:var(--muted)}
+/* 대표 사례 박스 안 구조도: 어두운 배경에 맞춘 색 */
+.cmain .fdia{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px 12px;text-align:center;border:1px solid var(--navy-line);border-radius:10px}
+.cmain .fdia .dr span{background:var(--navy-2);border-color:var(--navy-line);color:var(--on-navy)}
+.cmain .fdia .dr .hi{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.cmain .fdia .da{color:var(--on-navy-soft)}
 .cmain .pdf{justify-self:end;font-size:13px;font-weight:700;color:var(--accent)}
 .cmain .pdf:hover{text-decoration:underline;text-underline-offset:3px}
 /* 근거 카드: 카드가 2장이어도 3열 그대로, 768px 이하 1열 */
@@ -400,7 +406,7 @@ img,video,iframe{max-width:100%}
 .cmain .fn{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--navy-line);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .cmain .fn b{font-size:44px;line-height:1;font-weight:900;letter-spacing:-.03em;color:var(--accent)}
 .cmain .fn span{font-size:14px;color:var(--on-navy-soft)}
-.cmain .fv{min-width:0;display:grid;gap:10px;align-content:start}
+.cmain .fv{min-width:0;display:grid;gap:10px;align-content:stretch}
 .cmain .shot{aspect-ratio:16/8;border:1px solid var(--navy-line);border-radius:10px;background:var(--navy-2)}
 .cmain .flog{border:1px solid var(--navy-line);border-radius:10px;padding:10px 12px;font-size:13px}
 .cmain .flog div{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:8px;padding:5px 0;border-top:1px solid var(--navy-2)}
