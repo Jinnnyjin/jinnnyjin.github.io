@@ -815,7 +815,8 @@ const projects = {
       "w": 1600,
       "h": 662
      }
-    ]
+    ],
+    "link": "https://velog.io/@jinnnyjin/UnityC-UniTask로-DOTween-대기-취소-시-같은-트윈을-두-번-Kill하는-IndexOutOfRange-이슈"
    }
   ],
   "retro": null,
