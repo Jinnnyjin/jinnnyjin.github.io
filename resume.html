@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612172">
+<link rel="stylesheet" href="assets/style.css?v=202612173">
 </head>
 <body>
 <div id="hdr"></div>
@@ -15,7 +15,7 @@
 <!-- 묶음(.sgrp): 테두리 안에 묶음 이름(.grp, 누를 수 없는 라벨) | 그 묶음의 섹션 링크 -->
 <nav class="sbar" id="sbar" aria-label="이력서 · 자기소개서 섹션"><div class="wrap">
   <div class="sgrp" role="group" aria-label="이력서"><span class="grp" aria-hidden="true">이력서</span><a href="#exp">경력 · 교육</a><a href="#pj">주요 프로젝트</a></div>
-  <div class="sgrp" role="group" aria-label="자기소개서"><span class="grp" aria-hidden="true">자기소개서</span><a href="#cl-about">About Me</a><a href="#cl-strength">강점 · 보완점</a><a href="#cl-goal">지원동기 · 포부</a><a href="#cl-ai">AI 활용</a></div>
+  <div class="sgrp" role="group" aria-label="자기소개서"><span class="grp" aria-hidden="true">자기소개서</span><a href="#cl-about">About Me</a><a href="#cl-strength">강점 · 보완점</a><a href="#cl-goal">지원동기 · 포부</a></div>
 </div></nav>
 <main class="wrap rpage">
   <h1 class="sr-only">이력서 · 자기소개서</h1>
@@ -84,9 +84,15 @@
     <section class="csec" id="cl-about" aria-labelledby="cl-about-h">
       <h2 class="lbl" id="cl-about-h"><span>01</span>About Me</h2>
       <p class="big">기획을 이해하는 것이 프로그래밍의 시작이라고 믿는 개발자입니다.</p>
-      <div class="why">
-        <p>기획을 이해한다는 것은 기획서에서 앞으로 바뀌거나 늘어날 부분을 읽어 내는 것이라고 생각합니다. 게임이 나아갈 방향을 알아야 그 방향을 지킬 구조를 세울 수 있기 때문입니다. 다만 모든 가능성을 열어 둔 구조가 좋은 구조라고 생각하지는 않습니다. 늘어날 곳은 열어 두고 나머지는 단순하게 두어야 팀 누구나 읽고 고칠 수 있는 코드가 됩니다.</p>
-        <p>그래서 저는 코드를 쓰기 전에 기획자와 팀원에게 먼저 묻고 이해한 내용을 문서로 정리한 뒤에 구조를 잡습니다.</p>
+      <div class="case">
+        <div class="why">
+          <p>기획을 이해한다는 것은 기획서에서 앞으로 바뀌거나 늘어날 부분을 읽어 내는 것이라고 생각합니다. 게임이 나아갈 방향을 알아야 그 방향을 지킬 구조를 세울 수 있기 때문입니다. 다만 모든 가능성을 열어 둔 구조가 좋은 구조라고 생각하지는 않습니다. 늘어날 곳은 열어 두고 나머지는 단순하게 두어야 팀 누구나 읽고 고칠 수 있는 코드가 됩니다.</p>
+          <p>InfectStella에서는 다른 팀원이 낸 기획 아이디어를 회의마다 정할 부분을 짚어 묻는 방식으로 구체화해 수치와 역할 분담을 개발 초기에 확정했습니다. 덕분에 2주라는 짧은 기간에도 방향이 흔들리지 않았고 1차와 2차 개발 우선순위로 정한 기능은 모두 구현했습니다.</p>
+        </div>
+        <figure class="cfig">
+          <a class="ei" href="img/coverletter/infect-plan.webp"><img src="img/coverletter/infect-plan.webp" alt="Notion 기획 페이지: 코어 루프와 1차 개발 우선순위" loading="lazy"></a>
+          <figcaption>Notion 기획 페이지: 코어 루프와 1차 개발 우선순위</figcaption>
+        </figure>
       </div>
     </section>
 
@@ -118,15 +124,9 @@
     <div class="pt" id="cl-record">
       <h3 class="pl"><span>강점 2</span> · 기록</h3>
       <p class="big">작은 것도 기록으로 남기고 정리합니다.</p>
-      <div class="case">
-        <div class="why">
-          <p>간단한 회의 내용부터 기획, 코드 사용법, 팀 매뉴얼까지 문서로 남겨 누구든 필요할 때 찾아 읽고 쓸 수 있게 합니다. 짧은 메모라도 남겨 두면 왜 그렇게 결정했는지 다시 짚을 수 있고 작업 방향이 흔들릴 때 팀이 함께 돌아갈 기준이 됩니다.</p>
-          <p>InfectStella에서는 기획 내용과 코어 루프, 1차 개발 우선순위를 팀과 함께 한 페이지로 정리해 모두가 같은 문서를 보며 개발했습니다. 덕분에 2주라는 짧은 기간에도 방향이 흔들리지 않았고 기획한 기능을 하나만 빼고 모두 구현했습니다.</p>
-        </div>
-        <figure class="cfig">
-          <a class="ei" href="img/coverletter/infect-plan.webp"><img src="img/coverletter/infect-plan.webp" alt="Notion 기획 페이지: 코어 루프와 1차 개발 우선순위" loading="lazy"></a>
-          <figcaption>Notion 기획 페이지: 코어 루프와 1차 개발 우선순위</figcaption>
-        </figure>
+      <div class="why">
+        <p>간단한 회의 내용부터 기획, 코드 사용법, 팀 매뉴얼까지 문서로 남겨 누구든 필요할 때 찾아 읽고 쓸 수 있게 합니다. 짧은 메모라도 남겨 두면 왜 그렇게 결정했는지 다시 짚을 수 있고 작업 방향이 흔들릴 때 팀이 함께 돌아갈 기준이 됩니다.</p>
+        <p>NoMorePotion에서는 회의 내용을 직접 정리해 팀 채널에 공유했고 CBT 이후에는 할 일을 팀원별 목록으로 바꿔 각자의 진행 상황이 한눈에 보이게 했습니다.</p>
       </div>
     </div>
     <div class="pt" id="cl-weak">
@@ -134,6 +134,7 @@
       <p class="big">처음 적용하기까지 시간이 걸리는 편입니다.</p>
       <div class="why">
         <p>새로운 것을 배우면 원리를 이해하고 넘어가려다 보니 실제로 응용해 쓰기까지 시간이 더 걸립니다. 그래서 혼자 30분 넘게 막히면 바로 묻고 이해가 덜 됐더라도 작은 예제로 먼저 써 보며 손으로 익히는 것을 함께 하고 있습니다.</p>
+        <p>NoMorePotion에서는 이 점을 팀에 먼저 알리고 '30분 넘게 막히면 묻기'를 팀 규칙으로 정했습니다. 막힌 채로 하루를 보내는 일이 줄면서 일정 안에 처음 예상보다 많은 작업을 마칠 수 있었습니다.</p>
       </div>
     </div>
     </section>
@@ -151,27 +152,21 @@
     </div>
     <div class="pt" id="cl-vow">
       <h3 class="pl">포부</h3>
-      <p class="big">함께 일하기 편한 개발자가 되겠습니다.</p>
+      <p class="big">AI로 빨라진 만큼 판단과 이해는 제가 책임지는 개발자가 되겠습니다.</p>
       <div class="why">
-        <p>제가 겪어 본 개발은 아직 학원 프로젝트가 전부입니다. 그래서 입사 후 1년은 실제 서비스 코드와 팀의 작업 방식을 익히는 데 집중하고 낯선 코드와 규칙은 지금처럼 기록하며 빠르게 팀 기준에 맞추겠습니다. 길게는 지금 공부하고 있는 에디터 툴처럼 C#과 Unity에서 아직 써 보지 못한 기능을 꾸준히 익혀 기획이 원하는 것을 구현할 때 고를 수 있는 방법이 많은 개발자가 되겠습니다.</p>
+        <p>입사 후 1년은 팀의 코드 흐름과 작업 방식을 먼저 익히겠습니다. 낯선 코드를 파악할 때 AI를 쓰더라도 답은 왜 그런지 이해한 뒤에 적용하고 이해한 내용은 기록으로 남겨 팀이 함께 볼 수 있게 하겠습니다.</p>
+        <p>길게는 지금 공부하고 있는 에디터 툴처럼 만든 기능을 빠르게 확인하는 도구를 만드는 일을 맡고 싶습니다. AI로 코드를 만드는 속도가 빨라질수록 그 결과를 확인하는 일이 더 중요해진다고 생각하기 때문입니다.</p>
       </div>
     </div>
-    </section>
-
-    <section class="csec" id="cl-ai" aria-labelledby="cl-ai-h">
-      <h2 class="lbl" id="cl-ai-h"><span>04</span>AI 활용</h2>
-      <p class="big">AI는 빠르게 쓰되 판단과 이해는 제가 합니다.</p>
-      <div class="why">
-        <p>AI 덕분에 코드를 만드는 속도는 누구나 빨라졌지만 그 코드가 우리 게임에 맞는지 판단하는 일은 여전히 개발자의 몫이라고 생각합니다. 그래서 AI의 답은 왜 그런지 이해한 뒤에 적용하고 일을 맡길 때는 고칠 범위와 건드리지 말 부분을 분명히 정해 요청합니다. 제가 설명할 수 없는 코드는 팀에 넘기지 않습니다.</p>
-      </div>
+    </div>
     </section>
   </div>
 
   <div class="btns rend"><a class="btn solid" href="portfolio.html">포트폴리오 보기</a><a class="btn" href="#" id="go-top">맨 위로</a></div>
 </main>
 
-<script src="assets/projects.js?v=202612172"></script>
-<script src="assets/site.js?v=202612172"></script>
+<script src="assets/projects.js?v=202612173"></script>
+<script src="assets/site.js?v=202612173"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("", "resume");
 const em = document.getElementById("r-email"), ph = document.getElementById("r-phone");
@@ -210,7 +205,7 @@ document.getElementById("acts").innerHTML = ACTIVITIES.map(a => `<li>
   </div></li>`).join("");
 
 // 섹션 바: 높이를 --sb로 내보내고(사이드바 sticky 위치·#링크 이동 여백), 스크롤 위치에 따라 지금 섹션을 표시
-const OLD_CL = { "#s1": "#cl-strength", "#s2": "#cl-ai", "#s3": "#cl-record", "#s4": "#cl-goal", "#cl-docs": "#cl-record", "#cl-tools": "#cl-strength" };
+const OLD_CL = { "#s1": "#cl-strength", "#s2": "#cl-vow", "#cl-ai": "#cl-vow", "#s3": "#cl-record", "#s4": "#cl-goal", "#cl-docs": "#cl-record", "#cl-tools": "#cl-strength" };
 if (OLD_CL[location.hash]) { history.replaceState(null, "", OLD_CL[location.hash]); document.querySelector(location.hash).scrollIntoView(); }
 const sbar = document.getElementById("sbar"), track = sbar.firstElementChild;
 const sLinks = [...sbar.querySelectorAll("a")];

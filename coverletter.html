@@ -8,10 +8,10 @@
      예전 섹션 주소(#s1~#s4)는 새 섹션 id로 바꿔 이어 준다 (협업 → 기록) -->
 <script>
 (function(){
-  var map = { "#s1":"#cl-strength", "#s2":"#cl-ai", "#s3":"#cl-record", "#s4":"#cl-goal",
+  var map = { "#s1":"#cl-strength", "#s2":"#cl-vow", "#s3":"#cl-record", "#s4":"#cl-goal",
     "#cl-docs":"#cl-record", "#cl-tools":"#cl-strength",
     "#cl":"#cl", "#cl-about":"#cl-about", "#cl-strength":"#cl-strength", "#cl-structure":"#cl-structure", "#cl-record":"#cl-record",
-    "#cl-weak":"#cl-weak", "#cl-goal":"#cl-goal", "#cl-motive":"#cl-motive", "#cl-vow":"#cl-vow", "#cl-ai":"#cl-ai" };
+    "#cl-weak":"#cl-weak", "#cl-goal":"#cl-goal", "#cl-motive":"#cl-motive", "#cl-vow":"#cl-vow", "#cl-ai":"#cl-vow" };
   location.replace("resume.html" + (map[location.hash] || "#cl"));
 })();
 </script>
