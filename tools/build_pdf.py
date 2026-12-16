@@ -28,7 +28,7 @@ from pypdf import PdfReader
 ROOT = Path(__file__).resolve().parent.parent
 SITE_URL = "https://jinnnyjin.github.io/"
 EMAIL = "jinnnny.jin@gmail.com"
-JOB = "게임 클라이언트 프로그래머"
+JOB = "게임 클라이언트 개발자"
 
 E = lambda s: html.escape(str(s))
 

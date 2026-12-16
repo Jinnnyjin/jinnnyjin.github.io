@@ -3,7 +3,7 @@
 const SITE = {
   email: "jinnnny.jin@gmail.com",
   phone: "010-6761-0388", // 홈 연락처와 이력서에만 표시
-  job: "게임 클라이언트 프로그래머",
+  job: "게임 클라이언트 개발자",
   links: [
     ["GitHub", "https://github.com/Jinnnyjin", "code"],
     ["itch.io", "https://itch.io/profile/jinnnyjin", "game"],

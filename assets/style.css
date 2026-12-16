@@ -358,6 +358,16 @@ img,video,iframe{max-width:100%}
 .cmain .ck{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
 .cmain .weak .wt{margin:0;font-size:17px;line-height:1.5;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
 .cmain .why{display:flex;flex-direction:column;gap:8px}
+/* 강점 사례: 본문 왼쪽 + 사례 이미지 한 장(캡션) 오른쪽. 900px 이하 위아래 */
+.cmain .case{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:900px){.cmain .case{grid-template-columns:minmax(0,1fr);gap:16px}}
+.cmain .cfig{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.cmain .cfig .ei{aspect-ratio:4/3;border:1px solid var(--line);border-radius:12px}
+.cmain .cfig .fbox{padding:14px;background:var(--navy);border:1px solid var(--navy-line);border-radius:12px}
+/* 강점 2 사례 사진은 작게 (누르면 원본 크기 팝업) */
+.cmain #cl-record .case{grid-template-columns:minmax(0,1fr) 240px}
+@media (max-width:900px){.cmain #cl-record .case{grid-template-columns:minmax(0,1fr)}.cmain #cl-record .cfig{max-width:240px}}
+.cmain .cfig figcaption{font-size:13px;line-height:1.5;color:var(--muted);text-wrap:pretty}
 .cmain .why p{margin:0;font-size:16px;line-height:1.75;font-weight:400;color:var(--muted);text-wrap:pretty}
 @media (max-width:700px){.cmain .why p{font-size:15px}}
 .cmain .why p.vow{margin-top:10px;font-weight:500;color:var(--ink-2)}
