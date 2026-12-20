@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/style.css?v=202612206">
+<link rel="stylesheet" href="../assets/style.css?v=202612208">
 </head>
 <body>
 <div id="hdr"></div>
@@ -15,12 +15,12 @@
      구현 내용/트러블 슈팅 구조가 아니라서 정적 HTML로 쓴다. 문구는 '던전 인사팀 — 포트폴리오 한 장 요약'(위)과
      '던전 인사팀 케이스 스터디 — AI로 기획부터 개발까지'(아래 전문) 그대로. 목차는 .card[data-toc]에서 만든다 -->
 <main class="wrap dpage" id="detail">
-  <nav class="crumb" aria-label="현재 위치"><a href="../portfolio.html">← 포트폴리오</a><span aria-hidden="true">/</span><span>던전 인사팀</span></nav>
+  <nav class="crumb" aria-label="현재 위치"><a href="../resume.html#act">← 이력서 · 활동</a><span aria-hidden="true">/</span><span>던전 인사팀</span></nav>
   <section class="dtitle">
     <div><span class="eyebrow">AI로 만든 추리 경영 게임</span><h1>던전 인사팀</h1><p class="lede">몬스터 지원자의 거짓 이력서를 면접으로 간파하고, 용사 침입 전투에서 정체가 드러나는 걸 확인하며 30일을 버티는 2D 코미디 추리 경영 게임이다.</p></div>
     <div class="btns">
-      <!-- PDF: pdf/dungeon-hr.pdf가 있을 때만 보인다 (아래 스크립트가 확인) -->
-      <a class="btn acc" id="pdf-btn" href="../pdf/dungeon-hr.pdf" download="진희진_던전 인사팀_케이스스터디.pdf" hidden></a>
+      <!-- PDF: 케이스 스터디 최종본 (Claude Docs에서 내보낸 15쪽, 2026-12-20) -->
+      <a class="btn acc" href="../pdf/dungeon-hr.pdf" download="진희진_던전 인사팀_케이스스터디.pdf"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>PDF 다운로드</a>
       <a class="btn solid" href="https://oxfactory.app/games/g/ox-9z8kqkvh" target="_blank" rel="noopener">게임 페이지</a>
     </div>
   </section>
@@ -242,14 +242,14 @@
         </ul>
       </section>
 
-      <nav class="next" aria-label="다른 페이지"><a href="../portfolio.html"><small>← 목록으로</small><b>포트폴리오 전체 보기</b></a><a class="dark" href="../resume.html"><small>이력서 · 자기소개서 →</small><b>이력서 · 자기소개서</b></a></nav>
+      <nav class="next" aria-label="다른 페이지"><a href="../resume.html#act"><small>← 돌아가기</small><b>이력서 · 활동으로</b></a><a class="dark" href="../portfolio.html"><small>프로젝트 →</small><b>포트폴리오 전체 보기</b></a></nav>
     </article>
   </div>
 </main>
-<script src="../assets/site.js?v=202612206"></script>
-<script src="../assets/detail.js?v=202612206"></script>
+<script src="../assets/site.js?v=202612208"></script>
+<script src="../assets/detail.js?v=202612208"></script>
 <script>
-document.getElementById("hdr").outerHTML = siteHeader("../", "portfolio");
+document.getElementById("hdr").outerHTML = siteHeader("../", "resume"); // 이력서 활동 · 수상에서 들어오는 페이지라 상단 메뉴는 이력서를 현재 위치로
 // 목차: 카드의 data-toc(이름) · data-grp(묶음)로 만든다. 번호는 묶음마다 1부터. 읽는 위치 강조는 detail.js의 watchToc
 const cards = [...document.querySelectorAll(".card[data-toc]")];
 const seen = {};
@@ -261,11 +261,6 @@ watchToc(toc);
 mountLightbox(document.getElementById("detail"));
 mountToTop();
 mountEvidence("../"); // 자기소개서 근거 링크(?from=)로 들어왔을 때만 하이라이트 + 돌아가기 버튼
-// PDF 버튼: 파일이 있을 때만 보인다 (없는 파일로 가는 버튼을 만들지 않음)
-const pdfBtn = document.getElementById("pdf-btn");
-fetch(pdfBtn.getAttribute("href"), { method: "HEAD" }).then(r => {
-  if (r.ok) { pdfBtn.innerHTML = ICON.down + "PDF 다운로드"; pdfBtn.hidden = false; }
-}).catch(() => {});
 </script>
 </body>
 </html>

@@ -105,11 +105,12 @@ function renderDetail(id){
     ${visual}
     ${toc.length ? `<div class="cols"><nav class="toc" aria-label="문서 목차" id="toc">${tocHtml}<div class="prog"><div><i id="bar"></i></div><small id="pos"></small></div></nav><article class="doc">${body}</article></div>` : `<div class="doc">${body}</div>`}`;
 
-  if (window.Prism && Prism.languages.csharp) Prism.highlightAllUnder(document.getElementById("detail"));
+  mountEvidence(ROOT); // 자기소개서 근거 링크(?from=)로 들어왔을 때만 하이라이트 + 돌아가기 버튼
+  // Prism을 못 불러와도(window.Prism = { manual: true }만 있는 상태) 오류 없이 넘어가게 languages까지 확인
+  if (window.Prism && Prism.languages && Prism.languages.csharp) Prism.highlightAllUnder(document.getElementById("detail"));
   if (toc.length) watchToc(toc);
   mountLightbox(document.getElementById("detail"));
   mountToTop();
-  mountEvidence(ROOT); // 자기소개서 근거 링크(?from=)로 들어왔을 때만 하이라이트 + 돌아가기 버튼
 }
 
 // 지금 읽고 있는 항목을 목차에서 강조하고 진행 막대를 채운다

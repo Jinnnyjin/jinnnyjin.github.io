@@ -135,6 +135,9 @@ function mountEvidence(root = ""){
   // 돌아간 자기소개서 쪽에서 그 블록을 잠깐 하이라이트하도록 표시만 남긴다 (주소는 그대로)
   a.addEventListener("click", () => { try { sessionStorage.setItem("evBack", from); } catch (e) {} });
   document.body.appendChild(a);
+  // 버튼이 떠 있는 동안 본문 맨 아래에 버튼 높이만큼 여백 (390px에서 마지막 문단을 가리지 않게)
+  document.documentElement.style.setProperty("--evb", a.offsetHeight + "px");
+  document.body.classList.add("ev-has-back");
 }
 // 자기소개서(resume.html)에서 호출: 돌아가기 버튼으로 돌아왔으면 그 블록을 잠깐 하이라이트,
 // 인쇄할 때는 근거 링크(?from=)를 배포 주소 기준 절대 주소로 바꿨다가 인쇄가 끝나면 되돌린다
