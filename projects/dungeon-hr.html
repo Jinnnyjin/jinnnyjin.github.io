@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>던전 인사팀 케이스 스터디 · 진희진</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css?v=202612206">
+</head>
+<body>
+<div id="hdr"></div>
+<!-- OX 팩토리 AI 게임 공모전 케이스 스터디. 기술 문서(detail.js)와 같은 틀(상단 헤더, 목차, 카드)이지만
+     구현 내용/트러블 슈팅 구조가 아니라서 정적 HTML로 쓴다. 문구는 '던전 인사팀 — 포트폴리오 한 장 요약'(위)과
+     '던전 인사팀 케이스 스터디 — AI로 기획부터 개발까지'(아래 전문) 그대로. 목차는 .card[data-toc]에서 만든다 -->
+<main class="wrap dpage" id="detail">
+  <nav class="crumb" aria-label="현재 위치"><a href="../portfolio.html">← 포트폴리오</a><span aria-hidden="true">/</span><span>던전 인사팀</span></nav>
+  <section class="dtitle">
+    <div><span class="eyebrow">AI로 만든 추리 경영 게임</span><h1>던전 인사팀</h1><p class="lede">몬스터 지원자의 거짓 이력서를 면접으로 간파하고, 용사 침입 전투에서 정체가 드러나는 걸 확인하며 30일을 버티는 2D 코미디 추리 경영 게임이다.</p></div>
+    <div class="btns">
+      <!-- PDF: pdf/dungeon-hr.pdf가 있을 때만 보인다 (아래 스크립트가 확인) -->
+      <a class="btn acc" id="pdf-btn" href="../pdf/dungeon-hr.pdf" download="진희진_던전 인사팀_케이스스터디.pdf" hidden></a>
+      <a class="btn solid" href="https://oxfactory.app/games/g/ox-9z8kqkvh" target="_blank" rel="noopener">게임 페이지</a>
+    </div>
+  </section>
+  <dl class="meta">
+    <div><dt>형태</dt><dd>OX 팩토리 AI 게임 공모전 출품작, 개인 프로젝트</dd></div>
+    <div><dt>기간</dt><dd>2026-12-03 ~ 12-18 (v1 → 최종 v128)</dd></div>
+    <div><dt>방식</dt><dd>구현은 AI(OX 팩토리)에 맡기고, 기획과 검증에 집중한 실험</dd></div>
+    <div><dt>내 역할</dt><dd>기획 방향 결정, AI 지시문 작성과 우선순위 결정, 플레이 테스트, 밸런스 데이터 구조 설계와 기록 분석</dd></div>
+  </dl>
+
+  <div class="cols">
+    <nav class="toc" aria-label="문서 목차" id="toc"></nav>
+    <article class="doc">
+      <div class="part"><span>01</span><h2>한 장 요약</h2></div>
+
+      <section class="card prose" id="cs-summary" data-toc="핵심 역량" data-grp="한 장 요약">
+        <h3>핵심 역량</h3>
+        <ul class="b">
+          <li><b>기획 기준 세우기:</b> '면접에서 추리하고, 전투에서 정답이 공개된다'는 한 문장으로 모든 기능을 넣고 뺐다. 정답을 흘리는 자동 배치 기준과 직원 명부의 실제 스탯 노출을 반영 전에 막았다.</li>
+          <li><b>AI에게 지시하고 검증하기:</b> AI가 암묵적 상식을 몰라 생긴 회귀 버그(합격 잠금이 다른 지원자까지 막음 등)를 겪은 뒤, 요청마다 '고칠 범위'와 '바꾸지 말 것'을 적는 방식으로 바꿨다. 이후 첫 요청 3건과 함께 확인한 수정 5건이 회귀 없이 통과했다.</li>
+          <li><b>데이터로 밸런스 잡기:</b> 흩어진 수치 155개를 구글 시트로 빼고 플레이·전투 기록을 CSV로 받았다. '후반이 어렵다'는 감을 ‘14일차 피해 급상승 → 병가 악순환’이라는 원인으로 바꿔 조정했다.</li>
+        </ul>
+      </section>
+
+      <div class="part"><span>02</span><h2>케이스 스터디</h2></div>
+
+      <section class="card prose" id="cs-overview" data-toc="프로젝트 한눈에" data-grp="케이스 스터디">
+        <h3>프로젝트 한눈에</h3>
+        <p>구현은 AI에게 맡기고 기획과 검증에 집중하는 실험으로, 2D 추리 경영 게임을 기획부터 전체 5차 업데이트(12-18, 최종 v128)까지 만들었다. 이 문서는 그 과정에서 내린 판단과 AI 결과물을 고친 사례를 정리한 것이다.</p>
+        <p><b>이 문서에서 보여 주는 것</b></p>
+        <ul class="b">
+          <li><b>기획 기준 세우기:</b> 핵심 재미를 한 문장으로 정하고, 모든 기능을 그 기준으로 넣고 뺐다.</li>
+          <li><b>AI에게 지시하고 검증하기:</b> 요청마다 고칠 범위와 '바꾸지 말 것'을 적어 회귀 버그를 줄이고, 반영될 때마다 플레이로 확인했다.</li>
+          <li><b>데이터로 밸런스 잡기:</b> 밸런스 수치 155개를 시트로 빼고, 플레이·전투 기록 CSV에서 어려움의 원인을 찾았다.</li>
+        </ul>
+        <p>약 2주 동안 아이디어에서 전체 5차 업데이트까지 왔다. 게임 구현은 전부 AI가 했고, 나는 무엇을 만들지 정하고 결과가 맞는지 확인했다.</p>
+        <div class="tw"><table>
+          <thead><tr><th>항목</th><th>내용</th></tr></thead>
+          <tbody>
+            <tr><th>게임</th><td>던전 인사팀: 30일 후 퇴사합니다 (2D 코미디 추리 경영, 가로형 PC)</td></tr>
+            <tr><th>한 줄 소개</th><td>몬스터 지원자의 거짓 이력서를 면접으로 간파하고, 용사 침입 전투에서 정체가 드러나는 걸 확인하며 30일을 버틴다</td></tr>
+            <tr><th>공모전</th><td>OX 팩토리 AI 게임 공모전 출품(2026-12-18 마감)</td></tr>
+            <tr><th>기간</th><td>2026-12-03 아이디어 → 12-11 v1 공개 → 12-15 전체 2차(v15까지) → 12-16 전체 3차 → 12-16~17 전체 4차 → 12-18 전체 5차 → 최종 v128 제출</td></tr>
+            <tr><th>도구</th><td>OX 팩토리 AI(기획안 작성·구현·업그레이드), Claude(기획 파트너·검수)</td></tr>
+            <tr><th>내 역할</th><td>기획 방향 결정, AI 질문에 대한 답 선택, 플레이 테스트, 수정 요청 작성과 우선순위 결정, 밸런스 데이터 구조 설계와 기록 분석(Claude와 함께)</td></tr>
+            <tr><th>버전 표기</th><td>v 번호는 OX 팩토리가 업그레이드마다 붙이는 버전이다. 초반 사례는 v 번호로, 12-15 이후는 요청 여러 개를 묶은 '전체 N차 업데이트'로 적었다. 전체 2차가 v15까지이고, 최종 제출 버전은 v128이다.</td></tr>
+            <tr><th>게임 페이지</th><td><a href="https://oxfactory.app/games/g/ox-9z8kqkvh" target="_blank" rel="noopener">oxfactory.app/games/g/ox-9z8kqkvh</a></td></tr>
+          </tbody>
+        </table></div>
+        <p>제작 방식이 특이하다. OX 팩토리는 기획서를 받지 않는다. AI가 O/X·객관식 질문을 던지고, 나는 약 35개 질문에 답하며 기획을 전달했다. 이후 수정은 업그레이드 입력칸(약 200자)에 요청 문장을 넣는 방식으로만 할 수 있었다.</p>
+      </section>
+
+      <section class="card prose" id="cs-principle" data-toc="설계 원칙" data-grp="케이스 스터디">
+        <h3><small>설계 원칙</small>면접에서 추리하고, 전투에서 정답이 공개된다</h3>
+        <p>모든 결정의 기준은 이 한 문장이었다. 플레이어는 이력서 숫자와 면접 대답의 단서로 지원자의 숨은 특성(허세, 겁쟁이, 분위기 메이커 등)을 추리해 '의심 스티커'를 붙이고, 용사가 쳐들어오는 전투에서 정체가 도장으로 드러나는 순간 정답을 확인한다.</p>
+        <p>이 기준으로 넣은 것과 뺀 것은 다음과 같다.</p>
+        <div class="tw"><table>
+          <thead><tr><th>결정</th><th>선택</th><th>이유</th></tr></thead>
+          <tbody>
+            <tr><th>전투 중 개입</th><td>관전만, 개입 스킬 없음</td><td>전투 결과가 오직 채용 판단의 결과가 되게 함</td></tr>
+            <tr><th>판단 근거</th><td>이력서 숫자 + 질문 대답 단서</td><td>숫자만으로는 운 게임, 대사만으로는 텍스트 부담</td></tr>
+            <tr><th>대사 설계</th><td>단서 대사는 특성에 묶고, 종족은 말투만 바꿈</td><td>AI 기획안이 대사를 종족별로 짜서 추리 구조가 깨질 뻔함</td></tr>
+            <tr><th>난이도</th><td>갈수록 교묘해지는 거짓말 이력서</td><td>용사만 강해지면 핵심과 무관한 난이도가 됨</td></tr>
+            <tr><th>뺀 것</th><td>독심술 주인공, 피로도, 빚, 레퍼런스 체크</td><td>추리를 대신하거나 시스템만 늘리는 요소</td></tr>
+            <tr><th>반대한 것</th><td>단계별 배치(친구 피드백)</td><td>배치 비중이 커지면 면접 중심이 약해짐</td></tr>
+          </tbody>
+        </table></div>
+        <p>원칙을 문서로만 두지 않고 매 요청마다 대조했다. 새 기능이 추리를 대신하거나 정답을 흘리면 받아들이지 않았다.</p>
+        <div class="figs">
+          <figure><a href="../img/dungeon-hr/01-interview-clue.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/01-interview-clue.webp" width="1600" height="932" style="aspect-ratio:1600/932" alt="면접에서 질문 대답으로 단서를 얻는 장면" loading="lazy"></a><figcaption>면접: '위기 대처' 질문에 "제가 할 수 있다! 외치면 옆 동료가 진짜 할 수 있게 돼요"라고 답한다. 분위기 메이커를 의심할 단서다.</figcaption></figure>
+          <figure><a href="../img/dungeon-hr/02-battle-reveal.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/02-battle-reveal.webp" width="1600" height="984" style="aspect-ratio:1600/984" alt="전투 중 정체가 공개되고 스티커가 적중하는 장면" loading="lazy"></a><figcaption>전투: 같은 슬라임의 정체가 '분위기 메이커' 도장으로 드러나고, 미리 붙인 스티커가 적중해 안목 +1을 받는다.</figcaption></figure>
+        </div>
+      </section>
+
+      <section class="card prose" id="cs-case1" data-toc="사례 1 · 정답이 새는 길을 막다" data-grp="케이스 스터디">
+        <h3><small>사례 1</small>정답이 새는 길을 막다</h3>
+        <p>AI는 편의 기능을 스스로 덧붙였고, 그중 둘은 추리의 정답을 공짜로 알려 줄 수 있는 구조였다. 둘 다 '플레이어가 볼 수 있는 정보만 쓴다'는 조건으로 막았다.</p>
+        <p><b>자동 배치 버튼 (v1 → v3).</b> v1에 요청하지 않은 자동 배치 버튼이 생겼고, 기준이 표시되지 않았다. 이 기능이 숨은 실제 스탯을 보고 배치하면, 이력서상 약한 골렘을 굳이 입구에 넣는 순간 '숨은 실력자'라는 정답이 드러난다. 버튼을 없애는 대신 기준을 공개한 단순 규칙으로 바꿨다.</p>
+        <div class="req"><p>자동 배치는 공개된 정보(이력서 자칭 스탯, 이미 공개된 특성)만 사용하고 숨겨진 실제 스탯은 절대 사용하지 않는다. 규칙은 자칭 체력이 높은 순서로 입구부터 채우며, 버튼 옆에 기준을 표시한다.</p></div>
+        <p>이후 테스트에서 자칭 체력 순으로만 배치되는지 직접 확인했다.</p>
+        <div class="figs">
+          <figure><a href="../img/dungeon-hr/03-autoplace-rule.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/03-autoplace-rule.webp" width="1600" height="958" style="aspect-ratio:1600/958" alt="자동 배치 버튼 옆에 기준이 표시된 배치 화면" loading="lazy"></a><figcaption>v4 배치 화면: 자동 배치 버튼 옆에 '기준: 자칭 체력 높은 순 → 입구부터'가 표시된다.</figcaption></figure>
+        </div>
+        <p><b>직원 명부 (v5).</b> 채용한 직원의 이력서를 다시 보는 기능을 요청하기 전에 AI가 쓴 기획안을 다시 읽었다. 명부에 '실제 스탯'을 보여 주게 되어 있었다. 그대로 요청했다면 면접 추리가 의미 없어졌을 것이라, 요청 문구에 '숨은 스탯 노출 금지'를 넣어 반영 전에 막았다. 반영 후 명부에 실제 스탯이 없는 것도 확인했다.</p>
+      </section>
+
+      <section class="card prose" id="cs-case2" data-toc="사례 2 · AI는 암묵적 상식을 모른다" data-grp="케이스 스터디">
+        <h3><small>사례 2</small>AI는 암묵적 상식을 모른다</h3>
+        <p>AI는 요청한 문장을 글자 그대로 구현했고, 사람이라면 당연히 지킬 선을 넘는 경우가 반복됐다. 세 번을 겪은 뒤 요청 작성법을 바꿨다.</p>
+        <div class="tw"><table>
+          <thead><tr><th>요청</th><th>AI가 만든 것</th><th>빠진 상식</th><th>다시 요청한 것</th></tr></thead>
+          <tbody>
+            <tr><th>합격 버튼 연타로 같은 지원자가 두 번 채용됨 → 누른 직후 버튼 잠금</th><td>잠금을 그날 전체에 걸어, 한 명을 뽑으면 다른 지원자를 합격시킬 수 없음</td><td>잠금은 그 지원자에게만 걸어야 함</td><td>잠글 범위와 '다른 지원자 합격은 바꾸지 말 것'을 함께 적음</td></tr>
+            <tr><th>용사와 몬스터가 쓰러지는 모션</th><td>서 있는 그림을 90도 회전만 함</td><td>'쓰러진다'는 쓰러진 자세의 그림이 있어야 함</td><td>종족별 쓰러진 그림을 새로 그리고 '기존 그림 회전·늘이기 금지'를 명시 → 8종 모두 새 그림으로 해결</td></tr>
+            <tr><th>스티커 적중·오답에 따라 안목 ±1</th><td>점수는 계산하지만 결산 화면에는 스티커와 안목 변화가 없음</td><td>플레이어가 결과를 볼 수 있어야 규칙을 믿음</td><td>결산에 '붙인 스티커 → 실제 특성'과 안목 변화를 표시</td></tr>
+          </tbody>
+        </table></div>
+        <div class="figs">
+          <figure><a href="../img/dungeon-hr/04-fallen-before-v7.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/04-fallen-before-v7.webp" width="1600" height="912" style="aspect-ratio:1600/912" alt="쓰러짐 수정 전: 그림을 90도 회전만 한 모습" loading="lazy"></a><figcaption>v7: 쓰러진 궁수가 서 있는 그림을 옆으로 돌린 모습이다.</figcaption></figure>
+          <figure><a href="../img/dungeon-hr/05-fallen-after-v8.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/05-fallen-after-v8.webp" width="1600" height="912" style="aspect-ratio:1600/912" alt="쓰러짐 수정 후: 슬라임이 녹아 웅덩이가 된 모습" loading="lazy"></a><figcaption>v8: '회전·늘이기 금지'를 적어 다시 요청한 뒤, 슬라임은 녹아서 웅덩이가 되는 새 그림으로 쓰러진다.</figcaption></figure>
+          <figure><a href="../img/dungeon-hr/06-double-hire-v12.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/06-double-hire-v12.webp" width="1099" height="683" style="aspect-ratio:1099/683" alt="합격 버튼 연타로 같은 지원자가 두 번 채용된 배치 화면" loading="lazy"></a><figcaption>v12: 합격 버튼을 연타하자 '거꾸로'가 두 명 채용됐다. 이 버그를 고치는 요청에서 잠금 범위 문제가 생겼다.</figcaption></figure>
+        </div>
+        <p>플레이하며 느낀 점을 그대로 옮기면 이렇다. "나한테는 당연한 걸 하나하나 설명해야 하는 불편함, AI는 이상하다고 못 느끼는 부분."</p>
+        <p><b>바뀐 요청 작성법.</b> 12-15부터는 요청마다 '고칠 범위'와 '바꾸지 말 것'을 한 줄씩 같이 적는다. 고친 곳 옆의 기능이 깨지는 회귀 버그를 미리 막기 위해서다.</p>
+        <p><b>바꾼 뒤의 결과.</b> 이 방식으로 처음 보낸 요청 3개(정렬 줄, 질문 카드 설명, 당일 채용·해고 허점)는 회귀 버그 없이 통과했다. 같은 날 함께 확인한 수정 5건(합격 잠금, 이름 중복, 판정 대기, 안목 합계, 헤드헌팅 붙잡기·보내기)도 모두 정상이었다. 이후 남은 수정은 표시·디자인 9건뿐이라, 게임은 '기능 완성 → 다듬기' 단계로 넘어갔다.</p>
+      </section>
+
+      <section class="card prose" id="cs-case3" data-toc="사례 3 · 플레이해야만 보이는 문제" data-grp="케이스 스터디">
+        <h3><small>사례 3</small>플레이해야만 보이는 문제</h3>
+        <p>기획서와 AI 기획안만 읽어서는 보이지 않던 문제를 직접 플레이하며 찾았다. 가장 큰 것은 게임의 핵심 재미가 중반부터 사라지는 문제였다.</p>
+        <p><b>며칠 뒤면 면접을 볼 이유가 없어진다 (12-12 → v11).</b> 8일차까지 플레이해 보니 직원을 다 채운 뒤에는 면접을 건너뛰어도 문제가 없었다. 면접 추리가 핵심인 게임에서 면접이 선택 사항이 되는 것이라 가장 심각하다고 판단했다. 직원이 3일 연속 출전하면 무작위로 '퇴사 선언'을 하고 붙잡을 수도 있게 바꿨고, 정원을 8명으로 늘렸다. 10일차까지 다시 플레이해 퇴사 선언이 면접을 다시 보게 만드는 것을 확인했다.</p>
+        <div class="figs">
+          <figure><a href="../img/dungeon-hr/07-quit-v11.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/07-quit-v11.webp" width="1600" height="893" style="aspect-ratio:1600/893" alt="직원이 퇴사를 선언하는 팝업" loading="lazy"></a><figcaption>v11: 3일 연속 출전한 박쥐가 퇴사를 선언한다. 일급을 올려 붙잡거나 보내고 새로 뽑아야 해서, 면접이 다시 필요해진다.</figcaption></figure>
+        </div>
+        <p><b>2일차 파산 위기 (v1 → v2).</b> 기획서는 1~5일차에 약한 용사 2명이었지만, v1은 2일차에 사제·마법사가 와서 코어가 뚫렸고 남은 골드는 10이었다. 30일 난이도 곡선을 질문 응답에서 전달하지 않은 것이 원인이었다. 곡선을 수치로 요청한 뒤 v4에서 골드가 60 → 62 → 74로 늘어나는 것을 확인했다.</p>
+        <p><b>틀린 단서를 주는 결산 문구 (v1 → v2).</b> 결산의 직원 한 줄 평이 "이력서가 겸손했던 걸로"라고 숨은 실력자를 암시했는데, 다음 날 드러난 정체는 겁쟁이였다. 정답을 흘리는 것보다 나쁜 경우다. 플레이어가 추리 자체를 믿지 못하게 되기 때문이다. 공개된 특성과 실제 전투 행동만 묘사하도록 고쳤다.</p>
+        <p><b>버그로 착각할 만큼 안 보이던 정보 (v4 → v6).</b> 스티커를 맞혔는데 안목이 0이라 버그라고 생각했다. 사진을 날짜별로 다시 계산해 보니, 같은 날 다른 직원의 오답 -1과 상쇄된 것이었다. 규칙은 맞게 작동했지만 결산에 스티커와 안목 변화가 보이지 않아 기획자조차 오해했다. 그래서 요청을 버그 수정에서 표시 개선으로 바꿨다.</p>
+        <p><b>경제 적자 (v11 → 경제 조정).</b> 9일차에 방어에 성공했는데도 골드가 0이었다(수입 64, 일급 98). 방어 보너스를 '40 + 일차×3', 용사 처치 보상을 10으로 올린 뒤 다음 판에서는 7일차 162, 8일차 212로 여유가 생겼다. 이후 기록에서는 반대로 골드가 너무 쌓여, 전체 4차에서 다시 조정했다.</p>
+      </section>
+
+      <section class="card prose" id="cs-update23" data-toc="전체 2·3차 업데이트" data-grp="케이스 스터디">
+        <h3><small>전체 2·3차 업데이트 (12-15~12-16)</small>기능 완성 후 다듬기</h3>
+        <p>기능이 갖춰진 뒤의 과제는 '플레이어가 판단에 필요한 정보를 그 순간에 읽을 수 있는가'였다. 표시를 고치는 과정에서 추리 구조의 빈틈도 함께 드러났다.</p>
+        <div class="tw"><table>
+          <thead><tr><th>묶음</th><th>기간</th><th>성격</th><th>대표 결과</th></tr></thead>
+          <tbody>
+            <tr><th>전체 2차</th><td>12-15 오후~밤</td><td>표시·정보 정리</td><td>결산을 골드·평판·안목 세 칸으로 분리, 상단 바 아이콘, 명부 정렬·보기, 팀장 혼잣말을 날짜·결과에 맞춤</td></tr>
+            <tr><th>전체 3차</th><td>12-16</td><td>판단 재료 보강과 전투 밸런스</td><td>헤드헌팅·연봉 인상 창에 이력서 표시, 보정치 표기, 대기실 개편, 사제 우선 공격, 용사와 번갈아 공격</td></tr>
+          </tbody>
+        </table></div>
+        <div class="figs">
+          <figure><a href="../img/dungeon-hr/08-settle-3col.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/08-settle-3col.webp" width="1480" height="853" style="aspect-ratio:1480/853" alt="골드·평판·안목 세 칸으로 나뉜 결산 화면" loading="lazy"></a><figcaption>전체 2차 이후 결산: 골드·평판·안목을 따로 보여 주고, 스티커마다 '붙인 특성 → 실제 특성'과 안목 변화를 표시한다.</figcaption></figure>
+        </div>
+        <p><b>비싼 질문이 가짜 단서만 주던 문제 (2차).</b> 압박 질문은 질문 토큰을 2개 쓰게 만들었는데, 테스트해 보니 대답이 회피와 말장난뿐이었다. 비용은 두 배인데 추리에 쓸 단서가 없으니 플레이어가 고를 이유가 없다. 압박 질문의 대답이 특성 단서가 되도록 다시 요청했다.</p>
+        <div class="figs">
+          <figure><a href="../img/dungeon-hr/09-interview-coward.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/09-interview-coward.webp" width="1472" height="970" style="aspect-ratio:1472/970" alt="면접에서 겁쟁이 단서가 담긴 대답과 면접 기록" loading="lazy"></a><figcaption>전체 3차의 면접: 질문 대답이 면접 기록에 쌓여, 앞서 들은 단서를 다시 보며 '겁쟁이' 스티커를 고를 수 있다.</figcaption></figure>
+        </div>
+        <p><b>판단 재료를 결정하는 순간에 보여 주기 (3차).</b> 헤드헌팅으로 직원이 떠나려 할 때 그 직원이 누구였는지 기억나지 않는다는 피드백이 나왔다. 붙잡을지 말지는 그 직원의 정체와 수치를 알아야 판단할 수 있으니, 헤드헌팅과 연봉 인상 창 옆에 이력서를 붙였다. 정체가 드러난 직원의 수치도 '공격 4 (2+2)'처럼 원래 값과 보정치를 나눠 쓰고, 보정치 출처(특성, 보너스·궁합)를 색으로 구분했다.</p>
+        <div class="figs">
+          <figure><a href="../img/dungeon-hr/10-headhunt-resume.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/10-headhunt-resume.webp" width="1004" height="471" style="aspect-ratio:1004/471" alt="헤드헌팅 창 옆에 직원 이력서가 함께 뜬 화면" loading="lazy"></a><figcaption>헤드헌팅 창: 정체·수치·붙인 스티커를 보면서 붙잡을지 보낼지 정한다.</figcaption></figure>
+        </div>
+        <p><b>불합격 도장을 어떻게 할 것인가 (3차).</b> 불합격 도장을 찍어도 달라지는 게 없다는 피드백이 나왔다. 그 자리에서 합격·불합격을 강제로 정하게 하는 안은 지원자끼리 비교하는 재미를 없애서 뺐다. 대기실을 없애자는 Claude의 제안은 '스티커로 이미 지원자를 구분하고 있다'는 기획자의 반박으로 철회했다. 최종안은 대기실 5자리를 두고, 정하지 않은 지원자는 다음 날에도 남았다가 3일 뒤 스스로 떠나며, 빈자리만 새 지원자로 채우는 방식이다. AI 파트너의 제안도 그대로 받지 않고 핵심 재미를 기준으로 검토한 사례다.</p>
+        <div class="figs">
+          <figure><a href="../img/dungeon-hr/11-waiting-room.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/11-waiting-room.webp" width="1600" height="868" style="aspect-ratio:1600/868" alt="대기실에 불합격 도장과 의심 스티커가 붙은 지원자들" loading="lazy"></a><figcaption>개편 후 대기실: 불합격 도장을 찍은 지원자는 흐리게 남고, 의심 스티커로 남은 지원자를 비교한다.</figcaption></figure>
+        </div>
+        <p><b>전투가 판단을 보여 주지 못하던 문제 (3차).</b> 10일차에 원정대 리더와 사제의 회복 때문에 용사가 너무 단단했다. 무작위로 공격 대상을 고르는 안은 피해가 흩어져 회복이 더 유리해지므로 빼고, 몬스터가 사제를 먼저 공격하게 했다. 13일차부터는 용사 5명이 먼저 모두 공격해 몬스터가 반격하기 전에 쓰러지는 문제가 있어, 양쪽이 번갈아 공격하게 요청했다.</p>
+        <p><b>고치면서 생긴 회귀.</b> 보정치를 수치 옆에 쓰자 배치 카드가 깨졌고, 카드 크기를 고정해 해결했다. 표시를 하나 고치면 그 표시를 쓰는 다른 화면이 깨질 수 있어, '바꾸지 말 것' 줄과 화면별 회귀 확인을 계속했다.</p>
+      </section>
+
+      <section class="card prose" id="cs-update4" data-toc="전체 4차 업데이트" data-grp="케이스 스터디">
+        <h3><small>전체 4차 업데이트 (12-16~12-17)</small>감 대신 데이터로 밸런스 잡기</h3>
+        <p>플레이 감각만으로는 '어디서 왜 어려운지'를 설명할 수 없어서, 밸런스를 데이터로 다루는 구조부터 AI에게 만들게 했다. 수치를 고치는 데 업그레이드 횟수를 쓰지 않고, 기획자가 직접 표를 바꿔 실험할 수 있게 된 것이 이 단계의 핵심이다.</p>
+        <ol class="b">
+          <li><b>수치를 표 하나로 모으기:</b> 게임 안에 흩어진 밸런스 값 155개를 CSV 표로 내보내게 했다.</li>
+          <li><b>구글 시트로 실시간 조정:</b> 게임이 웹에 게시한 시트를 불러오고, 연결이 안 되면 기본값을 쓰게 했다. 이후 방어 보너스, 용사 수, 용사 공격이 오르는 날 같은 값은 업그레이드 없이 시트에서 바꿨다.</li>
+          <li><b>플레이·전투 기록 내보내기:</b> 하루마다 수입·지출·안목, 전투마다 누가 어디서 쓰러졌는지를 CSV로 받아 그래프로 그렸다.</li>
+          <li><b>개발자용 일차 이동:</b> 30일을 매번 처음부터 하지 않고 후반을 바로 확인할 수 있게 했다.</li>
+          <li><b>대사 JSON 검토:</b> 대사를 파일로 받아 특성마다 질문별 단서가 있는지 표로 확인했다.</li>
+        </ol>
+        <div class="figs">
+          <figure><a href="../img/dungeon-hr/12-gold-1-15.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/12-gold-1-15.webp" width="1170" height="845" style="aspect-ratio:1170/845" alt="1~15일차 골드 흐름 그래프" loading="lazy"></a><figcaption>첫 기록(전부 방어 성공): 13일차부터 처치 보상이 늘어 골드가 계속 쌓였다. 쓸 곳 없는 골드는 긴장감을 없앤다.</figcaption></figure>
+        </div>
+        <p>기록에서 찾은 문제와 고친 방법은 다음과 같다.</p>
+        <div class="tw"><table>
+          <thead><tr><th>기록에서 본 것</th><th>의미</th><th>조정</th></tr></thead>
+          <tbody>
+            <tr><th>방어 보너스만으로 일급을 다 메우고 15일차 골드 648</th><td>돈 걱정이 사라져 해고·보너스 판단이 의미 없음</td><td>방어 보너스를 낮추고 스티커 적중 보상을 2→8로 올려, 골드를 추리 실력에 연결</td></tr>
+            <tr><th>1~15일 모든 전투가 입구·복도에서 끝남</th><td>뒤쪽 방 배치와 오답의 대가가 없음</td><td>용사 체력 배율과 용사 수를 시트에서 조정</td></tr>
+            <tr><th>14일차부터 피해가 급상승, 이후 매일 2~4명이 쓰러져 병가 → 출전 인원 부족 → 또 패배</th><td>한 번 밀리면 회복할 수 없는 악순환</td><td>용사 공격이 오르는 날을 14일→17일로 늦춤</td></tr>
+            <tr><th>압박 질문(토큰 2개)이 특성 8개 중 4개에만 단서, 팀워크(토큰 1개)는 6개</th><td>비싼 질문이 오히려 손해</td><td>나머지 4개 특성의 압박 대답을 추가</td></tr>
+          </tbody>
+        </table></div>
+        <p><b>완성도 정리.</b> 공모전 심사 기준(완성도·재미·기획력)에 맞춰 시스템·편의 기능도 챙겼다. 설정 창(배경음·효과음·배속·저장 슬롯 3개)과 일시정지 메뉴를 넣었다. 면접 전에 껐다 켜면 지원자가 바뀌는 문제는 하루 시작 때 지원자를 저장해 막았다. 좋은 지원자가 나올 때까지 다시 켜는 꼼수로 추리를 건너뛸 수 있었기 때문이다.</p>
+        <div class="figs">
+          <figure><a href="../img/dungeon-hr/13-ending-30.webp" target="_blank" rel="noopener"><img src="../img/dungeon-hr/13-ending-30.webp" width="627" height="749" style="aspect-ratio:627/749" alt="30일 엔딩 화면 '몬스터들의 송별회'" loading="lazy"></a><figcaption>30일 엔딩 '몬스터들의 송별회'. 개발자용 일차 이동으로 확인한 판이라 점수는 기록되지 않았다.</figcaption></figure>
+        </div>
+      </section>
+
+      <section class="card prose" id="cs-update5" data-toc="전체 5차 업데이트" data-grp="케이스 스터디">
+        <h3><small>전체 5차 업데이트 (12-18)</small>계속하고 싶게 만들기</h3>
+        <p>업데이트할 수 있는 마지막 날에는 버그가 아니라 ‘30일 내내 추리가 새로운가’에 집중했다. 후반에 직원이 다 차면 추리할 대상이 줄어드는 문제가 4차 기록에서 보였기 때문이다.</p>
+        <div class="tw"><table>
+          <thead><tr><th>추가한 것</th><th>핵심 재미와의 연결</th></tr></thead>
+          <tbody>
+            <tr><th>0일차 튜토리얼(허세·지각쟁이 지원자 2명)</th><td>첫 판에 질문 → 스티커 → 전투 공개를 한 번에 경험. 공개 순간이 눈에 띄는 특성으로 고름</td></tr>
+            <tr><th>특성 단계 해금(1~3일 4종, 4·7일차에 추가)</th><td>날짜마다 새로 추리할 유형이 생김. 스티커 목록엔 열린 특성만 보임</td></tr>
+            <tr><th>11일차부터 몬스터로 변장한 용사 지원자</th><td>후반의 새 추리 대상. 대답에 ‘...아니,’ 같은 말실수 단서가 있고, 놓치면 전투에서 정체가 드러나 우리 편을 공격</td></tr>
+            <tr><th>간파 연속 보너스</th><td>연달아 맞히면 골드와 점수가 쌓여 추리 실력이 곧 보상</td></tr>
+            <tr><th>낙하산 지원자(본사 지시로 채용 필수)</th><td>거르지 못하는 지원자를 어디에 둘지 판단하게 함</td></tr>
+            <tr><th>질문 대답 3개 → 5개, 도감</th><td>같은 대답 반복을 줄이고 다시 할 이유를 만듦</td></tr>
+          </tbody>
+        </table></div>
+        <p><b>빼자는 제안도 기준으로 걸렀다.</b> 종족을 날짜별로 여는 안은 종족이 이력서에 그대로 보이는 정보라 추리 재미가 없어 넣지 않았다. 반대로 기획자는 엔딩 뒤 '다시 출근하기'와 개발 창 숨기기를 넣지 않기로 했다.</p>
+        <p><b>요청 관리 실수.</b> 이미 보낸 요청을 다시 '보낼 것' 목록에 넣는 바람에 같은 기능이 중복 요청돼 버전 번호가 꼬였다. 이후로는 보낸 요청 목록을 먼저 확인하고 새 요청만 정리한다.</p>
+        <p><b>기록을 보기 전에 설정부터 맞춘다.</b> 12-18 기록에서 골드가 800까지 쌓여 시트 연결을 의심했지만, 확인해 보니 시트 값을 고치지 않은 판이었다. 데이터를 볼 때는 '어떤 설정으로 한 판인지'부터 맞춰야 한다는 걸 배웠다.</p>
+      </section>
+
+      <section class="card prose" id="cs-workflow" data-toc="일하는 방식" data-grp="케이스 스터디">
+        <h3>일하는 방식</h3>
+        <p>업그레이드는 횟수가 정해져 있고 입력칸도 짧아서, 한 번의 요청이 정확해야 했다. 그래서 아래 순서를 반복했다.</p>
+        <ol class="b">
+          <li><b>테스트 체크리스트로 플레이:</b> 반영된 수정이 들어갔는지, 예전에 고친 것이 다시 깨지지 않았는지, 추리가 재미있는지를 항목별로 확인하고 사진으로 남긴다.</li>
+          <li><b>치명도 순으로 정렬:</b> 게임을 못 하게 만드는 문제 → 추리를 해치는 문제 → 조작 불편 → 표시 문제 순서로 요청한다. 새 기능과 콘텐츠는 그 뒤다.</li>
+          <li><b>150자 안의 문장으로 작성:</b> 입력칸이 약 200자에서 잘려, 요청 하나를 150자 안에 쓴다. 길면 여러 개로 나눠 동시에 보낸다. 숫자는 정확히 쓰고, 바꾸지 말 것을 한 줄 붙인다.</li>
+          <li><b>반영 후 다시 1번으로:</b> 결과는 과정 기록 문서의 업그레이드 로그에 '요청 → 결과 확인'으로 쌓는다.</li>
+        </ol>
+        <p>초반에는 v2~v4를 테스트 없이 하루에 연달아 반영했다. 그 뒤로는 반영할 때마다 테스트하는 방식으로 바꿨다. 수정이 쌓일수록 어느 요청이 무엇을 깨뜨렸는지 추적하기 어려워지기 때문이다.</p>
+      </section>
+
+      <section class="card prose" id="cs-lessons" data-toc="배운 점" data-grp="케이스 스터디">
+        <h3>배운 점</h3>
+        <ul class="b">
+          <li><b>AI에게는 수치보다 규칙 사이의 연결을 적어야 한다.</b> '스티커는 공짜니 개수 제한이 필요하다', '대사는 특성에 묶인다'처럼 이유가 빠지면 AI는 일반적인 게임 관습으로 빈칸을 채웠다.</li>
+          <li><b>'없다'와 '바꾸지 말 것'을 적는 게 효과가 크다.</b> 상점 없음, 개입 없음, 회전 금지 같은 문장이 요청하지 않은 기능과 회귀 버그를 막았다.</li>
+          <li><b>검증은 플레이로만 된다.</b> 면접 동기 상실, 경제 적자, 오해를 부르는 표시는 모두 문서가 아니라 플레이에서 나왔다.</li>
+          <li><b>핵심 재미 한 문장이 판단 기준이 된다.</b> 기능을 넣을지 말지, 무엇부터 고칠지를 이 문장으로 정했다.</li>
+          <li><b>밸런스는 감이 아니라 기록으로 잡는다.</b> 수치를 시트로 빼고 플레이 기록을 내보내게 하자, '어렵다'는 느낌이 ‘14일차 피해 급상승 → 병가 악순환’이라는 구체적인 원인으로 바뀌었다.</li>
+          <li><b>한계: 코드 품질은 검증할 수 없었다.</b> 공모전 도구는 완성된 게임만 보여 주고 코드는 공개하지 않는 구조였다. 그래서 값이 하드코딩돼 있는지, 기능이 늘어날 것을 고려해 확장성 있게 설계됐는지, GC(가비지 컬렉션)를 불필요하게 일으키는 코드는 없는지 확인할 방법이 없었다. 직접 개발할 때라면 당연히 점검했을 부분이라 답답했고, 플레이 결과로만 품질을 판단해야 했다. 밸런스 값을 시트로 빼낸 것도 일부는 이 한계를 보완하려는 선택이었다.</li>
+        </ul>
+      </section>
+
+      <nav class="next" aria-label="다른 페이지"><a href="../portfolio.html"><small>← 목록으로</small><b>포트폴리오 전체 보기</b></a><a class="dark" href="../resume.html"><small>이력서 · 자기소개서 →</small><b>이력서 · 자기소개서</b></a></nav>
+    </article>
+  </div>
+</main>
+<script src="../assets/site.js?v=202612206"></script>
+<script src="../assets/detail.js?v=202612206"></script>
+<script>
+document.getElementById("hdr").outerHTML = siteHeader("../", "portfolio");
+// 목차: 카드의 data-toc(이름) · data-grp(묶음)로 만든다. 번호는 묶음마다 1부터. 읽는 위치 강조는 detail.js의 watchToc
+const cards = [...document.querySelectorAll(".card[data-toc]")];
+const seen = {};
+const toc = cards.map(c => ({ aid: c.id, label: c.dataset.toc, grp: c.dataset.grp, no: String(seen[c.dataset.grp] = (seen[c.dataset.grp] || 0) + 1) }));
+let g = "", tocHtml = "";
+toc.forEach(t => { if (t.grp !== g) { g = t.grp; tocHtml += `<div class="grp">${esc(g)}</div>`; } tocHtml += `<a href="#${t.aid}" data-id="${t.aid}"><span>${esc(t.no)}</span>${esc(t.label)}</a>`; });
+document.getElementById("toc").innerHTML = tocHtml + `<div class="prog"><div><i id="bar"></i></div><small id="pos"></small></div>`;
+watchToc(toc);
+mountLightbox(document.getElementById("detail"));
+mountToTop();
+mountEvidence("../"); // 자기소개서 근거 링크(?from=)로 들어왔을 때만 하이라이트 + 돌아가기 버튼
+// PDF 버튼: 파일이 있을 때만 보인다 (없는 파일로 가는 버튼을 만들지 않음)
+const pdfBtn = document.getElementById("pdf-btn");
+fetch(pdfBtn.getAttribute("href"), { method: "HEAD" }).then(r => {
+  if (r.ok) { pdfBtn.innerHTML = ICON.down + "PDF 다운로드"; pdfBtn.hidden = false; }
+}).catch(() => {});
+</script>
+</body>
+</html>

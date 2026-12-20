@@ -107,3 +107,50 @@ function mountLightbox(root, sel = ".figs a"){
     opener = null;
   });
 }
+
+// ---------- 근거 연결: 자기소개서 → 근거 위치 → 돌아가기 ----------
+// 자기소개서의 "근거 보기 →" 링크는 <대상 페이지>?from=<자소서 블록 id>#<대상 앵커> 형식.
+// 배포 주소: 인쇄(PDF 저장)할 때 근거 링크를 이 주소 기준 절대 주소로 바꿔, PDF에서 눌러도 열리게 한다
+const SITE_URL = "https://jinnnyjin.github.io/";
+const EV_FROM_RE = /^cl-[a-z0-9-]+$/; // 자소서 블록 id만 받는다 (주소에 다른 값이 들어와도 무시)
+// 하이라이트: 왼쪽 강조색 세로줄 + 연한 배경. 배경(ev-flash)은 한 번 천천히 빠지고(style.css의 ev-flash와 같은 길이),
+// 세로줄(ev-hl)은 keepMs 동안 남긴다 (0이면 계속)
+const EV_FLASH_MS = 4500;
+function flashEvidence(el, keepMs = 0){
+  el.classList.add("ev-hl", "ev-flash");
+  setTimeout(() => el.classList.remove("ev-flash"), EV_FLASH_MS);
+  if (keepMs) setTimeout(() => el.classList.remove("ev-hl"), keepMs);
+}
+// 근거 페이지(상세 페이지, 공모전 페이지)에서 호출. root: 사이트 루트까지의 상대 경로
+// ?from= 값이 없으면(그냥 들어온 경우) 아무것도 하지 않는다
+function mountEvidence(root = ""){
+  const from = new URLSearchParams(location.search).get("from");
+  if (!from || !EV_FROM_RE.test(from)) return;
+  const target = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  if (target) flashEvidence(target);
+  const a = document.createElement("a");
+  a.className = "btn solid ev-back";
+  a.href = `${root}resume.html#${from}`;
+  a.textContent = "← 자기소개서로 돌아가기";
+  // 돌아간 자기소개서 쪽에서 그 블록을 잠깐 하이라이트하도록 표시만 남긴다 (주소는 그대로)
+  a.addEventListener("click", () => { try { sessionStorage.setItem("evBack", from); } catch (e) {} });
+  document.body.appendChild(a);
+}
+// 자기소개서(resume.html)에서 호출: 돌아가기 버튼으로 돌아왔으면 그 블록을 잠깐 하이라이트,
+// 인쇄할 때는 근거 링크(?from=)를 배포 주소 기준 절대 주소로 바꿨다가 인쇄가 끝나면 되돌린다
+function mountEvidenceLinks(){
+  let back = null;
+  try { back = sessionStorage.getItem("evBack"); sessionStorage.removeItem("evBack"); } catch (e) {}
+  if (back && EV_FROM_RE.test(back) && location.hash === "#" + back) {
+    const el = document.getElementById(back);
+    if (el) flashEvidence(el, EV_FLASH_MS + 1000); // 배경이 빠진 뒤 1초 더 세로줄을 두고 지운다
+  }
+  const links = () => [...document.querySelectorAll('a[href*="?from="]')];
+  addEventListener("beforeprint", () => links().forEach(a => {
+    a.dataset.rel = a.getAttribute("href");
+    a.href = new URL(a.dataset.rel, SITE_URL).href;
+  }));
+  addEventListener("afterprint", () => links().forEach(a => {
+    if (a.dataset.rel) { a.setAttribute("href", a.dataset.rel); delete a.dataset.rel; }
+  }));
+}

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612173">
+<link rel="stylesheet" href="assets/style.css?v=202612206">
 </head>
 <body>
 <div id="hdr"></div>
@@ -15,7 +15,7 @@
 <!-- 묶음(.sgrp): 테두리 안에 묶음 이름(.grp, 누를 수 없는 라벨) | 그 묶음의 섹션 링크 -->
 <nav class="sbar" id="sbar" aria-label="이력서 · 자기소개서 섹션"><div class="wrap">
   <div class="sgrp" role="group" aria-label="이력서"><span class="grp" aria-hidden="true">이력서</span><a href="#exp">경력 · 교육</a><a href="#pj">주요 프로젝트</a></div>
-  <div class="sgrp" role="group" aria-label="자기소개서"><span class="grp" aria-hidden="true">자기소개서</span><a href="#cl-about">About Me</a><a href="#cl-strength">강점 · 보완점</a><a href="#cl-goal">지원동기 · 포부</a></div>
+  <div class="sgrp" role="group" aria-label="자기소개서"><span class="grp" aria-hidden="true">자기소개서</span><a href="#cl-about">About Me</a><a href="#cl-strength">강점 · 보완점</a><a href="#cl-ai">AI 활용</a><a href="#cl-goal">지원동기 · 포부</a></div>
 </div></nav>
 <main class="wrap rpage">
   <h1 class="sr-only">이력서 · 자기소개서</h1>
@@ -120,6 +120,7 @@
           <figcaption>팀 공용 오브젝트 풀</figcaption>
         </figure>
       </div>
+      <a class="eo" href="projects/nomorepotion.html?from=cl-structure#impl-1">NoMorePotion 오브젝트 풀 구조 보기 →</a>
     </div>
     <div class="pt" id="cl-record">
       <h3 class="pl"><span>강점 2</span> · 기록</h3>
@@ -139,8 +140,50 @@
     </div>
     </section>
 
+    <!-- AI 활용: 강점 블록과 같은 형태. 굵은 주장(.big) → 방식 · 사례 단락(.why, 이미지가 있으면 .case 오른쪽) → 근거 보기 링크(.eo)
+         근거 링크 형식: <대상 페이지>?from=<이 블록 id>#<대상 앵커> (도착 페이지에서 하이라이트 + 돌아가기 버튼) -->
+    <section class="csec" id="cl-ai" aria-labelledby="cl-ai-h">
+      <h2 class="lbl" id="cl-ai-h"><span>03</span>AI 활용</h2>
+    <div class="pt" id="cl-ai-debug">
+      <p class="big">AI에게 해결책보다 원인을 먼저 묻습니다.</p>
+      <div class="why">
+        <p>막히면 제가 시도한 방법과 함께, 그 방법이 왜 통하지 않았는지를 묻습니다. AI의 설명은 코드와 오류 기록을 직접 따라가 확인한 뒤에 적용해, 제가 고친 코드는 제가 설명할 수 있게 합니다.</p>
+        <p>NoMorePotion에서 몬스터를 풀로 생성하도록 바꾼 뒤 늑대만 추적 상태를 찾지 못하는 오류가 생겼습니다. 실행 순서를 바꿔도 풀리지 않던 이유를 물어, 풀에서 꺼낸 몬스터는 행동이 Start보다 먼저 시작된다는 원인을 확인하고 상태를 등록하는 시점을 옮겼습니다.</p>
+      </div>
+      <a class="eo" href="projects/nomorepotion.html?from=cl-ai-debug#ts-3">오류 추적 과정 보기 →</a>
+    </div>
+    <div class="pt" id="cl-ai-request">
+      <p class="big">AI에게 일을 맡길 때는 고칠 범위와 바꾸지 말 것을 함께 적습니다.</p>
+      <div class="case">
+        <div class="why">
+          <p>AI는 요청한 문장을 글자 그대로 구현해서, 말하지 않은 상식은 지키지 못할 때가 많습니다. 그래서 요청마다 범위와 지켜야 할 것을 한 줄씩 붙이고, 반영될 때마다 직접 플레이하며 예전에 고친 부분이 다시 깨지지 않았는지 확인합니다.</p>
+          <p>OX 팩토리 AI 게임 공모전에 구현을 전부 AI에게 맡긴 게임으로 참가하며, 합격 버튼 잠금이 다른 지원자까지 막는 문제를 겪고 이 방식으로 바꿨습니다. 이후 처음 보낸 요청 3건은 고친 곳 옆이 깨지는 문제 없이 통과했습니다.</p>
+        </div>
+        <figure class="cfig">
+          <a class="ei" href="img/coverletter/ox-fallen.webp"><img src="img/coverletter/ox-fallen.webp" alt="v7 쓰러진 궁수: 서 있는 그림을 회전만 함" loading="lazy"></a>
+          <figcaption>v7: 쓰러진 궁수가 서 있는 그림을 옆으로 돌린 모습이다.</figcaption>
+        </figure>
+      </div>
+      <a class="eo" href="projects/dungeon-hr.html?from=cl-ai-request#cs-case2">요청 작성법과 수정 사례 보기 →</a>
+    </div>
+    <div class="pt" id="cl-ai-data">
+      <p class="big">결과는 감이 아니라 기록으로 확인합니다.</p>
+      <div class="case">
+        <div class="why">
+          <p>AI가 만든 결과가 맞는지 판단할 때는 플레이 느낌만 믿지 않고, 수치와 기록을 꺼내 볼 수 있는 구조부터 만들게 합니다.</p>
+          <p>같은 공모전에서 흩어진 밸런스 값 155개를 시트로 빼고 하루와 전투마다 기록을 내보내게 했습니다. 기록에서 14일차부터 피해가 급증해 병가가 쌓이는 악순환을 찾아, 용사 공격이 오르는 날을 17일로 늦췄습니다.</p>
+        </div>
+        <figure class="cfig">
+          <a class="ei" href="img/dungeon-hr/12-gold-1-15.webp"><img src="img/dungeon-hr/12-gold-1-15.webp" alt="1~15일차 골드 흐름 그래프" loading="lazy"></a>
+          <figcaption>첫 기록(전부 방어 성공): 13일차부터 처치 보상이 늘어 골드가 계속 쌓였다. 쓸 곳 없는 골드는 긴장감을 없앤다.</figcaption>
+        </figure>
+      </div>
+      <a class="eo" href="projects/dungeon-hr.html?from=cl-ai-data#cs-update4">밸런스 기록과 조정 과정 보기 →</a>
+    </div>
+    </section>
+
     <section class="csec" id="cl-goal" aria-labelledby="cl-goal-h">
-      <h2 class="lbl" id="cl-goal-h"><span>03</span>지원동기 및 포부</h2>
+      <h2 class="lbl" id="cl-goal-h"><span>04</span>지원동기 및 포부</h2>
     <div class="pt" id="cl-motive">
       <h3 class="pl">지원동기</h3>
       <p class="big">기획을 의도한 대로 움직이게 만드는 쪽에 끌려 개발자를 택했습니다.</p>
@@ -165,8 +208,8 @@
   <div class="btns rend"><a class="btn solid" href="portfolio.html">포트폴리오 보기</a><a class="btn" href="#" id="go-top">맨 위로</a></div>
 </main>
 
-<script src="assets/projects.js?v=202612174"></script>
-<script src="assets/site.js?v=202612173"></script>
+<script src="assets/projects.js?v=202612206"></script>
+<script src="assets/site.js?v=202612206"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("", "resume");
 const em = document.getElementById("r-email"), ph = document.getElementById("r-phone");
@@ -193,6 +236,7 @@ document.getElementById("kp").innerHTML = key.map(([id, tags]) => {
 // 예: { when: "2027.03", kind: "공모전", name: "대회명", org: "주최 · 주관", result: "장려상", desc: "무엇을 만들었고, 내가 맡은 부분 한 줄", link: null },
 // 목록이 비어 있으면 활동 · 수상 칸을 숨긴다
 const ACTIVITIES = [
+  { when: "2026.12", kind: "공모전", name: "OX 팩토리 AI 게임 공모전", org: null, result: "결과 발표 전", desc: "'던전 인사팀: 30일 후 퇴사합니다' 개인 참가. 구현은 AI에 맡기고 기획과 검증 담당", link: "projects/dungeon-hr.html" },
 ];
 const actBox = document.getElementById("act");
 if (!ACTIVITIES.length) actBox.hidden = true;
@@ -205,7 +249,7 @@ document.getElementById("acts").innerHTML = ACTIVITIES.map(a => `<li>
   </div></li>`).join("");
 
 // 섹션 바: 높이를 --sb로 내보내고(사이드바 sticky 위치·#링크 이동 여백), 스크롤 위치에 따라 지금 섹션을 표시
-const OLD_CL = { "#s1": "#cl-strength", "#s2": "#cl-vow", "#cl-ai": "#cl-vow", "#s3": "#cl-record", "#s4": "#cl-goal", "#cl-docs": "#cl-record", "#cl-tools": "#cl-strength" };
+const OLD_CL = { "#s1": "#cl-strength", "#s2": "#cl-vow", "#s3": "#cl-record", "#s4": "#cl-goal", "#cl-docs": "#cl-record", "#cl-tools": "#cl-strength" };
 if (OLD_CL[location.hash]) { history.replaceState(null, "", OLD_CL[location.hash]); document.querySelector(location.hash).scrollIntoView(); }
 const sbar = document.getElementById("sbar"), track = sbar.firstElementChild;
 const sLinks = [...sbar.querySelectorAll("a")];
@@ -243,6 +287,8 @@ document.getElementById("go-top").addEventListener("click", e => {
 mountToTop();
 // 자기소개서 근거 카드 이미지: 누르면 같은 화면 팝업으로 원본 크기
 mountLightbox(document.querySelector(".cmain"), "a.ei");
+// 근거 링크: 돌아가기 버튼으로 돌아온 블록 하이라이트, 인쇄 때 절대 주소로
+mountEvidenceLinks();
 </script>
 </body>
 </html>

@@ -564,3 +564,48 @@ html.lb-open{overflow:hidden}
 .next a.dark small{color:var(--on-navy-soft)}
 .next a.dark:hover{background:var(--navy-2)}
 .empty{margin:0;padding:18px 20px;border:1px dashed var(--soft);border-radius:14px;font-size:15px;color:var(--muted)}
+
+/* ---------- 근거 연결 (자기소개서 → 근거 위치 → 돌아가기) ----------
+   하이라이트: 왼쪽 강조색 세로줄(.ev-hl) + 연한 배경(.ev-flash). 색은 --accent만 쓴다.
+   배경은 도착하자마자 켜진 채 3초 유지 → 1.5초에 걸쳐 천천히 사라짐(깜빡임 없음), 세로줄은 남는다.
+   (시간을 바꾸려면 아래 4.5s와 유지 비율 67%, site.js의 EV_FLASH_MS를 함께 바꾼다. 예전 A안: 2.4s · 15%)
+   세로줄은 레이아웃을 밀지 않게 요소 바깥 왼쪽(14px)에 그린다 */
+.ev-hl{position:relative}
+.ev-hl:not(.card){border-radius:8px}
+.ev-hl::before{content:"";position:absolute;left:-14px;top:0;bottom:0;width:4px;border-radius:2px;background:var(--accent);pointer-events:none}
+.ev-flash{animation:ev-flash 4.5s ease-in-out}
+.card.ev-flash{animation-name:ev-flash-card}
+@keyframes ev-flash{
+  0%,67%{background-color:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:0 0 0 12px color-mix(in srgb,var(--accent) 18%,transparent)}
+  100%{background-color:transparent;box-shadow:0 0 0 12px transparent}
+}
+@keyframes ev-flash-card{
+  0%,67%{background-color:color-mix(in srgb,var(--accent) 18%,var(--card))}
+  100%{background-color:var(--card)}
+}
+@media (prefers-reduced-motion:reduce){.ev-flash{animation:none}}
+/* 돌아가기 버튼: 화면 왼쪽 아래 고정 (맨 위로 버튼은 오른쪽 아래). 모양은 .btn.solid 그대로 */
+.ev-back{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50;box-shadow:0 8px 24px var(--shadow)}
+@media (min-width:700px){.ev-back{left:32px;bottom:32px}}
+/* 근거 보기 링크 (자기소개서 블록 맨 아래, 오른쪽) */
+.cmain .pt>.eo{margin-top:14px;font-size:15px}
+
+/* ---------- 공모전 케이스 스터디 (projects/dungeon-hr.html): 상세 페이지 카드 안에 문단 ---------- */
+.card.prose>p{margin:0;font-size:16px;line-height:1.8;color:var(--ink-2);text-wrap:pretty}
+.card.prose>p b{color:var(--ink)}
+/* 표 첫 열이 긴 문장이라 줄바꿈 허용 (기술 문서 표는 첫 열이 짧아 nowrap) */
+.card.prose .tw tbody th{white-space:normal;min-width:9em}
+.card.prose .tw td{min-width:9em}
+.card.prose .req p{margin:0;font-size:15px;line-height:1.75;color:var(--ink-2)}
+ol.b{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.8;color:var(--ink-2)}
+ol.b li::marker{color:var(--muted);font-weight:700}
+@media (max-width:700px){.card.prose>p{font-size:15px}}
+
+/* ---------- 인쇄 ---------- */
+@media print{
+  /* 고정 상단바·섹션 바가 인쇄 중간 쪽에 끼지 않게 (스크롤 위치에 그려짐) */
+  .site-h,.sbar{position:static}
+  .ev-back,.to-top{display:none !important}
+  .ev-hl::before{display:none}
+  .ev-flash{animation:none}
+}

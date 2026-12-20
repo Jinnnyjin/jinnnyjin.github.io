@@ -109,6 +109,7 @@ function renderDetail(id){
   if (toc.length) watchToc(toc);
   mountLightbox(document.getElementById("detail"));
   mountToTop();
+  mountEvidence(ROOT); // 자기소개서 근거 링크(?from=)로 들어왔을 때만 하이라이트 + 돌아가기 버튼
 }
 
 // 지금 읽고 있는 항목을 목차에서 강조하고 진행 막대를 채운다
