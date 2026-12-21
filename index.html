@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612208">
+<link rel="stylesheet" href="assets/style.css?v=202612214">
 <script>
 // 예전 주소(index.html#dungeon 등)로 들어오면 개별 상세 페이지로 보낸다
 (function(){ const moved = ["nomorepotion","dungeon","monster","infectstella"]; const h = location.hash.slice(1); if (moved.includes(h)) location.replace("projects/" + h + ".html"); })();
@@ -29,7 +29,7 @@
       </dl>
     </div>
     <div class="hero-main">
-      <p class="headline">기획을 이해하고<br><span class="hl"><span class="rot" id="rot">확장 가능한 구조</span></span>로 옮기는<br>게임 개발자입니다.</p>
+      <p class="headline">기획을 이해하고<br><span class="hl"><span class="rot" id="rot">플레이 가능한 빌드</span></span>로 옮기는<br>게임 개발자입니다.</p>
       <ul class="chips" id="chips" aria-label="강조 키워드"></ul>
       <div class="evh" id="evh">관련 근거</div>
       <div class="ev" id="ev" aria-live="polite"></div>
@@ -85,24 +85,33 @@
   </div>
 </footer>
 
-<script src="assets/projects.js?v=202612208"></script>
-<script src="assets/site.js?v=202612208"></script>
+<script src="assets/projects.js?v=202612214"></script>
+<script src="assets/site.js?v=202612214"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("", "home");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// 강조 키워드: 누를 때만 문구 속 단어와 관련 근거(이미지 · 한 문장 · 링크)가 바뀐다. 기본은 "확장 가능한 구조"
+// 강조 키워드: 누를 때만 문구 속 단어와 관련 근거(이미지 · 한 문장 · 링크)가 바뀐다. 기본은 "플레이 가능한 빌드"
 // 근거가 아직 없는 키워드(ev: null)는 관련 근거 칸을 숨긴다
 const KEYS = [
   { w: "플레이 가능한 빌드", ev: { t: "3개 프로젝트의 플레이 영상을 공개했고, NoMorePotion과 InfectStella는 itch.io에서 바로 플레이할 수 있습니다.",
       img: "img/infectstella/title.webp", cap: "InfectStella 타이틀", links: [["itch.io에서 플레이", SITE.links[1][1], true], ["플레이 영상", SITE.links[2][1], true]] } },
-  { w: "확장 가능한 구조", ev: { t: "뱀파이어 서바이벌류에서 스킬을 공용 데이터 → 몬스터 전용 부모 → 개별 스킬로 나눠, 새 스킬을 추가해도 Monster.cs를 고치지 않게 했습니다.",
-      img: "img/monster/skill-data.webp", cap: "스킬 구조도", links: [["기술 문서 보기", "projects/monster.html"]] } },
+  { w: "확장 가능한 구조", ev: { t: "NoMorePotion에서 팀 공용 오브젝트 풀을 만들어 팀원들이 보스 스킬과 블랙홀 효과, 포션 이펙트를 풀 코드 수정 없이 붙였습니다.",
+      cap: "팀 공용 오브젝트 풀",
+      // 그림 대신 흐름도 (자기소개서 강점 1과 같은 것)
+      dia: `<div class="dia fdia" role="img" aria-label="보스 스킬, 블랙홀 효과, 포션 이펙트는 Get / Release만 호출하고, PoolManager(로컬)와 NetPool(네트워크)은 필요할 때만 IPoolable로 꺼낼 때 · 반납할 때 초기화">
+        <div class="dr"><span>보스 스킬</span><span>블랙홀 효과</span><span>포션 이펙트</span></div>
+        <div class="da">↓ Get / Release만 호출</div>
+        <div class="dr"><span class="hi">PoolManager (로컬)</span><span class="hi">NetPool (네트워크)</span></div>
+        <div class="da">↓ 필요할 때만</div>
+        <div class="dr"><span>IPoolable: 꺼낼 때 · 반납할 때 초기화</span></div>
+      </div>`, links: [["기술 문서 보기", "projects/nomorepotion.html#impl-1"]] } },
   { w: "반복을 줄이는 툴", ev: { t: "InfectStella에서 아이템을 추가할 때마다 하던 콜라이더 생성과 아이콘 캡처를 에디터 메뉴로 묶어, 아이템 8종 아이콘을 같은 각도로 한 번에 만들었습니다.",
       img: "img/infectstella/icons-grid.webp", cap: "아이콘 일괄 생성 결과 (8종)", links: [["기술 문서 보기", "projects/infectstella.html"]] } },
-  { w: "읽기 쉬운 문서", ev: null }
+  { w: "읽기 쉬운 문서", ev: { t: "NoMorePotion과 InfectStella를 마치며 처음 보는 사람도 실행하고 고칠 코드를 찾을 수 있도록 팀 매뉴얼을 정리해 저장소에 올렸습니다.",
+      img: "img/nomorepotion/manual-code-map.webp", cap: "NoMorePotion 팀 매뉴얼: 기능별 코드 지도", links: [["NoMorePotion 팀 매뉴얼", "https://github.com/Jinnnyjin/NoMorePotion/blob/main/Docs/TeamManual.md", true], ["InfectStella 팀 매뉴얼", "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/main/%ED%8C%80%EB%A7%A4%EB%89%B4%EC%96%BC_Infectstellar.md", true]] } }
 ];
-let w = 1;
+let w = 0;
 const rot = document.getElementById("rot"), chips = document.getElementById("chips");
 const evh = document.getElementById("evh"), ev = document.getElementById("ev");
 chips.innerHTML = KEYS.map((k,i) => `<li><button type="button" aria-pressed="${i === w}" aria-controls="ev" data-k="${i}">${k.w}</button></li>`).join("");
@@ -110,9 +119,11 @@ function drawEv(){
   const e = KEYS[w].ev;
   evh.hidden = ev.hidden = !e;
   if (!e) { ev.innerHTML = ""; return; }
-  ev.classList.toggle("noimg", !e.img);
-  ev.innerHTML = (e.img ? `<figure><img src="${e.img}" alt="${esc(e.cap)}"><figcaption>${esc(e.cap)}</figcaption></figure>` : "")
-    + `<div><p>${esc(e.t)}</p><div class="lk">${e.links.map(([n,u,out]) => `<a href="${u}"${out ? ' target="_blank" rel="noopener"' : ""}>${esc(n)} →</a>`).join("")}</div></div>`;
+  ev.classList.toggle("noimg", !e.img && !e.dia);
+  ev.classList.toggle("hasdia", !!e.dia);
+  ev.innerHTML = (e.dia ? `<figure><div class="fbox">${e.dia}</div><figcaption>${esc(e.cap)}</figcaption></figure>`
+      : e.img ? `<figure><img src="${e.img}" alt="${esc(e.cap)}"><figcaption>${esc(e.cap)}</figcaption></figure>` : "")
+    + `<div><p>${esc(e.t)}</p><div class="lk">${e.links.map(([n,u,out]) => `<a href="${u}"${out ? ' target="_blank" rel="noopener"' : ""}>${esc(n)} ${out ? "↗" : "→"}</a>`).join("")}</div></div>`;
 }
 function setWord(k){
   w = k;

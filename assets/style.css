@@ -47,8 +47,21 @@ img,video,iframe{max-width:100%}
 
 /* ---------- 상단 메뉴 ---------- */
 .site-h{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:1px solid var(--ink)}
-/* 로고 없이 메뉴만 오른쪽에 */
-.nav{display:flex;align-items:center;justify-content:flex-end;padding-block:22px}
+/* 왼쪽 PDF 저장, 오른쪽 메뉴 */
+.nav{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:22px}
+/* PDF 저장: 누르면 아래에 고르는 창(.pdfpop). 모양은 기술 문서 PDF 버튼(.btn.acc)보다 한 단계 작게 */
+.pdfsave{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.pdfsave:hover{filter:brightness(1.05)}
+.pdfsave:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pdfpop{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:calc(100% - 10px);z-index:110;width:min(300px,calc(100vw - 32px));padding:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px var(--shadow);display:flex;flex-direction:column;gap:10px}
+.pdfpop[hidden]{display:none}
+.pdfpop .t{margin:0;font-size:13px;font-weight:700;color:var(--muted)}
+.pdfpop label{display:flex;align-items:center;gap:10px;min-height:36px;font-size:15px;font-weight:500;cursor:pointer}
+.pdfpop input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+.pdfpop .go{justify-content:center;min-height:44px;margin-top:4px;font-family:inherit;cursor:pointer}
+.pdfpop .go:disabled{opacity:.45;cursor:not-allowed}
+.pdfpop .st{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+.pdfpop .st:empty{display:none}
 .menu{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;font-size:15px;font-weight:500}
 .menu a{padding:12px 14px}
 .menu a[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:6px}
@@ -59,6 +72,9 @@ img,video,iframe{max-width:100%}
   .menu{flex-wrap:nowrap;gap:2px;font-size:14px}
   .menu a{padding:12px 8px;white-space:nowrap}
   .menu a.cta{margin-left:4px;padding:12px 14px}
+  /* 좁은 화면: PDF 저장은 아이콘만 */
+  .pdfsave{min-height:40px;padding:8px 10px}
+  .pdfsave span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
 
 /* ---------- 공통 버튼 ---------- */
@@ -120,6 +136,13 @@ img,video,iframe{max-width:100%}
 @media (max-width:520px){.ev{grid-template-columns:minmax(0,1fr)}}
 .ev figure{margin:0}
 .ev img{display:block;width:100%;aspect-ratio:16/10;object-fit:contain;background:var(--fill);border-radius:8px}
+.ev .fbox{padding:8px;border-radius:8px}
+.ev .fdia{padding:12px 6px;gap:4px}
+.ev .fbox .fdia .dr span{white-space:normal;font-size:11px}
+.ev .fbox .fdia .da{font-size:11px}
+/* 흐름도가 들어가면 그림 칸을 조금 넓게 */
+.ev.hasdia{grid-template-columns:260px minmax(0,1fr)}
+@media (max-width:520px){.ev.hasdia{grid-template-columns:minmax(0,1fr)}}
 .ev figcaption{margin-top:6px;font-size:12px;color:var(--muted)}
 .ev p{margin:0 0 10px;font-size:15px;line-height:1.7;color:var(--ink-2);text-wrap:pretty}
 .ev .lk{display:flex;flex-wrap:wrap;gap:4px 16px}
@@ -363,7 +386,7 @@ img,video,iframe{max-width:100%}
 @media (max-width:900px){.cmain .case{grid-template-columns:minmax(0,1fr);gap:16px}}
 .cmain .cfig{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
 .cmain .cfig .ei{aspect-ratio:4/3;border:1px solid var(--line);border-radius:12px}
-.cmain .cfig .fbox{padding:14px;background:var(--navy);border:1px solid var(--navy-line);border-radius:12px}
+.cmain .cfig .fbox,.ev .fbox{padding:14px;background:var(--navy);border:1px solid var(--navy-line);border-radius:12px}
 /* About Me 사례 사진은 작게 (누르면 원본 크기 팝업) */
 /* AI 활용 블록 사진도 About Me와 같은 크기 (이미지는 보조, 글보다 크지 않게) */
 .cmain #cl-about .case,.cmain #cl-ai .case{grid-template-columns:minmax(0,1fr) 240px}
@@ -375,15 +398,15 @@ img,video,iframe{max-width:100%}
 .cmain .one+.feat,.cmain .one+.eg{margin-top:20px}
 /* 구조도 카드: 이미지 대신 HTML. 작은 상자(태그 모양) + 화살표 글자, 위에서 아래로. 강조 상자만 --accent 배경 */
 .cmain .ei.dia{overflow:visible;display:flex;text-align:center;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px 10px}
-.cmain .dia .dr{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
-.cmain .dia .dr span{padding:3px 8px;border-radius:6px;background:var(--card);border:1px solid var(--line);font-size:12px;line-height:1.5;font-weight:700;color:var(--ink-2);white-space:nowrap}
-.cmain .dia .dr .hi{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:13px;font-weight:800}
-.cmain .dia .da{font-size:12px;line-height:1.4;font-weight:500;color:var(--muted)}
+.cmain .dia .dr,.ev .dia .dr{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.cmain .dia .dr span,.ev .dia .dr span{padding:3px 8px;border-radius:6px;background:var(--card);border:1px solid var(--line);font-size:12px;line-height:1.5;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.cmain .dia .dr .hi,.ev .dia .dr .hi{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:13px;font-weight:800}
+.cmain .dia .da,.ev .dia .da{font-size:12px;line-height:1.4;font-weight:500;color:var(--muted)}
 /* 대표 사례 박스 안 구조도: 어두운 배경에 맞춘 색 */
-.cmain .fdia{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px 12px;text-align:center;border:1px solid var(--navy-line);border-radius:10px}
-.cmain .fdia .dr span{background:var(--navy-2);border-color:var(--navy-line);color:var(--on-navy)}
-.cmain .fdia .dr .hi{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.cmain .fdia .da{color:var(--on-navy-soft)}
+.cmain .fdia,.ev .fdia{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px 12px;text-align:center;border:1px solid var(--navy-line);border-radius:10px}
+.cmain .fdia .dr span,.ev .fdia .dr span{background:var(--navy-2);border-color:var(--navy-line);color:var(--on-navy)}
+.cmain .fdia .dr .hi,.ev .fdia .dr .hi{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.cmain .fdia .da,.ev .fdia .da{color:var(--on-navy-soft)}
 .cmain .pdf{justify-self:end;font-size:13px;font-weight:700;color:var(--accent)}
 .cmain .pdf:hover{text-decoration:underline;text-underline-offset:3px}
 /* 근거 카드: 카드가 2장이어도 3열 그대로, 768px 이하 1열 */
@@ -632,9 +655,163 @@ ol.b li::marker{color:var(--muted);font-weight:700}
 /* ---------- 인쇄 ---------- */
 @media print{
   /* 고정 상단바·섹션 바가 인쇄 중간 쪽에 끼지 않게 (스크롤 위치에 그려짐) */
-  .site-h,.sbar{position:static}
+  .site-h,.sbar{display:none !important}
   .ev-back,.to-top{display:none !important}
   body.ev-has-back{padding-bottom:0}
   .ev-hl::before{display:none}
   .ev-flash{animation:none}
+}
+
+/* ---------- 이력서 · 자기소개서 인쇄 (pdf/resume.pdf, 만드는 법: tools/build_resume_pdf.py) ----------
+   A4 전체 폭 1단. 프로필 사이드바는 첫 쪽 맨 위 가로 머리글로, 자기소개서는 새 쪽에서 시작.
+   화면 디자인은 건드리지 않도록 모두 @media print 안에 둔다. 인쇄 폭(약 690px)에서는 좁은 화면용 규칙이 적용되므로 여기서 되돌린다 */
+@page{size:A4;margin:14mm 14mm 16mm}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{background:#fff}
+  .rend,.lightbox,.ev-back,.to-top{display:none !important}
+  .rpage{padding:0;max-width:none}
+  .rpage a{text-decoration:none !important}
+  .rpage h2,.rpage h3,.cmain .big,.cmain .lbl,.rcard .hd{break-after:avoid}
+
+  /* 프로필 머리글: 사진(작게) | 이름 · 직무 · 연락처 · 링크 | 기술 스택 */
+  .rpage .rcols{display:block}
+  .rpage .rside{display:grid;grid-template-columns:24mm minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:auto auto 1fr;gap:3mm 6mm;padding:6mm;border-radius:4mm;margin-bottom:4mm;break-inside:avoid}
+  .rside .photo{grid-column:1;grid-row:1/span 3;width:24mm;max-width:none;border-radius:2.5mm;align-self:start}
+  .rside .who{grid-column:2;gap:1mm}
+  .rside .who b{font-size:19pt}
+  .rside .who span{font-size:10pt}
+  .rside dl{grid-column:2;padding-top:2.5mm;gap:1.5mm;font-size:9pt}
+  .rside dt,.rside .cap{font-size:8pt}
+  .rside .links{grid-column:2;gap:1.5mm}
+  .rside .links ul{gap:3mm}
+  .rside .links li{font-size:7pt;gap:1mm}
+  .rside .links a{width:8mm;height:8mm;border-radius:2mm}
+  .rside .links svg{width:4mm;height:4mm}
+  .rside .stack{grid-column:3;grid-row:1/span 3;padding:0 0 0 6mm;border-top:0;border-left:1px solid var(--navy-line);gap:2.5mm}
+  .stack h2{font-size:10pt}
+  .stack .more{gap:2mm;padding-top:2mm}
+  .stack .grp{gap:1.5mm}
+  .stack .grp b{font-size:8pt}
+  .tags{gap:1.2mm}
+  .tags li{padding:1px 7px;font-size:8pt}
+
+  /* 이력서 카드 */
+  .rpage .rmain{display:block}
+  .rpage .rmain>.rcard+.rcard{margin-top:4mm}
+  .rcard{padding:6mm 7mm;gap:4mm;border-radius:4mm}
+  .rcard h2,.chead h2{font-size:14pt}
+  .rcard .hd a{padding:0;font-size:9pt}
+  .tl>li,.kp>li,.acts>li{break-inside:avoid}
+  .tl .body{gap:1.5mm;padding-bottom:4mm}
+  .tl .name{font-size:12pt}
+  .tl .when,.tl .kind,.acts .when{font-size:9pt}
+  .tl ul,.acts p{font-size:10pt;line-height:1.6}
+  .kp>li{grid-template-columns:34mm minmax(0,1fr) auto;padding:3mm 0}
+  .kp .tx b{font-size:12pt}
+  .kp .tx small,.kp .go{font-size:9pt}
+  .acts .top b{font-size:11.5pt}
+
+  /* 자기소개서: 새 쪽에서 시작 */
+  .rpage>.cmain{display:block;margin-top:0}
+  .rpage>.cmain>*+*{margin-top:4mm}
+  .chead{break-before:page;padding:0}
+  .csec{padding:6mm 7mm;border-radius:4mm}
+  /* 한 쪽에 들어가는 짧은 섹션은 통째로 넘긴다 (쪽 맨 아래에 빈 카드 틀만 남지 않게). 긴 02 · 03은 블록(.pt) 사이에서 나뉜다 */
+  #cl-about,#cl-goal{break-inside:avoid}
+  .cmain .lbl{font-size:8.5pt}
+  .cmain .pl{font-size:11pt}
+  .cmain .big{margin:2mm 0 3.5mm;font-size:15pt}
+  .cmain .why{gap:1.8mm}
+  .cmain .why p{font-size:10.5pt;line-height:1.6}
+  .cmain .eo,.cmain .pt>.eo,.cmain .csec>.eo,.cmain .eos .eo{font-size:9.5pt}
+  .cmain .pt+.pt{margin-top:6mm;padding-top:5mm}
+  .cmain .pt,.cmain figure,.cmain table,.cmain .fbox,.cmain .fdia,.cmain .eos{break-inside:avoid}
+  /* 사례 옆 이미지: 글 옆 38% 폭, 높이는 60mm까지 */
+  .cmain .case,.cmain #cl-about .case,.cmain #cl-ai .case{grid-template-columns:minmax(0,1fr) 38%;gap:5mm}
+  .cmain #cl-about .cfig,.cmain #cl-ai .cfig{max-width:none}
+  .cmain .cfig .ei{max-height:60mm}
+  .cmain .cfig figcaption{font-size:8pt}
+  .cmain .fdia{padding:3mm 2mm;gap:1.5mm}
+  .cmain .fdia .dr span{white-space:normal;font-size:7.5pt}
+  .cmain .fdia .da{font-size:7.5pt}
+}
+
+/* ---------- 홈 · 포트폴리오 인쇄 (pdf/home.pdf, pdf/portfolio.pdf, 만드는 법: tools/build_site_pdf.py) ---------- */
+@media print{
+  .wrap{max-width:none;padding-left:0;padding-right:0}
+  .pdfpop{display:none !important}
+  a{text-decoration:none !important}
+  .shd{margin-bottom:3mm;break-after:avoid}
+  .shd h2{font-size:15pt}
+  .shd a{padding:0;font-size:9pt}
+
+  /* 홈 첫 화면: 왼쪽 사진 · 이름 · 직군, 오른쪽 문구 · 키워드 · 관련 근거 */
+  .hero{padding-block:0 7mm;grid-template-columns:48mm minmax(0,1fr);gap:6mm 8mm}
+  .hero-top{display:flex;flex-direction:column;gap:4mm}
+  .hero-photo{width:30mm;border-radius:3mm}
+  .hero-top h1{font-size:30pt}
+  .hero-top dl{flex-direction:column;gap:2.5mm;padding-top:3mm}
+  .hero-top dt{font-size:8pt}
+  .hero-top dd{font-size:11pt}
+  .hero-main{gap:4mm}
+  .headline{font-size:21pt}
+  .headline .hl{padding:0 8px;border-radius:8px}
+  .chips{gap:1.5mm}
+  .chips button{min-height:0;padding:1.2mm 3.5mm;font-size:9pt}
+  .evh{margin-bottom:-2mm;font-size:8.5pt}
+  .ev{grid-template-columns:40mm minmax(0,1fr);gap:4mm;padding:3mm;break-inside:avoid}
+  .ev p{margin-bottom:2mm;font-size:10pt;line-height:1.6}
+  .ev figcaption{font-size:7.5pt}
+  .ev .lk a{font-size:9.5pt}
+  /* 대표 프로젝트: 슬라이드 대신 3개를 나란히 */
+  .feat{break-inside:avoid}
+  .sctl{display:none}
+  .stage{aspect-ratio:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4mm;background:none;border-radius:0;overflow:visible}
+  .slide{position:relative;inset:auto;opacity:1;aspect-ratio:16/10;border-radius:3mm;overflow:hidden;background:var(--navy)}
+  .slide .cap{padding:8mm 3mm 2.5mm;flex-direction:column;align-items:flex-start;gap:.5mm}
+  .slide .cap small{font-size:7pt}
+  .slide .cap b{font-size:12pt}
+  .slide .cap span{font-size:7.5pt}
+  /* 경력 · 교육 요약 + 연락처 */
+  .hres{padding-block:8mm 6mm;break-inside:avoid}
+  .rbox{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);border-radius:4mm}
+  .rl{padding:5mm 6mm;gap:3.5mm}
+  .rl li{grid-template-columns:12mm minmax(0,1fr);gap:3mm}
+  .rl .k{font-size:8pt}
+  .rl b{font-size:11pt}
+  .rl small{font-size:8.5pt}
+  .rr{padding:5mm 6mm;gap:2.5mm}
+  .rr h3{font-size:8pt}
+  .tg li{padding:1px 6px;font-size:8pt}
+  .contact{border-radius:4mm;break-inside:avoid}
+  .contact .wrap{padding:6mm 7mm;gap:4mm}
+  .contact dt{font-size:9pt}
+  .copy{min-height:0;padding-bottom:1mm;font-size:12pt}
+  .copy svg,.toast{display:none}
+  .social{gap:2mm 5mm}
+  .social a{min-width:0;gap:1.5mm}
+  .social a i{width:8mm;height:8mm;border-radius:2mm}
+  .social a i svg{width:4.5mm;height:4.5mm}
+  .social a span{font-size:8.5pt}
+  .contact .copy-r{padding-top:3mm;font-size:8pt}
+
+  /* 포트폴리오: 필터 · 아래 이동 링크는 빼고 카드 2열, 카드는 쪽 사이에서 나뉘지 않게 */
+  .page{padding-block:0;gap:6mm}
+  .ptitle.ruled{padding-bottom:4mm}
+  .ptitle h1{font-size:24pt}
+  .ptitle p{font-size:9.5pt}
+  .pfilter,.pnext,.pc-go{display:none !important}
+  .pgrid{gap:6mm}
+  .pcard{break-inside:avoid;border-radius:4mm}
+  .pc-body{padding:4mm 5mm;gap:2.5mm}
+  .pc-tags li{font-size:7.5pt}
+  .pc-tt{font-size:15pt}
+  .pc-meta{font-size:8.5pt}
+  .pc-role{font-size:10.5pt}
+  .pc-scope{font-size:9.5pt;line-height:1.6}
+  .pc-foot{padding-top:3mm;gap:2mm}
+  .pc-btns{gap:1.5mm}
+  .pc-btn{min-height:0;padding:1mm 3mm;font-size:8.5pt;border-radius:1.5mm}
+  .pc-doc{font-size:9pt}
 }

@@ -29,10 +29,83 @@ const ICON = {
 };
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
+// PDF 저장: 미리 만든 페이지별 PDF(pdf/<이름>.pdf, 만드는 법: tools/build_site_pdf.py) 중 고른 것을 이 순서로 내려받는다.
+// 하나만 고르면 그 파일을 그대로, 여러 개면 브라우저에서 PDF 페이지를 이어 붙인다 (글자 · 링크가 그대로 남는다. pdf-lib 사용)
+const PDF_PARTS = [["home", "홈"], ["portfolio", "포트폴리오"], ["resume", "이력서 · 자기소개서"]];
+const PDF_ONE_NAME = { home: "진희진_홈.pdf", portfolio: "진희진_포트폴리오.pdf", resume: "이력서_자기소개서.pdf" };
+const PDF_LIB = { src: "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js", sri: "sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" };
+function pdfName(keys){
+  if (keys.length === 1) return PDF_ONE_NAME[keys[0]];
+  if (keys.length === PDF_PARTS.length) return "진희진_포트폴리오_전체.pdf";
+  return "진희진_" + keys.map(k => PDF_PARTS.find(([n]) => n === k)[1].replace(/ · /g, "_")).join("_") + ".pdf";
+}
+function saveAs(href, name){
+  const a = document.createElement("a"); a.href = href; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+let pdfLibLoading = null;
+function loadPdfLib(){
+  if (window.PDFLib) return Promise.resolve(window.PDFLib);
+  return pdfLibLoading ||= new Promise((ok, fail) => {
+    const sc = document.createElement("script");
+    sc.src = PDF_LIB.src; sc.integrity = PDF_LIB.sri; sc.crossOrigin = "anonymous";
+    sc.onload = () => ok(window.PDFLib); sc.onerror = () => { pdfLibLoading = null; fail(new Error("pdf-lib")); };
+    document.head.appendChild(sc);
+  });
+}
+async function mergePdfs(urls){
+  const { PDFDocument } = await loadPdfLib();
+  const out = await PDFDocument.create();
+  for (const u of urls) {
+    const res = await fetch(u); if (!res.ok) throw new Error(u);
+    const src = await PDFDocument.load(await res.arrayBuffer());
+    (await out.copyPages(src, src.getPageIndices())).forEach(pg => out.addPage(pg));
+  }
+  out.setTitle("진희진 포트폴리오");
+  return new Blob([await out.save()], { type: "application/pdf" });
+}
+document.addEventListener("click", async e => {
+  const btn = document.getElementById("pdf-save"), pop = document.getElementById("pdf-pop");
+  if (!btn || !pop) return;
+  const open = v => { pop.hidden = !v; btn.setAttribute("aria-expanded", v); };
+  if (e.target.closest("#pdf-save")) { open(pop.hidden); if (!pop.hidden) pop.querySelector("input").focus(); return; }
+  if (!e.target.closest("#pdf-pop")) { open(false); return; }
+  const go = e.target.closest(".go"); if (!go) return;
+  const st = pop.querySelector(".st"), root = btn.dataset.root || "";
+  const keys = [...pop.querySelectorAll("input:checked")].map(i => i.value);
+  if (!keys.length) return;
+  const urls = keys.map(k => `${root}pdf/${k}.pdf`);
+  if (keys.length === 1) { saveAs(urls[0], pdfName(keys)); open(false); return; }
+  go.disabled = true; st.textContent = "PDF를 합치는 중입니다…";
+  try {
+    const url = URL.createObjectURL(await mergePdfs(urls));
+    saveAs(url, pdfName(keys)); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    st.textContent = ""; open(false);
+  } catch (err) {
+    st.textContent = "합치지 못했습니다. 페이지를 하나씩 골라 저장해 주세요.";
+  } finally { go.disabled = false; }
+});
+// 고른 페이지가 없으면 저장 버튼을 끈다 · Esc로 닫기
+document.addEventListener("change", e => {
+  const pop = e.target.closest("#pdf-pop"); if (!pop) return;
+  pop.querySelector(".go").disabled = !pop.querySelector("input:checked");
+});
+document.addEventListener("keydown", e => {
+  const pop = document.getElementById("pdf-pop");
+  if (e.key === "Escape" && pop && !pop.hidden) { pop.hidden = true; const b = document.getElementById("pdf-save"); b.setAttribute("aria-expanded", "false"); b.focus(); }
+});
+
 // 상단 메뉴
 function siteHeader(root, current){
   const item = (href, label, key) => `<a href="${root}${href}"${current === key ? ' aria-current="page"' : ""}>${label}</a>`;
   return `<header class="site-h"><div class="wrap nav">
+    <button type="button" class="pdfsave" id="pdf-save" data-root="${root}" aria-haspopup="dialog" aria-expanded="false" aria-controls="pdf-pop">${ICON.down}<span>PDF 저장</span></button>
+    <div class="pdfpop" id="pdf-pop" role="dialog" aria-label="PDF로 저장할 페이지 고르기" hidden>
+      <p class="t">저장할 페이지</p>
+      ${PDF_PARTS.map(([k, label]) => `<label><input type="checkbox" value="${k}" checked> ${label}</label>`).join("")}
+      <button type="button" class="btn acc go">${ICON.down}PDF 저장</button>
+      <p class="st" role="status" aria-live="polite"></p>
+    </div>
     <nav class="menu" aria-label="주요 메뉴">${item("index.html","홈","home")}${item("portfolio.html","포트폴리오","portfolio")}${item("resume.html","이력서·자기소개서","resume")}<a class="cta" href="${root}index.html#contact">연락처</a></nav>
   </div></header>`;
 }
