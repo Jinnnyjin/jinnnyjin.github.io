@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612208">
+<link rel="stylesheet" href="assets/style.css?v=202612210">
 </head>
 <body>
 <div id="hdr"></div>
@@ -86,14 +86,16 @@
       <p class="big">기획을 이해하는 것이 프로그래밍의 시작이라고 믿는 개발자입니다.</p>
       <div class="case">
         <div class="why">
-          <p>기획을 이해한다는 것은 기획서에서 앞으로 바뀌거나 늘어날 부분을 읽어 내는 것이라고 생각합니다. 게임이 나아갈 방향을 알아야 그 방향을 지킬 구조를 세울 수 있기 때문입니다. 다만 모든 가능성을 열어 둔 구조가 좋은 구조라고 생각하지는 않습니다. 늘어날 곳은 열어 두고 나머지는 단순하게 두어야 팀 누구나 읽고 고칠 수 있는 코드가 됩니다.</p>
-          <p>InfectStella에서는 다른 팀원이 낸 기획 아이디어를 회의마다 정할 부분을 짚어 묻는 방식으로 구체화해 수치와 역할 분담을 개발 초기에 확정했습니다. 덕분에 2주라는 짧은 기간에도 방향이 흔들리지 않았고 1차와 2차 개발 우선순위로 정한 기능은 모두 구현했습니다.</p>
+          <p>기획을 이해한다는 것은 기획서에서 앞으로 바뀌거나 늘어날 부분을 읽어 내는 것이라고 생각합니다. 게임이 어디로 나아갈지 알아야 그 방향에 맞는 구조를 세울 수 있기 때문입니다. 다만 모든 가능성을 열어 둔 구조가 좋은 구조라고 생각하지는 않습니다. 늘어날 곳만 열어 두고 나머지는 단순하게 두어야 팀 누구나 읽고 고칠 수 있는 코드가 됩니다.</p>
+          <p>그래서 코드를 쓰기 전에 기획에서 정해지지 않은 부분을 먼저 묻고 이해한 내용을 문서로 정리한 뒤에 구조를 잡습니다.</p>
+          <p>InfectStella에서는 회의마다 정해지지 않은 부분을 질문해 정한 수치와 개발 우선순위를 Notion 기획 페이지에 정리했고 제가 맡은 아이템 시스템은 설계서를 먼저 쓴 뒤에 구조를 잡았습니다. 덕분에 2주 동안 방향이 흔들리지 않았고, 1차와 2차 우선순위로 정한 기능은 모두 구현했습니다.</p>
         </div>
         <figure class="cfig">
           <a class="ei" href="img/coverletter/infect-plan.webp"><img src="img/coverletter/infect-plan.webp" alt="Notion 기획 페이지: 코어 루프와 1차 개발 우선순위" loading="lazy"></a>
           <figcaption>Notion 기획 페이지: 코어 루프와 1차 개발 우선순위</figcaption>
         </figure>
       </div>
+      <a class="eo" href="projects/infect-item-design.html?from=cl-about#d-3">아이템 시스템 설계서 보기 →</a>
     </section>
 
     <section class="csec" id="cl-strength" aria-labelledby="cl-strength-h">
@@ -103,14 +105,14 @@
       <p class="big">기능이 늘어나도 기존 코드는 그대로 두도록 설계합니다.</p>
       <div class="case">
         <div class="why">
-          <p>새 종류가 계속 더해질 시스템은 기존 코드를 고치지 않고 새 파일이나 데이터만 추가하면 되도록 만듭니다. 그러면 기능을 더할 때마다 잘 돌아가던 부분을 다시 확인할 필요가 없고 누가 추가하든 같은 방법으로 붙일 수 있습니다.</p>
-          <p>NoMorePotion에서는 계속 늘어날 재해 효과와 보스 스킬을 위해 팀 공용 풀을 만들어 꺼내고 돌려놓는 방법만 알면 쓸 수 있게 했습니다. 이후 팀원 3명도 풀 코드를 고치지 않고 각자의 기능을 붙일 수 있었습니다.</p>
+          <p>새 종류가 계속 더해질 시스템은 기존 코드를 고치지 않고 새 파일이나 데이터만 추가하면 되도록 만듭니다. 잘 돌아가던 코드를 건드리지 않으니 기능을 더할 때 다른 곳이 깨질 걱정이 줄고 누가 추가하든 같은 방법으로 붙일 수 있습니다.</p>
+          <p>NoMorePotion은 몬스터와 이펙트처럼 생겼다 사라지는 오브젝트가 계속 늘어날 기획이라 팀 공용 풀을 만들어 꺼내고 돌려놓는 방법만 알면 쓸 수 있게 했습니다. 이후 팀원들이 보스 스킬, 블랙홀 효과, 포션 이펙트를 풀 코드 수정 없이 붙였습니다.</p>
         </div>
         <figure class="cfig">
           <!-- 팀 공용 오브젝트 풀 흐름도 (main의 대표 사례 박스에 있던 것 그대로, 어두운 배경) -->
           <div class="fbox">
-            <div class="dia fdia" role="img" aria-label="블랙홀 재해 효과, 마왕성 보스 스킬, 빙하 보스 스킬은 Get / Release만 호출하고, PoolManager(로컬)와 NetPool(네트워크)은 필요할 때만 IPoolable로 꺼낼 때 · 반납할 때 초기화">
-              <div class="dr"><span>블랙홀 재해 효과</span><span>마왕성 보스 스킬</span><span>빙하 보스 스킬</span></div>
+            <div class="dia fdia" role="img" aria-label="보스 스킬, 블랙홀 효과, 포션 이펙트는 Get / Release만 호출하고, PoolManager(로컬)와 NetPool(네트워크)은 필요할 때만 IPoolable로 꺼낼 때 · 반납할 때 초기화">
+              <div class="dr"><span>보스 스킬</span><span>블랙홀 효과</span><span>포션 이펙트</span></div>
               <div class="da">↓ Get / Release만 호출</div>
               <div class="dr"><span class="hi">PoolManager (로컬)</span><span class="hi">NetPool (네트워크)</span></div>
               <div class="da">↓ 필요할 때만</div>
@@ -120,35 +122,43 @@
           <figcaption>팀 공용 오브젝트 풀</figcaption>
         </figure>
       </div>
-      <a class="eo" href="projects/nomorepotion.html?from=cl-structure#impl-1">NoMorePotion 오브젝트 풀 구조 보기 →</a>
+      <div class="eos">
+        <a class="eo" href="projects/nomorepotion.html?from=cl-structure#impl-1">NoMorePotion 오브젝트 풀 구조 보기 →</a>
+        <a class="eo" href="https://github.com/Jinnnyjin/NoMorePotion/blob/main/Docs/TeamManual.md#5-1-poolmanager--netpool-오브젝트-풀" target="_blank" rel="noopener">팀원 사용 기록 보기 ↗</a>
+      </div>
     </div>
     <div class="pt" id="cl-record">
       <h3 class="pl"><span>강점 2</span> · 기록</h3>
-      <p class="big">작은 것도 기록으로 남기고 정리합니다.</p>
+      <p class="big">프로젝트를 다시 열었을 때 바로 이어갈 수 있게 기록합니다.</p>
       <div class="why">
-        <p>간단한 회의 내용부터 기획, 코드 사용법, 팀 매뉴얼까지 문서로 남겨 누구든 필요할 때 찾아 읽고 쓸 수 있게 합니다. 짧은 메모라도 남겨 두면 왜 그렇게 결정했는지 다시 짚을 수 있고 작업 방향이 흔들릴 때 팀이 함께 돌아갈 기준이 됩니다.</p>
-        <p>NoMorePotion에서는 회의 내용을 직접 정리해 팀 채널에 공유했고 CBT 이후에는 할 일을 팀원별 목록으로 바꿔 각자의 진행 상황이 한눈에 보이게 했습니다.</p>
+        <p>회의에서 정한 내용과 이유는 그날 정리해 공유하고, 프로젝트를 마칠 때는 실행 방법과 기능별 코드 위치를 문서로 남깁니다. 진행하면서 계속 갱신하는 것이 가장 좋지만, 일정이 빠듯할 때도 마무리 시점에는 꼭 남겨 둡니다.</p>
+        <p>프로젝트가 끝난 뒤 기능을 고치려고 다시 열어 보니, 제 코드도 구조를 다시 짚어야 했고 급하게 넘어갔던 팀원 코드에는 기능을 붙이기 어려웠습니다. 그래서 NoMorePotion과 InfectStella의 팀 매뉴얼을 만들어 각 저장소에 올렸습니다. 처음 보는 사람도 이 문서만으로 실행하고, 고칠 코드를 찾고, 기능 하나를 기존 방식대로 붙일 수 있는 것을 기준으로 삼았습니다.</p>
+      </div>
+      <div class="eos">
+        <a class="eo" href="https://github.com/Jinnnyjin/NoMorePotion/blob/main/Docs/TeamManual.md" target="_blank" rel="noopener">NoMorePotion 팀 매뉴얼 ↗</a>
+        <a class="eo" href="https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/main/%ED%8C%80%EB%A7%A4%EB%89%B4%EC%96%BC_Infectstellar.md" target="_blank" rel="noopener">InfectStella 팀 매뉴얼 ↗</a>
       </div>
     </div>
     <div class="pt" id="cl-weak">
       <h3 class="pl">보완점</h3>
       <p class="big">처음 적용하기까지 시간이 걸리는 편입니다.</p>
       <div class="why">
-        <p>새로운 것을 배우면 원리를 이해하고 넘어가려다 보니 실제로 응용해 쓰기까지 시간이 더 걸립니다. 그래서 혼자 30분 넘게 막히면 바로 묻고 이해가 덜 됐더라도 작은 예제로 먼저 써 보며 손으로 익히는 것을 함께 하고 있습니다.</p>
-        <p>NoMorePotion에서는 이 점을 팀에 먼저 알리고 '30분 넘게 막히면 묻기'를 팀 규칙으로 정했습니다. 막힌 채로 하루를 보내는 일이 줄면서 일정 안에 처음 예상보다 많은 작업을 마칠 수 있었습니다.</p>
+        <p>새로운 것을 배우면 원리를 다 이해하고 넘어가려다 보니 응용해 쓰기까지 시간이 더 걸렸습니다. 그래서 지금은 완벽히 이해하기 전이라도 먼저 써 보며 이해를 채우고 30분 넘게 막히면 혼자 붙잡지 않고 팀원이나 주변에 바로 묻습니다.</p>
+        <p>NoMorePotion에서는 처음 써 보는 R3를 개발 첫날부터 화면 전환 구조에 적용했습니다. 이후 낮과 밤 시간도 R3 값으로 알리도록 만들고 구독하는 방법을 주석으로 남겨 팀원들이 바로 가져다 쓰게 했습니다.</p>
       </div>
+      <a class="eo" href="https://github.com/Jinnnyjin/NoMorePotion/blob/main/Docs/TeamManual.md#5-3-timemanager-낮밤게임-시간-예약" target="_blank" rel="noopener">TimeManager 사용법 보기 ↗</a>
     </div>
     </section>
 
     <!-- AI 활용: 강점 블록과 같은 형태. 굵은 주장(.big) → 방식 · 사례 단락(.why, 이미지가 있으면 .case 오른쪽) → 근거 보기 링크(.eo)
          근거 링크 형식: <대상 페이지>?from=<이 블록 id>#<대상 앵커> (도착 페이지에서 하이라이트 + 돌아가기 버튼) -->
-    <section class="csec" id="cl-ai" aria-labelledby="cl-ai-h">
+    <section class="csec ai-row" id="cl-ai" aria-labelledby="cl-ai-h">
       <h2 class="lbl" id="cl-ai-h"><span>03</span>AI 활용</h2>
     <div class="pt" id="cl-ai-debug">
       <p class="big">AI에게 해결책보다 원인을 먼저 묻습니다.</p>
       <div class="case">
         <div class="why">
-          <p>막히면 제가 시도한 방법과 함께, 그 방법이 왜 통하지 않았는지를 묻습니다. AI의 설명은 코드와 오류 기록을 직접 따라가 확인한 뒤에 적용해, 제가 고친 코드는 제가 설명할 수 있게 합니다.</p>
+          <p>막히면 제가 시도한 방법과 함께 그 방법이 왜 통하지 않았는지를 묻습니다. AI의 설명은 코드와 오류 기록을 직접 따라가 확인한 뒤에 적용해 제가 고친 코드는 제가 설명할 수 있게 합니다.</p>
           <p>NoMorePotion에서 몬스터를 풀로 생성하도록 바꾼 뒤 늑대만 추적 상태를 찾지 못하는 오류가 생겼습니다. 실행 순서를 바꿔도 풀리지 않던 이유를 물어, 풀에서 꺼낸 몬스터는 행동이 Start보다 먼저 시작된다는 원인을 확인하고 상태를 등록하는 시점을 옮겼습니다.</p>
         </div>
         <!-- 트러블 슈팅 3 증상 이미지와 같은 파일 · 같은 캡션 (콘솔 오류라 왼쪽 위 기준으로 잘리게) -->
@@ -160,15 +170,15 @@
       <a class="eo" href="projects/nomorepotion.html?from=cl-ai-debug#ts-3">오류 추적 과정 보기 →</a>
     </div>
     <div class="pt" id="cl-ai-request">
-      <p class="big">AI에게 일을 맡길 때는 고칠 범위와 바꾸지 말 것을 함께 적습니다.</p>
+      <p class="big"><span class="ch">AI에게 일을 맡길 때는</span><br class="br"><span class="ch">고칠 범위와 바꾸지 말 것을</span><br class="br"><span class="ch">함께 명시합니다.</span></p>
       <div class="case">
         <div class="why">
-          <p>AI는 요청한 문장을 글자 그대로 구현해서, 말하지 않은 상식은 지키지 못할 때가 많습니다. 그래서 요청마다 범위와 지켜야 할 것을 한 줄씩 붙이고, 반영될 때마다 직접 플레이하며 예전에 고친 부분이 다시 깨지지 않았는지 확인합니다.</p>
-          <p>OX 팩토리 AI 게임 공모전에 구현을 전부 AI에게 맡긴 게임으로 참가하며, 합격 버튼 잠금이 다른 지원자까지 막는 문제를 겪고 이 방식으로 바꿨습니다. 이후 처음 보낸 요청 3건은 고친 곳 옆이 깨지는 문제 없이 통과했습니다.</p>
+          <p>AI는 요청한 문장을 글자 그대로 구현해서 말하지 않은 상식은 지키지 못할 때가 많습니다. 그래서 요청마다 범위와 지켜야 할 것을 한 줄씩 붙이고, 반영될 때마다 직접 플레이하며 예전에 고친 부분이 다시 깨지지 않았는지 확인합니다.</p>
+          <p>OX 팩토리 AI 게임 공모전에 구현을 전부 AI에게 맡긴 인사팀 운영 게임으로 참가하며 한 지원자의 합격 버튼을 잠그면 다른 지원자까지 막히는 문제를 겪고 이 방식으로 바꿨습니다. 이후 처음 보낸 요청 3건은 고친 곳 옆이 깨지는 문제 없이 통과했습니다.</p>
         </div>
         <figure class="cfig">
           <a class="ei" href="img/coverletter/ox-fallen.webp"><img src="img/coverletter/ox-fallen.webp" alt="v7 쓰러진 궁수: 서 있는 그림을 회전만 함" loading="lazy"></a>
-          <figcaption>v7: 쓰러진 궁수가 서 있는 그림을 옆으로 돌린 모습이다.</figcaption>
+          <figcaption>v7: 쓰러진 궁수를 서 있는 그림을 옆으로 눕혀 표현한 모습</figcaption>
         </figure>
       </div>
       <a class="eo" href="projects/dungeon-hr.html?from=cl-ai-request#cs-case2">요청 작성법과 수정 사례 보기 →</a>
@@ -177,12 +187,12 @@
       <p class="big">결과는 감이 아니라 기록으로 확인합니다.</p>
       <div class="case">
         <div class="why">
-          <p>AI가 만든 결과가 맞는지 판단할 때는 플레이 느낌만 믿지 않고, 수치와 기록을 꺼내 볼 수 있는 구조부터 만들게 합니다.</p>
-          <p>같은 공모전에서 흩어진 밸런스 값 155개를 시트로 빼고 하루와 전투마다 기록을 내보내게 했습니다. 기록에서 14일차부터 피해가 급증해 병가가 쌓이는 악순환을 찾아, 용사 공격이 오르는 날을 17일로 늦췄습니다.</p>
+          <p>AI가 만든 결과가 맞는지 판단할 때는 플레이 느낌만 믿지 않고 수치와 기록을 꺼내 볼 수 있는 구조부터 만들게 합니다.</p>
+          <p>같은 공모전에서 흩어진 밸런스 값 155개를 시트로 빼고 하루와 전투마다 기록을 내보내게 했습니다. 기록을 보니 골드가 계속 쌓여 돈 걱정이 사라졌고 전투는 모두 입구에서 끝났으며 14일차부터는 한 번 밀리면 회복할 수 없었습니다. 그래서 골드를 추리 성공 보상으로 옮기고 용사 수와 체력, 공격이 오르는 날을 시트에서 조정했습니다.</p>
         </div>
         <figure class="cfig">
           <a class="ei" href="img/dungeon-hr/12-gold-1-15.webp"><img src="img/dungeon-hr/12-gold-1-15.webp" alt="1~15일차 골드 흐름 그래프" loading="lazy"></a>
-          <figcaption>첫 기록(전부 방어 성공): 13일차부터 처치 보상이 늘어 골드가 계속 쌓였다. 쓸 곳 없는 골드는 긴장감을 없앤다.</figcaption>
+          <figcaption>첫 기록(전부 방어 성공): 13일차부터 처치 보상이 늘어 골드가 계속 쌓임</figcaption>
         </figure>
       </div>
       <a class="eo" href="projects/dungeon-hr.html?from=cl-ai-data#cs-update4">밸런스 기록과 조정 과정 보기 →</a>
@@ -192,20 +202,18 @@
     <section class="csec" id="cl-goal" aria-labelledby="cl-goal-h">
       <h2 class="lbl" id="cl-goal-h"><span>04</span>지원동기 및 포부</h2>
     <div class="pt" id="cl-motive">
-      <h3 class="pl">지원동기</h3>
       <p class="big">기획을 의도한 대로 움직이게 만드는 쪽에 끌려 개발자를 택했습니다.</p>
       <div class="why">
         <p>대학 시절 마인크래프트 서버에서 이벤트를 기획하며 제 아이디어가 게임에 들어가는 재미를 처음 느꼈습니다. 그런데 더 끌렸던 건 그 기획을 직접 움직이게 만드는 쪽이었습니다. 인터넷에서 찾은 JavaScript를 따라 쓰며 겨우 기능을 만들던 저에게 플러그인 개발자의 Java 코드는 차원이 다르게 보였고 그때 개발을 제대로 배우고 싶어졌습니다.</p>
-        <p>이후 마케팅팀에서 팀원 3명이 매일 1시간 넘게 쓰던 업무를 Python 도구로 주 30분까지 줄이며 만드는 일이 즐겁다는 것을 확인했습니다. 다만 제가 오래 붙잡고 싶은 것은 업무 도구가 아니라 게임이었습니다. 플레이어의 선택에 따라 결과가 달라지는 스토리 게임을 좋아했고 캐릭터와 이야기가 끝까지 굴러가도록 만드는 사람이 되고 싶었습니다.</p>
-        <p>그래서 더 늦기 전에 다니던 회사를 그만두고 게임 개발 과정을 시작했습니다. 비전공자로 출발이 늦은 만큼 이해하지 못한 것은 모두 적어 두고 주 3회 따로 자습하며 채웠습니다. 배운 것은 Velog에 트러블 슈팅으로 남기고 CS 개념은 제 말로 다시 써 본 뒤 AI로 교차 확인해 올립니다.</p>
+        <p>이후 마케팅팀에서 팀원 3명이 매일 1시간 넘게 쓰던 업무를 Python 도구로 주 30분까지 줄이며 만드는 일이 즐겁다는 것을 확인했습니다. 그러면서도 처음 개발을 배우고 싶게 만든 곳이 게임이었다는 생각이 계속 남았습니다. 플레이어의 선택에 따라 결과가 달라지는 스토리 게임을 좋아했고 그 선택과 결과가 기획대로 이어지게 만드는 일을 직접 해 보고 싶었습니다.</p>
+        <p>그래서 더 늦기 전에 다니던 회사를 그만두고 게임 개발 과정을 시작했습니다. 이해하지 못한 것은 모두 적어 두고 주 3회 따로 자습하며 채웠습니다. 배운 것은 Velog에 트러블 슈팅으로 남기고 CS 개념은 제 말로 다시 써 본 뒤 AI로 교차 확인해 올립니다.</p>
       </div>
     </div>
     <div class="pt" id="cl-vow">
-      <h3 class="pl">포부</h3>
-      <p class="big">AI로 빨라진 만큼 판단과 이해는 제가 책임지는 개발자가 되겠습니다.</p>
+      <p class="big">누구든 직접 바꾸고 바로 확인할 수 있는 도구를 만드는 개발자가 되겠습니다.</p>
       <div class="why">
-        <p>입사 후 1년은 팀의 코드 흐름과 작업 방식을 먼저 익히겠습니다. 낯선 코드를 파악할 때 AI를 쓰더라도 답은 왜 그런지 이해한 뒤에 적용하고 이해한 내용은 기록으로 남겨 팀이 함께 볼 수 있게 하겠습니다.</p>
-        <p>길게는 지금 공부하고 있는 에디터 툴처럼 만든 기능을 빠르게 확인하는 도구를 만드는 일을 맡고 싶습니다. AI로 코드를 만드는 속도가 빨라질수록 그 결과를 확인하는 일이 더 중요해진다고 생각하기 때문입니다.</p>
+        <p>입사 후 1년은 팀의 코드 흐름과 작업 방식을 먼저 익히겠습니다. 낯선 코드는 구조를 따라가며 파악하고 파악한 내용은 문서로 남겨 다음 사람이 같은 시간을 쓰지 않게 하겠습니다.</p>
+        <p>길게는 기획자나 QA처럼 코드를 다루지 않는 팀원도 프로그래머를 거치지 않고 값을 바꾸고 결과를 바로 확인할 수 있는 에디터 툴을 맡고 싶습니다. 공모전에서 밸런스 값을 시트로 빼자 수정 요청 없이 바로 실험할 수 있었던 것처럼 확인하는 시간이 줄면 팀이 더 많이 시도할 수 있기 때문입니다.</p>
       </div>
     </div>
     </div>
@@ -215,8 +223,8 @@
   <div class="btns rend"><a class="btn solid" href="portfolio.html">포트폴리오 보기</a><a class="btn" href="#" id="go-top">맨 위로</a></div>
 </main>
 
-<script src="assets/projects.js?v=202612208"></script>
-<script src="assets/site.js?v=202612208"></script>
+<script src="assets/projects.js?v=202612210"></script>
+<script src="assets/site.js?v=202612210"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("", "resume");
 const em = document.getElementById("r-email"), ph = document.getElementById("r-phone");
