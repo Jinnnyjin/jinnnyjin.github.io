@@ -9,7 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612221">
+<script>(function(){var m;try{m=localStorage.getItem("mode")}catch(e){}if(m?m==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.dataset.theme="dark"})()</script>
+<link rel="stylesheet" href="assets/style.css?v=202612238">
 <script>
 // 예전 주소 정리: index.html#dungeon 등은 기술문서로, 옛 이력서 · 자기소개서 묶음 주소는 지금 섹션 · 카드로 바꾼다
 // (resume.html, portfolio.html, coverletter.html은 해시를 그대로 붙여 이 페이지로 넘긴다)
@@ -29,19 +30,39 @@
 <main>
   <section class="hero" aria-label="소개">
     <div class="wrap">
+      <!-- 인쇄(PDF)에만 보이는 버튼 -->
+      <a class="btn acc to-web" href="https://jinnnyjin.github.io/">웹에서 보기 ↗</a>
       <h1>진희진</h1>
       <p class="job">게임 클라이언트 개발자</p>
-      <p class="lead">기획을 이해하고 <b class="uline">확장 가능한 구조</b>로 옮기는 게임 개발자입니다.</p>
+      <p class="lead"><span class="ln">기획을 이해하고 <b class="uline" id="rot"><span>확장 가능한 구조</span></b>로</span> <span class="ln">옮기는 게임 개발자입니다.</span></p>
       <div class="btns"><a class="btn acc" href="#projects">프로젝트 보기 →</a><a class="btn" href="#cover-letter">자기소개서 보기 →</a></div>
     </div>
   </section>
 
-  <section class="sec w" id="about" aria-labelledby="about-h">
+  <section class="sec g" id="projects" aria-labelledby="projects-h">
+    <div class="wrap">
+      <p class="eyb" lang="en">PROJECTS</p>
+      <h2 id="projects-h">프로젝트</h2>
+      <!-- assets/projects.js 데이터를 아래 스크립트가 SITE.order 순서로 그린다 (5번째부터는 작은 카드) -->
+      <div class="pj" id="pj-rows"></div>
+      <div class="more" id="pj-more" hidden></div>
+    </div>
+  </section>
+
+  <section class="sec" id="about" aria-labelledby="about-h">
     <div class="wrap">
       <p class="eyb" lang="en">ABOUT</p>
       <h2 id="about-h">About Me</h2>
       <div class="about">
-        <div class="photo"><img src="img/profile/photo.webp" alt="진희진 증명사진" width="600" height="800"></div>
+        <div class="me">
+          <div class="photo"><img src="img/profile/photo.webp" alt="진희진 증명사진" width="600" height="800"></div>
+          <div class="contact" id="contact">
+            <h3>연락처</h3>
+            <div class="mail"><a id="mail"></a><button type="button" id="mail-copy" aria-label="이메일 주소 복사" title="이메일 주소 복사"></button><span class="toast" id="toast" role="status" aria-live="polite"></span></div>
+            <div class="btns" id="contact-btns"></div>
+          </div>
+        </div>
+        <div class="ab">
         <!-- 자기소개서 About Me 블록. 문구는 확정본 그대로 -->
         <div class="txt" id="cl-about">
           <p class="big">기획을 이해하는 것이 프로그래밍의 시작이라고 믿는 개발자입니다.</p>
@@ -50,38 +71,18 @@
             <p>그래서 코드를 쓰기 전에 기획에서 정해지지 않은 부분을 먼저 묻고 이해한 내용을 문서로 정리한 뒤에 구조를 잡습니다.</p>
             <p>InfectStella에서는 회의마다 정해지지 않은 부분을 질문해 정한 수치와 개발 우선순위를 Notion 기획 페이지에 정리했고 제가 맡은 아이템 시스템은 설계서를 먼저 쓴 뒤에 구조를 잡았습니다. 덕분에 2주 동안 방향이 흔들리지 않았고, 1차와 2차 우선순위로 정한 기능은 모두 구현했습니다.</p>
           </div>
-          <div class="proof">
-            <figure class="cfig">
-              <a class="ei" href="img/coverletter/infect-plan.webp"><img src="img/coverletter/infect-plan.webp" width="1496" height="800" alt="Notion 기획 페이지: 코어 루프와 1차 개발 우선순위" loading="lazy"></a>
-              <figcaption>Notion 기획 페이지: 코어 루프와 1차 개발 우선순위</figcaption>
-            </figure>
-            <a class="btn sm eo" href="projects/infect-item-design.html?from=cl-about#d-3">아이템 시스템 설계서 보기 →</a>
-          </div>
+        </div>
+        <div class="skbox" id="skills">
+          <h3>기술 스택</h3>
+          <dl class="sk">
+            <div><dt>Engine · Language</dt><dd><ul class="chips"><li>Unity</li><li>C#</li></ul></dd></div>
+            <div><dt>Network · Backend</dt><dd><ul class="chips"><li>Photon PUN2</li><li>Firebase</li></ul></dd></div>
+            <div><dt>Third-party</dt><dd><ul class="chips"><li>UniTask</li><li>R3</li><li>DOTween</li></ul></dd></div>
+            <div><dt>Tools</dt><dd><ul class="chips"><li>Editor Scripting</li><li>Git</li><li>Notion</li><li>Claude Code</li></ul></dd></div>
+          </dl>
+        </div>
         </div>
       </div>
-    </div>
-  </section>
-
-  <section class="sec g" id="projects" aria-labelledby="projects-h">
-    <div class="wrap">
-      <p class="eyb" lang="en">PROJECTS</p>
-      <h2 id="projects-h">대표 프로젝트</h2>
-      <!-- assets/projects.js 데이터를 아래 스크립트가 SITE.order 순서로 그린다 (5번째부터는 작은 카드) -->
-      <div class="pj" id="pj-rows"></div>
-      <div class="more" id="pj-more" hidden></div>
-    </div>
-  </section>
-
-  <section class="sec" id="skills" aria-labelledby="skills-h">
-    <div class="wrap">
-      <p class="eyb" lang="en">SKILLS</p>
-      <h2 id="skills-h">기술 스택</h2>
-      <dl class="sk">
-        <div><dt>Engine · Language</dt><dd><ul class="chips"><li>Unity</li><li>C#</li></ul></dd></div>
-        <div><dt>Network · Backend</dt><dd><ul class="chips"><li>Photon PUN2</li><li>Firebase</li></ul></dd></div>
-        <div><dt>Async · Reactive</dt><dd><ul class="chips"><li>UniTask</li><li>R3</li></ul></dd></div>
-        <div><dt>Tools</dt><dd><ul class="chips"><li>DOTween</li><li>Editor Scripting</li><li>Git</li><li>Notion</li><li>Claude Code</li></ul></dd></div>
-      </dl>
     </div>
   </section>
 
@@ -215,7 +216,7 @@
     </div>
   </section>
 
-  <section class="sec g" id="background" aria-labelledby="background-h">
+  <section class="sec" id="background" aria-labelledby="background-h">
     <div class="wrap">
       <p class="eyb" lang="en">BACKGROUND</p>
       <h2 id="background-h">경력 · 교육 · 활동</h2>
@@ -240,14 +241,6 @@
     </div>
   </section>
 
-  <section class="sec contact" id="contact" aria-labelledby="contact-h">
-    <div class="wrap">
-      <p class="eyb" lang="en">CONTACT</p>
-      <h2 id="contact-h">연락처</h2>
-      <div class="mail"><a id="mail"></a><button type="button" id="mail-copy" aria-label="이메일 주소 복사" title="이메일 주소 복사"></button><span class="toast" id="toast" role="status" aria-live="polite"></span></div>
-      <div class="btns" id="contact-btns"></div>
-    </div>
-  </section>
 </main>
 
 <footer class="foot"><div class="wrap">
@@ -255,10 +248,36 @@
   <button type="button" class="btn sm" id="go-top">맨 위로 ↑</button>
 </div></footer>
 
-<script src="assets/projects.js?v=202612221"></script>
-<script src="assets/site.js?v=202612221"></script>
+<script src="assets/projects.js?v=202612238"></script>
+<script src="assets/site.js?v=202612238"></script>
 <script>
 document.getElementById("hdr").outerHTML = siteHeader("");
+
+// ---------- 첫 화면 강조 문구: 자동으로 넘어간다 ----------
+// 커서를 올리면 멈추고, 동작 줄이기 설정이면 넘기지 않는다. 인쇄(PDF)에는 늘 첫 문구가 들어간다
+const WORDS = ["확장 가능한 구조", "플레이 가능한 빌드", "반복을 줄이는 툴", "읽기 쉬운 문서"];
+(function(){
+  const box = document.getElementById("rot"), word = box.firstElementChild;
+  let i = 0, hover = false, printing = false;
+  box.addEventListener("mouseenter", () => { hover = true; });
+  box.addEventListener("mouseleave", () => { hover = false; });
+  function next(){
+    if (hover || printing || document.hidden) return;
+    i = (i + 1) % WORDS.length;
+    box.style.width = box.offsetWidth + "px"; // 밑줄 길이가 새 문구에 맞춰 부드럽게 바뀌게 폭을 숫자로 잡아 둔다
+    box.classList.add("fade");
+    setTimeout(() => {
+      if (printing) return;
+      word.textContent = WORDS[i];
+      box.style.width = word.offsetWidth + "px";
+      box.classList.remove("fade");
+      setTimeout(() => { box.style.width = ""; }, 350);
+    }, 300);
+  }
+  addEventListener("beforeprint", () => { printing = true; i = 0; word.textContent = WORDS[0]; box.style.width = ""; box.classList.remove("fade"); });
+  addEventListener("afterprint", () => { printing = false; });
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(next, 2800);
+})();
 
 // ---------- Projects ----------
 const FEATURED = 4; // 이 개수까지 한 줄씩, 나머지는 작은 카드
@@ -282,7 +301,7 @@ const rest = SITE.order.slice(FEATURED), more = document.getElementById("pj-more
 more.hidden = !rest.length;
 more.innerHTML = rest.map(id => `<a href="projects/${id}.html" id="p-${id}"><small>${esc(meta(projects[id]))}</small><b>${esc(projects[id].title)}</b><small>${esc(projects[id].cardRole || "")}</small></a>`).join("");
 
-// ---------- Contact ----------
+// ---------- 연락처 (About Me 안) ----------
 const mail = document.getElementById("mail"), copyBtn = document.getElementById("mail-copy"), toast = document.getElementById("toast");
 mail.textContent = SITE.email; mail.href = "mailto:" + SITE.email;
 copyBtn.innerHTML = ICON.copy;
@@ -292,7 +311,7 @@ copyBtn.addEventListener("click", async () => {
   toast.textContent = "이메일 주소가 복사되었어요";
   toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("show"), 2200);
 });
-document.getElementById("contact-btns").innerHTML = SITE.links.map(([n, u]) => `<a class="btn" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join("") + pdfButton("");
+document.getElementById("contact-btns").innerHTML = SITE.links.map(([n, u]) => `<a class="btn sm" href="${u}" target="_blank" rel="noopener">${brandIcon(n)}${n} ↗</a>`).join("");
 document.getElementById("go-top").addEventListener("click", scrollToTop);
 
 // ---------- 지금 보는 위치: 상단 메뉴(섹션), 자기소개서 목록(카드) ----------
