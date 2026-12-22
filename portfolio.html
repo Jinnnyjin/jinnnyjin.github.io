@@ -2,70 +2,14 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>포트폴리오 · 진희진</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612214">
+<!-- 한 페이지(index.html)로 합쳤다. portfolio.html#dungeon처럼 카드 주소로 들어오면 그 프로젝트 줄(#p-dungeon)로 넘긴다 -->
+<script>location.replace("index.html" + location.search + (/^#(nomorepotion|infectstella|dungeon|monster)$/.test(location.hash) ? "#p-" + location.hash.slice(1) : "#projects"));</script>
+<noscript><meta http-equiv="refresh" content="0; url=index.html#projects"></noscript>
+<link rel="canonical" href="https://jinnnyjin.github.io/">
 </head>
 <body>
-<div id="hdr"></div>
-<main class="wrap page">
-  <div class="ptitle ruled">
-    <div><h1>포트폴리오</h1></div>
-    <p>이미지나 프로젝트 이름을 누르면 기술 문서로 이동합니다.</p>
-  </div>
-
-  <div class="pfilter" role="group" aria-label="분류 필터" id="filter"></div>
-  <div class="pgrid" id="cards" aria-label="프로젝트 목록"></div>
-
-  <div class="pnext"><a href="index.html">← 홈</a><a href="resume.html">다음: 이력서 →</a></div>
-</main>
-
-<script src="assets/projects.js?v=202612214"></script>
-<script src="assets/site.js?v=202612214"></script>
-<script>
-document.getElementById("hdr").outerHTML = siteHeader("", "portfolio");
-const cards = document.getElementById("cards");
-// 카드: 이미지·이름·"기술 문서 →"만 링크. 카드 전체를 링크로 감싸지 않는다
-cards.innerHTML = SITE.order.map(id => {
-  const p = projects[id], doc = `projects/${id}.html`, img = thumbOf(p, "");
-  const gh = p.links.filter(([n, u]) => u && n.startsWith("GitHub"));
-  const yt = p.links.find(([n, u]) => u && n.startsWith("YouTube"));
-  const btns = [
-    ...gh.map(([n, u]) => `<a class="pc-btn" href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`),
-    yt ? `<a class="pc-btn" href="${yt[1]}" target="_blank" rel="noopener">YouTube</a>` : "",
-    p.pdf ? `<a class="pc-btn" href="${p.pdf}" download="진희진_${esc(p.title)}_기술문서.pdf" aria-label="${esc(p.title)} 기술 문서 PDF 다운로드">${ICON.down}PDF</a>` : ""
-  ].join("");
-  const tags = [p.kind ? `<li class="kind${p.kind === "Unity" ? " unity" : ""}">${esc(p.kind)}</li>` : "", ...(p.tags || []).map(t => `<li>${esc(t)}</li>`)].join("");
-  return `<article class="pcard" id="${id}" data-kind="${esc(p.kind || "")}">
-    ${img ? `<a class="pc-img" href="${doc}" aria-label="${esc(p.title)} 기술 문서 보기"><img src="${img}" alt="" loading="lazy"><span class="pc-go" aria-hidden="true">기술 문서 보기 →</span></a>` : ""}
-    <div class="pc-body">
-      ${tags ? `<ul class="pc-tags" aria-label="분류와 기술">${tags}</ul>` : ""}
-      <h2 class="pc-tt"><a href="${doc}">${esc(p.title)}</a></h2>
-      ${p.cardMeta ? `<p class="pc-meta">${esc(p.cardMeta)}</p>` : ""}
-      ${p.cardRole ? `<p class="pc-role">${esc(p.cardRole)}</p>` : ""}
-      ${p.cardScope && p.cardScope.length ? `<ul class="pc-scope">${p.cardScope.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
-      <div class="pc-foot"><div class="pc-btns">${btns}</div><a class="pc-doc" href="${doc}">기술 문서 →</a></div>
-    </div>
-  </article>`;
-}).join("");
-
-// 분류 필터: 프로젝트 데이터의 kind 값으로 자동 생성
-const kinds = [...new Set(SITE.order.map(id => projects[id].kind).filter(Boolean))];
-const filter = document.getElementById("filter");
-filter.innerHTML = ["전체", ...kinds].map((k, i) => `<button type="button" data-kind="${i ? esc(k) : ""}" aria-pressed="${i === 0}">${esc(k)}</button>`).join("");
-filter.addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  filter.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
-  cards.querySelectorAll(".pcard").forEach(c => { c.hidden = !!b.dataset.kind && c.dataset.kind !== b.dataset.kind; });
-});
-
-// portfolio.html#infectstella로 들어오면 그 카드로 스크롤
-const want = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-if (want && want.classList.contains("pcard")) requestAnimationFrame(() => want.scrollIntoView());
-mountToTop();
-</script>
+<p><a href="index.html#projects">프로젝트</a></p>
 </body>
 </html>

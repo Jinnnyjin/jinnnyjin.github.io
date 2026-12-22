@@ -6,8 +6,9 @@
 <title>InfectStella 아이템 시스템 설계서 · 진희진</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/style.css?v=202612214">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css?v=202612221">
 </head>
 <body>
 <div id="hdr"></div>
@@ -15,7 +16,7 @@
      자기소개서 근거 링크(?from=)로만 들어오는 페이지라 포트폴리오 목록 · 상단 메뉴에는 넣지 않는다.
      장마다 앵커 #d-1 ~ #d-13. 틀은 projects/dungeon-hr.html과 같다 (목차는 .card[data-toc]에서 만든다) -->
 <main class="wrap dpage" id="detail">
-  <nav class="crumb" aria-label="현재 위치"><a href="../resume.html#cl-about">← 자기소개서</a><span aria-hidden="true">/</span><span>아이템 시스템 설계서</span></nav>
+  <nav class="crumb" aria-label="현재 위치"><a href="../index.html#cl-about">← 자기소개서</a><span aria-hidden="true">/</span><span>아이템 시스템 설계서</span></nav>
   <section class="dtitle">
     <div><h1>InfectStella 아이템 시스템 설계서 (1차)</h1><p class="ddate">2026-10-02 작성 · 10-13 개정 · 개발 시작 10-12</p></div>
   </section>
@@ -472,14 +473,14 @@
 </table></div>
       </section>
 
-      <nav class="next" aria-label="다른 페이지"><a href="../resume.html#cl-about"><small>← 돌아가기</small><b>자기소개서로</b></a><a class="dark" href="infectstella.html"><small>프로젝트</small><b>InfectStella 기술문서로 →</b></a></nav>
+      <nav class="next" aria-label="다른 페이지"><a href="../index.html#cl-about"><small>← 돌아가기</small><b>자기소개서로</b></a><a class="dark" href="infectstella.html"><small>프로젝트</small><b>InfectStella 기술문서로 →</b></a></nav>
     </article>
   </div>
 </main>
-<script src="../assets/site.js?v=202612214"></script>
-<script src="../assets/detail.js?v=202612214"></script>
+<script src="../assets/site.js?v=202612221"></script>
+<script src="../assets/detail.js?v=202612221"></script>
 <script>
-document.getElementById("hdr").outerHTML = siteHeader("../", "resume"); // 자기소개서 근거로 들어오는 페이지라 상단 메뉴는 이력서·자기소개서를 현재 위치로
+document.getElementById("hdr").outerHTML = siteHeader("../", "about"); // About Me 근거로 들어오는 페이지
 // 목차: 카드의 data-toc(이름) · data-grp(묶음)로 만든다. 번호는 장 번호와 같다. 읽는 위치 강조는 detail.js의 watchToc
 const cards = [...document.querySelectorAll(".card[data-toc]")];
 const toc = cards.map(c => ({ aid: c.id, label: c.dataset.toc, grp: c.dataset.grp, no: c.id.slice(2) }));

@@ -6,8 +6,9 @@
 <title>던전 인사팀 케이스 스터디 · 진희진</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/style.css?v=202612214">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css?v=202612221">
 </head>
 <body>
 <div id="hdr"></div>
@@ -15,13 +16,13 @@
      구현 내용/트러블 슈팅 구조가 아니라서 정적 HTML로 쓴다. 문구는 '던전 인사팀 — 포트폴리오 한 장 요약'(위)과
      '던전 인사팀 케이스 스터디 — AI로 기획부터 개발까지'(아래 전문) 그대로. 목차는 .card[data-toc]에서 만든다 -->
 <main class="wrap dpage" id="detail">
-  <nav class="crumb" aria-label="현재 위치"><a href="../resume.html#act">← 이력서 · 활동</a><span aria-hidden="true">/</span><span>던전 인사팀</span></nav>
+  <nav class="crumb" aria-label="현재 위치"><a href="../index.html#background">← 이력서 · 활동</a><span aria-hidden="true">/</span><span>던전 인사팀</span></nav>
   <section class="dtitle">
     <div><span class="eyebrow">AI로 만든 추리 경영 게임</span><h1>던전 인사팀</h1><p class="lede">몬스터 지원자의 거짓 이력서를 면접으로 간파하고, 용사 침입 전투에서 정체가 드러나는 걸 확인하며 30일을 버티는 2D 코미디 추리 경영 게임이다.</p></div>
     <div class="btns">
       <!-- PDF: 케이스 스터디 최종본 (Claude Docs에서 내보낸 15쪽, 2026-12-20) -->
       <a class="btn acc" href="../pdf/dungeon-hr.pdf" download="진희진_던전 인사팀_케이스스터디.pdf"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>PDF 다운로드</a>
-      <a class="btn solid" href="https://oxfactory.app/games/g/ox-9z8kqkvh" target="_blank" rel="noopener">게임 페이지</a>
+      <a class="btn" href="https://oxfactory.app/games/g/ox-9z8kqkvh" target="_blank" rel="noopener">게임 페이지</a>
     </div>
   </section>
   <dl class="meta">
@@ -242,14 +243,14 @@
         </ul>
       </section>
 
-      <nav class="next" aria-label="다른 페이지"><a href="../resume.html#act"><small>← 돌아가기</small><b>이력서 · 활동으로</b></a><a class="dark" href="../portfolio.html"><small>프로젝트 →</small><b>포트폴리오 전체 보기</b></a></nav>
+      <nav class="next" aria-label="다른 페이지"><a href="../index.html#background"><small>← 돌아가기</small><b>이력서 · 활동으로</b></a><a class="dark" href="../index.html#projects"><small>프로젝트 →</small><b>포트폴리오 전체 보기</b></a></nav>
     </article>
   </div>
 </main>
-<script src="../assets/site.js?v=202612214"></script>
-<script src="../assets/detail.js?v=202612214"></script>
+<script src="../assets/site.js?v=202612221"></script>
+<script src="../assets/detail.js?v=202612221"></script>
 <script>
-document.getElementById("hdr").outerHTML = siteHeader("../", "resume"); // 이력서 활동 · 수상에서 들어오는 페이지라 상단 메뉴는 이력서를 현재 위치로
+document.getElementById("hdr").outerHTML = siteHeader("../", "background"); // 활동 · 수상에서 들어오는 페이지
 // 목차: 카드의 data-toc(이름) · data-grp(묶음)로 만든다. 번호는 묶음마다 1부터. 읽는 위치 강조는 detail.js의 watchToc
 const cards = [...document.querySelectorAll(".card[data-toc]")];
 const seen = {};

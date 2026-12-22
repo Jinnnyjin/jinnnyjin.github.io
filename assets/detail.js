@@ -8,7 +8,7 @@ const KEEP = new Set(["Unity","PC","RPC","PhysX","Actor","Ctrl","Box","Convex","
   // 코드 이름이 아닌 일반 단어·제품명
   "Standard","Room","Grid","Layout","Group","Player","Tools","Model","Icons","Read","Write","View","Crash","Properties","JSON","Newtonsoft","Base64","Operation","DOTween","UniTask"]);
 // 강조 표기 (projects.js 문구 안에서 사용)
-//   **글자**  → 굵게 + 강조색 (핵심 조건·결정·수치에만, 블록당 1~2개)
+//   **글자**  → 굵게 + 노란 밑줄 (핵심 조건·결정·수치에만, 블록당 1~2개)
 //   [R1]     → 요구사항 번호 칩. 요구사항과 결과에 같은 번호를 달아 1:1로 잇는다
 const mark = h => h
   .replace(/\[R(\d+)\]\s*/g, '<span class="rq">R$1</span>')
@@ -46,7 +46,7 @@ const ext = (u, label, cls = "btn") => `<a class="${cls}" href="${u}" target="_b
 function renderDetail(id){
   const p = projects[id];
   document.title = `${p.title} 기술 문서 · 진희진`;
-  document.getElementById("hdr").outerHTML = siteHeader(ROOT, "portfolio");
+  document.getElementById("hdr").outerHTML = siteHeader(ROOT, "projects");
 
   // 목차와 본문 (항목 주소: #impl-1, #ts-1)
   const toc = [];
@@ -76,7 +76,7 @@ function renderDetail(id){
     });
   }
   const order = SITE.order, nextId = order[(order.indexOf(id) + 1) % order.length];
-  body += `<nav class="next" aria-label="다른 프로젝트"><a href="${ROOT}portfolio.html"><small>← 목록으로</small><b>포트폴리오 전체 보기</b></a><a class="dark" href="${nextId}.html"><small>다음 프로젝트 →</small><b>${esc(projects[nextId].title)}</b></a></nav>`;
+  body += `<nav class="next" aria-label="다른 프로젝트"><a href="${ROOT}index.html#projects"><small>← 목록으로</small><b>포트폴리오 전체 보기</b></a><a class="dark" href="${nextId}.html"><small>다음 프로젝트 →</small><b>${esc(projects[nextId].title)}</b></a></nav>`;
 
   // 개요: 값이 비어 있는 항목은 생략
   const facts = p.facts.filter(([, v]) => v != null && v !== "");
@@ -85,7 +85,7 @@ function renderDetail(id){
   const btns = [
     p.pdf ? `<a class="btn acc" href="${ROOT}${p.pdf}" download="진희진_${p.title}_기술문서.pdf">${ICON.down}PDF 다운로드</a>` : "",
     ...links.filter(([n]) => n.startsWith("GitHub")).map(([n,u]) => ext(u, esc(n))),
-    yt ? ext(yt[1], "영상", "btn solid") : ""
+    yt ? ext(yt[1], "영상", "btn") : ""
   ].join("");
   const visual = p.video
     ? `<figure class="visual"><div class="frame"><iframe src="https://www.youtube-nocookie.com/embed/${p.video}" title="${esc(p.title)} 플레이 영상" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div><figcaption>${esc(p.title)} 플레이 영상</figcaption></figure>`
@@ -96,7 +96,7 @@ function renderDetail(id){
   toc.forEach(t => { if (t.grp !== g) { g = t.grp; tocHtml += `<div class="grp">${g}</div>`; } tocHtml += `<a href="#${t.aid}" data-id="${t.aid}"><span>${t.no}</span>${esc(t.label)}</a>`; });
 
   document.getElementById("detail").innerHTML = `
-    <nav class="crumb" aria-label="현재 위치"><a href="${ROOT}portfolio.html">← 포트폴리오</a><span aria-hidden="true">/</span><span>${esc(p.title)}</span></nav>
+    <nav class="crumb" aria-label="현재 위치"><a href="${ROOT}index.html#projects">← 포트폴리오</a><span aria-hidden="true">/</span><span>${esc(p.title)}</span></nav>
     <section class="dtitle">
       <div><span class="eyebrow">프로젝트 · 기술 문서</span><h1>${esc(p.title)}</h1>${p.oneline ? `<p class="lede">${esc(p.oneline)}</p>` : ""}</div>
       ${btns ? `<div class="btns">${btns}</div>` : ""}

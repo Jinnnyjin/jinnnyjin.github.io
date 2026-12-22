@@ -2,113 +2,47 @@
 // root: 사이트 루트까지의 상대 경로 ("" 또는 "../")
 const SITE = {
   email: "jinnnny.jin@gmail.com",
-  phone: "010-6761-0388", // 홈 연락처와 이력서에만 표시
-  job: "게임 클라이언트 개발자",
   links: [
-    ["GitHub", "https://github.com/Jinnnyjin", "code"],
-    ["itch.io", "https://itch.io/profile/jinnnyjin", "game"],
-    ["YouTube", "https://youtube.com/@JinnnyJin-v9q", "play"],
-    ["velog", "https://velog.io/@jinnnyjin/posts", "doc"]
+    ["GitHub", "https://github.com/Jinnnyjin"],
+    ["Velog", "https://velog.io/@jinnnyjin/posts"],
+    ["itch.io", "https://itch.io/profile/jinnnyjin"],
+    ["YouTube", "https://youtube.com/@JinnnyJin-v9q"]
   ],
   // 포트폴리오 목록·다음 프로젝트 순서 (최근 순)
   order: ["nomorepotion", "infectstella", "dungeon", "monster"]
 };
 const ICON = {
-  code: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13.5 5-3 14"/></svg>',
-  game: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 11v3"/><path d="M6 12.5h3"/><path d="M15.5 12h.01"/><path d="M17.5 14h.01"/></svg>',
-  play: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9.5 5 2.5-5 2.5z"/></svg>',
-  doc: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8.5 11h7"/><path d="M8.5 15h5"/></svg>',
   down: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>',
   copy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>',
-  check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
-  up: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
-  prev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
-  next: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
-  pause: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
-  resume: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>'
+  menu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  up: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>'
 };
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
-// PDF 저장: 미리 만든 페이지별 PDF(pdf/<이름>.pdf, 만드는 법: tools/build_site_pdf.py) 중 고른 것을 이 순서로 내려받는다.
-// 하나만 고르면 그 파일을 그대로, 여러 개면 브라우저에서 PDF 페이지를 이어 붙인다 (글자 · 링크가 그대로 남는다. pdf-lib 사용)
-const PDF_PARTS = [["home", "홈"], ["portfolio", "포트폴리오"], ["resume", "이력서 · 자기소개서"]];
-const PDF_ONE_NAME = { home: "진희진_홈.pdf", portfolio: "진희진_포트폴리오.pdf", resume: "이력서_자기소개서.pdf" };
-const PDF_LIB = { src: "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js", sri: "sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" };
-function pdfName(keys){
-  if (keys.length === 1) return PDF_ONE_NAME[keys[0]];
-  if (keys.length === PDF_PARTS.length) return "진희진_포트폴리오_전체.pdf";
-  return "진희진_" + keys.map(k => PDF_PARTS.find(([n]) => n === k)[1].replace(/ · /g, "_")).join("_") + ".pdf";
-}
-function saveAs(href, name){
-  const a = document.createElement("a"); a.href = href; a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-}
-let pdfLibLoading = null;
-function loadPdfLib(){
-  if (window.PDFLib) return Promise.resolve(window.PDFLib);
-  return pdfLibLoading ||= new Promise((ok, fail) => {
-    const sc = document.createElement("script");
-    sc.src = PDF_LIB.src; sc.integrity = PDF_LIB.sri; sc.crossOrigin = "anonymous";
-    sc.onload = () => ok(window.PDFLib); sc.onerror = () => { pdfLibLoading = null; fail(new Error("pdf-lib")); };
-    document.head.appendChild(sc);
-  });
-}
-async function mergePdfs(urls){
-  const { PDFDocument } = await loadPdfLib();
-  const out = await PDFDocument.create();
-  for (const u of urls) {
-    const res = await fetch(u); if (!res.ok) throw new Error(u);
-    const src = await PDFDocument.load(await res.arrayBuffer());
-    (await out.copyPages(src, src.getPageIndices())).forEach(pg => out.addPage(pg));
-  }
-  out.setTitle("진희진 포트폴리오");
-  return new Blob([await out.save()], { type: "application/pdf" });
-}
-document.addEventListener("click", async e => {
-  const btn = document.getElementById("pdf-save"), pop = document.getElementById("pdf-pop");
-  if (!btn || !pop) return;
-  const open = v => { pop.hidden = !v; btn.setAttribute("aria-expanded", v); };
-  if (e.target.closest("#pdf-save")) { open(pop.hidden); if (!pop.hidden) pop.querySelector("input").focus(); return; }
-  if (!e.target.closest("#pdf-pop")) { open(false); return; }
-  const go = e.target.closest(".go"); if (!go) return;
-  const st = pop.querySelector(".st"), root = btn.dataset.root || "";
-  const keys = [...pop.querySelectorAll("input:checked")].map(i => i.value);
-  if (!keys.length) return;
-  const urls = keys.map(k => `${root}pdf/${k}.pdf`);
-  if (keys.length === 1) { saveAs(urls[0], pdfName(keys)); open(false); return; }
-  go.disabled = true; st.textContent = "PDF를 합치는 중입니다…";
-  try {
-    const url = URL.createObjectURL(await mergePdfs(urls));
-    saveAs(url, pdfName(keys)); setTimeout(() => URL.revokeObjectURL(url), 10000);
-    st.textContent = ""; open(false);
-  } catch (err) {
-    st.textContent = "합치지 못했습니다. 페이지를 하나씩 골라 저장해 주세요.";
-  } finally { go.disabled = false; }
-});
-// 고른 페이지가 없으면 저장 버튼을 끈다 · Esc로 닫기
-document.addEventListener("change", e => {
-  const pop = e.target.closest("#pdf-pop"); if (!pop) return;
-  pop.querySelector(".go").disabled = !pop.querySelector("input:checked");
-});
-document.addEventListener("keydown", e => {
-  const pop = document.getElementById("pdf-pop");
-  if (e.key === "Escape" && pop && !pop.hidden) { pop.hidden = true; const b = document.getElementById("pdf-save"); b.setAttribute("aria-expanded", "false"); b.focus(); }
-});
+// PDF 저장: index.html을 그대로 인쇄해 둔 pdf/portfolio.pdf를 내려받는다 (만드는 법: tools/build_site_pdf.py)
+const pdfButton = (root, cls = "") => `<a class="btn acc${cls}" href="${root}pdf/portfolio.pdf" download="JinnnyJin_portfolio.pdf">PDF 저장 ↓</a>`;
 
-// 상단 메뉴
+// 상단 메뉴. index.html(root "")에서는 스크롤 위치에 따라 현재 섹션을 표시하고, 다른 페이지는 current로 고정 표시한다
+const MENU = [["about", "About"], ["projects", "Projects"], ["skills", "Skills"], ["cover-letter", "Cover Letter"], ["background", "Background"], ["contact", "Contact"]];
 function siteHeader(root, current){
-  const item = (href, label, key) => `<a href="${root}${href}"${current === key ? ' aria-current="page"' : ""}>${label}</a>`;
+  const to = id => root ? `${root}index.html#${id}` : `#${id}`;
   return `<header class="site-h"><div class="wrap nav">
-    <button type="button" class="pdfsave" id="pdf-save" data-root="${root}" aria-haspopup="dialog" aria-expanded="false" aria-controls="pdf-pop">${ICON.down}<span>PDF 저장</span></button>
-    <div class="pdfpop" id="pdf-pop" role="dialog" aria-label="PDF로 저장할 페이지 고르기" hidden>
-      <p class="t">저장할 페이지</p>
-      ${PDF_PARTS.map(([k, label]) => `<label><input type="checkbox" value="${k}" checked> ${label}</label>`).join("")}
-      <button type="button" class="btn acc go">${ICON.down}PDF 저장</button>
-      <p class="st" role="status" aria-live="polite"></p>
-    </div>
-    <nav class="menu" aria-label="주요 메뉴">${item("index.html","홈","home")}${item("portfolio.html","포트폴리오","portfolio")}${item("resume.html","이력서·자기소개서","resume")}<a class="cta" href="${root}index.html#contact">연락처</a></nav>
+    <a class="logo" href="${to("top")}">JinnnyJin</a>
+    <nav class="menu" id="site-menu" aria-label="주요 메뉴">${MENU.map(([id, label]) => `<a href="${to(id)}"${current === id ? ' aria-current="true"' : ""}>${label}</a>`).join("")}</nav>
+    <div class="hright">${pdfButton(root, " sm")}<button type="button" class="burger" aria-label="메뉴" aria-expanded="false" aria-controls="site-menu">${ICON.menu}</button></div>
   </div></header>`;
 }
+// 좁은 화면의 햄버거 메뉴: 메뉴를 고르거나 바깥을 누르거나 Esc면 닫는다
+function toggleMenu(open){
+  const h = document.querySelector(".site-h"); if (!h) return;
+  h.classList.toggle("open", open);
+  h.querySelector(".burger").setAttribute("aria-expanded", h.classList.contains("open"));
+}
+document.addEventListener("click", e => {
+  if (e.target.closest(".burger")) toggleMenu();
+  else if (e.target.closest(".menu a") || !e.target.closest(".site-h")) toggleMenu(false);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") toggleMenu(false); });
 
 // 프로젝트 데이터에서 목록용 값 꺼내기
 const fact = (p, k) => { const f = p.facts.find(([n]) => n === k); return f ? f[1] : null; };
@@ -120,13 +54,15 @@ const ytThumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 // 썸네일: 카드 이미지 > 대표 이미지 > YouTube 썸네일
 const thumbOf = (p, root) => p.thumb ? root + p.thumb : (p.hero && p.hero.src) ? root + p.hero.src : p.video ? ytThumb(p.video) : null;
 
-// 맨 위로 버튼
+const scrollToTop = () => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+// 맨 위로 버튼. 바닥글(.foot, 자체 맨 위로 버튼이 있음)이 보이면 겹치지 않게 숨긴다
 function mountToTop(){
   const b = document.createElement("button");
   b.type = "button"; b.className = "to-top"; b.setAttribute("aria-label","맨 위로"); b.title = "맨 위로"; b.innerHTML = ICON.up;
-  b.addEventListener("click", () => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  b.addEventListener("click", scrollToTop);
   document.body.appendChild(b);
-  const onScroll = () => b.classList.toggle("show", window.scrollY > 600);
+  const foot = document.querySelector(".foot");
+  const onScroll = () => b.classList.toggle("show", window.scrollY > 600 && !(foot && foot.getBoundingClientRect().top < innerHeight));
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
 }
 
@@ -183,7 +119,7 @@ function mountLightbox(root, sel = ".figs a"){
 
 // ---------- 근거 연결: 자기소개서 → 근거 위치 → 돌아가기 ----------
 // 자기소개서의 "근거 보기 →" 링크는 <대상 페이지>?from=<자소서 블록 id>#<대상 앵커> 형식.
-// 배포 주소: 인쇄(PDF 저장)할 때 근거 링크를 이 주소 기준 절대 주소로 바꿔, PDF에서 눌러도 열리게 한다
+// 배포 주소: 인쇄할 때 사이트 안 링크를 이 주소 기준 절대 주소로 바꿔, PDF에서 눌러도 열리게 한다
 const SITE_URL = "https://jinnnyjin.github.io/";
 const EV_FROM_RE = /^cl-[a-z0-9-]+$/; // 자소서 블록 id만 받는다 (주소에 다른 값이 들어와도 무시)
 // 하이라이트: 왼쪽 강조색 세로줄 + 연한 배경. 배경(ev-flash)은 한 번 천천히 빠지고(style.css의 ev-flash와 같은 길이),
@@ -202,8 +138,8 @@ function mountEvidence(root = ""){
   const target = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
   if (target) flashEvidence(target);
   const a = document.createElement("a");
-  a.className = "btn solid ev-back";
-  a.href = `${root}resume.html#${from}`;
+  a.className = "btn ev-back";
+  a.href = `${root}index.html#${from}`;
   a.textContent = "← 자기소개서로 돌아가기";
   // 돌아간 자기소개서 쪽에서 그 블록을 잠깐 하이라이트하도록 표시만 남긴다 (주소는 그대로)
   a.addEventListener("click", () => { try { sessionStorage.setItem("evBack", from); } catch (e) {} });
@@ -212,8 +148,8 @@ function mountEvidence(root = ""){
   document.documentElement.style.setProperty("--evb", a.offsetHeight + "px");
   document.body.classList.add("ev-has-back");
 }
-// 자기소개서(resume.html)에서 호출: 돌아가기 버튼으로 돌아왔으면 그 블록을 잠깐 하이라이트,
-// 인쇄할 때는 근거 링크(?from=)를 배포 주소 기준 절대 주소로 바꿨다가 인쇄가 끝나면 되돌린다
+// index.html에서 호출: 돌아가기 버튼으로 돌아왔으면 그 블록을 잠깐 하이라이트,
+// 인쇄할 때는 사이트 안 링크를 배포 주소 기준 절대 주소로 바꿨다가 인쇄가 끝나면 되돌린다
 function mountEvidenceLinks(){
   let back = null;
   try { back = sessionStorage.getItem("evBack"); sessionStorage.removeItem("evBack"); } catch (e) {}
@@ -221,7 +157,7 @@ function mountEvidenceLinks(){
     const el = document.getElementById(back);
     if (el) flashEvidence(el, EV_FLASH_MS + 1000); // 배경이 빠진 뒤 1초 더 세로줄을 두고 지운다
   }
-  const links = () => [...document.querySelectorAll('a[href*="?from="]')];
+  const links = () => [...document.querySelectorAll("a[href]")].filter(a => !/^([a-z]+:|#)/i.test(a.getAttribute("href")));
   addEventListener("beforeprint", () => links().forEach(a => {
     a.dataset.rel = a.getAttribute("href");
     a.href = new URL(a.dataset.rel, SITE_URL).href;

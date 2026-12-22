@@ -1,455 +1,214 @@
-/* 진희진 포트폴리오 공통 스타일. 디자인은 '웹 포폴 새로운 형식' 시안(강조색 #7CB2FF, Noto Sans KR + IBM Plex Mono).
-   색은 :root 변수로만 지정한다. 라이트/다크 모두 지원. */
+/* 진희진 포트폴리오 공통 스타일. 밝은 화면 하나만 쓴다 (다크 모드 없음).
+   크림 바탕 + 옅은 격자, 2px 검은 테두리, 흐림 없는 그림자, 포인트 색 노랑 하나. 색은 :root 변수로만 지정한다.
+   노랑(--accent)은 버튼 강조 · 근거 하이라이트 · 현재 항목 표시 · 강조 밑줄에만 쓴다 */
 :root{
-  --bg:#EEF1F5; --ink:#111827; --ink-2:#273142; --muted:#3D4757; --soft:#94A3B8;
-  --card:#F8FAFC; --line:#CBD5E1; --fill:#E1E7EF; --td:#FFFFFF;
-  --accent:#7CB2FF; --on-accent:#111827; --link:#2C6FD6; --lim:#8A5A00; --em:#1D5BBF;
-  /* 남색 면(목차, 코드, 이력서 사이드바, 연락처): 두 모드 모두 어두운 면 */
-  --navy:#111827; --navy-2:#1F2937; --navy-line:#334155; --on-navy:#EEF1F5; --on-navy-soft:#A9B4C4;
+  --bg:#F7F5EE; --white:#FFFFFF; --fill:#EFEDE6; --grid:rgba(22,22,22,.055);
+  --ink:#161616; --ink-2:rgba(22,22,22,.74); --muted:rgba(22,22,22,.6); --soft:rgba(22,22,22,.4); --line:rgba(22,22,22,.18);
+  --card:#FFFFFF; --td:#FFFFFF;
+  --accent:#FACC00; --on-accent:#161616; --hl:#FCDB4D; /* 하이라이트: #FACC00 70% + 흰색 30% */
+  --lim:#8A5A00;
+  /* 어두운 면 (코드 상자, 흐름도, 이미지 팝업) */
+  --navy:#161616; --navy-2:#2A2A28; --navy-line:#4A4944; --on-navy:#F7F5EE; --on-navy-soft:#BDBAB0;
   --code-kw:#6FA8FF; --code-type:#4EC9B0; --code-str:#E0A07E; --code-com:#86B26E; --code-num:#C3A6F0; --code-fn:#DCDCAA; --code-punc:#A9B4C4;
-  --img-bg:#FFFFFF; /* 투명 배경 다이어그램은 흰 바탕 기준이라 다크 모드에서도 흰 바탕 유지 */
-  --overlay:rgba(8,11,17,.88); /* 이미지 팝업 뒤 어두운 배경 (두 모드 공통) */
-  --shadow:rgba(17,24,39,.22);
-  --sans:'Noto Sans KR',system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --img-bg:#FFFFFF;
+  --overlay:rgba(8,8,8,.88);
+  --bd:2px solid var(--ink); --sh:4px 4px 0 var(--ink); --r:14px;
+  /* 영문 · 숫자는 Space Grotesk, 한글은 Pretendard */
+  --sans:'Space Grotesk','Pretendard',system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
   color-scheme:light;
-  /* 상단바 높이: site.js가 실제 높이로 덮어쓴다. 아래 값은 스크립트 전 기본값 */
-  --hh:89px; --sb:53px;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0E131B; --ink:#E6EBF2; --ink-2:#C9D2DE; --muted:#9AA6B8; --soft:#5B6880;
-    --card:#151C27; --line:#2A3445; --fill:#1E2733; --td:#111821;
-    --link:#7CB2FF; --lim:#E2B65A; --em:#9CC6FF;
-    --navy:#1A2230; --navy-2:#263142; --navy-line:#36445A;
-    --shadow:rgba(0,0,0,.5); color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0E131B; --ink:#E6EBF2; --ink-2:#C9D2DE; --muted:#9AA6B8; --soft:#5B6880;
-  --card:#151C27; --line:#2A3445; --fill:#1E2733; --td:#111821;
-  --link:#7CB2FF; --lim:#E2B65A; --em:#9CC6FF;
-  --navy:#1A2230; --navy-2:#263142; --navy-line:#36445A;
-  --shadow:rgba(0,0,0,.5); color-scheme:dark;
+  /* 상단바 높이(--hh), 자기소개서 탭 높이(--sb, 좁은 화면): 스크립트가 실제 높이로 덮어쓴다 */
+  --hh:68px; --sb:0px;
 }
 *,*::before,*::after{box-sizing:border-box}
-@media (max-width:700px){:root{--hh:61px}}
-/* #링크·목차로 이동할 때 섹션 제목이 고정 상단바 뒤로 가려지지 않게 */
+/* #링크 · 목차로 이동할 때 제목이 고정 상단바 뒤로 가려지지 않게 */
 [id]{scroll-margin-top:calc(var(--hh) + 24px)}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;color:var(--ink);font-family:var(--sans);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
-a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 img,video,iframe{max-width:100%}
 .wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 @media (min-width:700px){.wrap{padding-left:max(48px,env(safe-area-inset-left,0px));padding-right:max(48px,env(safe-area-inset-right,0px))}}
 [hidden]{display:none !important}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* ---------- 상단 메뉴 ---------- */
-.site-h{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:1px solid var(--ink)}
-/* 왼쪽 PDF 저장, 오른쪽 메뉴 */
-.nav{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:22px}
-/* PDF 저장: 누르면 아래에 고르는 창(.pdfpop). 모양은 기술 문서 PDF 버튼(.btn.acc)보다 한 단계 작게 */
-.pdfsave{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
-.pdfsave:hover{filter:brightness(1.05)}
-.pdfsave:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.pdfpop{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:calc(100% - 10px);z-index:110;width:min(300px,calc(100vw - 32px));padding:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px var(--shadow);display:flex;flex-direction:column;gap:10px}
-.pdfpop[hidden]{display:none}
-.pdfpop .t{margin:0;font-size:13px;font-weight:700;color:var(--muted)}
-.pdfpop label{display:flex;align-items:center;gap:10px;min-height:36px;font-size:15px;font-weight:500;cursor:pointer}
-.pdfpop input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
-.pdfpop .go{justify-content:center;min-height:44px;margin-top:4px;font-family:inherit;cursor:pointer}
-.pdfpop .go:disabled{opacity:.45;cursor:not-allowed}
-.pdfpop .st{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
-.pdfpop .st:empty{display:none}
-.menu{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;font-size:15px;font-weight:500}
-.menu a{padding:12px 14px}
-.menu a[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:6px}
-.menu a.cta{margin-left:8px;padding:12px 18px;background:var(--ink);color:var(--bg);border-radius:999px}
-/* 모바일: 고정 상단바가 화면을 덜 차지하게 한 줄로 */
-@media (max-width:700px){
-  .nav{padding-block:8px}
-  .menu{flex-wrap:nowrap;gap:2px;font-size:14px}
-  .menu a{padding:12px 8px;white-space:nowrap}
-  .menu a.cta{margin-left:4px;padding:12px 14px}
-  /* 좁은 화면: PDF 저장은 아이콘만 */
-  .pdfsave{min-height:40px;padding:8px 10px}
-  .pdfsave span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---------- 상단 메뉴: 로고 / 섹션 메뉴 / PDF 저장 ---------- */
+.site-h{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:var(--bd)}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;min-height:66px}
+.logo{justify-self:start;font-size:20px;font-weight:700;letter-spacing:-.03em}
+.menu{display:flex;gap:4px;font-size:15px;font-weight:500}
+.menu a{padding:10px 12px;white-space:nowrap;color:var(--ink-2)}
+.menu a:hover{color:var(--ink)}
+.menu a[aria-current="true"]{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px 0 var(--accent)}
+.hright{justify-self:end;display:flex;align-items:center;gap:12px}
+.burger{display:none;width:42px;height:42px;padding:0;border:var(--bd);border-radius:50%;background:var(--white);color:var(--ink);cursor:pointer;align-items:center;justify-content:center}
+@media screen and (max-width:960px){
+  .nav{grid-template-columns:1fr auto;min-height:62px}
+  .burger{display:inline-flex}
+  .menu{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:0;padding:8px 16px 16px;background:var(--bg);border-bottom:var(--bd)}
+  .site-h.open .menu{display:flex}
+  .menu a{padding:14px 4px;font-size:17px;border-bottom:1px solid var(--line)}
+  .menu a:last-child{border-bottom:0}
 }
 
-/* ---------- 공통 버튼 ---------- */
-.btns{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:12px 20px;border:1px solid var(--ink);font-size:15px;font-weight:700;border-radius:999px;transition:background .15s,color .15s}
-.btn:hover{background:var(--fill)}
-.btn.solid{background:var(--ink);color:var(--bg)}
-.btn.solid:hover{background:var(--ink-2)}
-.btn.acc{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.btn.acc:hover{filter:brightness(1.05)}
+/* ---------- 버튼: 알약형, 올리면 그림자가 줄며 눌린다 ---------- */
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border:var(--bd);border-radius:999px;background:var(--white);color:var(--ink);font-family:inherit;font-size:15px;line-height:1.35;font-weight:700;cursor:pointer;box-shadow:var(--sh);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.btn.acc{background:var(--accent);color:var(--on-accent)}
+.btn.sm{min-height:40px;padding:7px 15px;font-size:14px;box-shadow:3px 3px 0 var(--ink)}
+.btn.sm:hover{box-shadow:1px 1px 0 var(--ink)}
+.btn.sm:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
 .btn svg{flex:none}
-
-/* ---------- 페이지 제목 (목록·이력서) ---------- */
-.page{padding-block:72px 112px;display:flex;flex-direction:column;gap:48px}
-@media (max-width:700px){.page{padding-block:48px 80px}}
-.ptitle{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px}
-.ptitle>div{display:flex;flex-direction:column;gap:12px}
-.ptitle .no{font-size:15px;font-weight:500;color:var(--muted)}
-.ptitle h1{margin:0;font-size:clamp(32px,4vw,44px);line-height:1;font-weight:900;letter-spacing:-.05em}
-.ptitle p{margin:0;max-width:380px;font-size:16px;line-height:1.75;color:var(--muted)}
-.ptitle.ruled{padding-bottom:32px;border-bottom:1px solid var(--ink)}
-.pnext{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding-top:32px;border-top:1px solid var(--ink);font-size:15px;font-weight:500}
-.pnext a{padding:12px 0}
-.pnext a:last-child{font-weight:700}
-
-/* ---------- 홈 ---------- */
-.hero{padding-block:56px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:32px 48px;align-items:start}
-@media (max-width:820px){.hero{grid-template-columns:minmax(0,1fr);padding-block:40px 40px}}
-.hero-top h1{margin:0;font-size:clamp(40px,5vw,52px);line-height:1;font-weight:900;letter-spacing:-.04em}
-.hero-top dl{margin:0;display:flex;flex-direction:column;gap:14px;padding-top:20px;border-top:1px solid var(--ink)}
-.hero-top dl div{display:flex;flex-direction:column;gap:2px}
-.hero-top dt{font-size:13px;font-weight:500;color:var(--muted)}
-.hero-top dd{margin:0;font-size:18px;font-weight:900;letter-spacing:-.02em}
-@media (max-width:820px){.hero-top dl{flex-direction:row;flex-wrap:wrap;gap:12px 32px}}
-.hero-top{display:flex;flex-direction:column;gap:24px}
-/* 사진(3:4): 넓은 화면은 이름 위, 820px 이하는 이름 왼쪽에 작게 (문구가 너무 아래로 밀리지 않게) */
-.hero-photo{width:180px;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:var(--fill)}
-.hero-photo img{display:block;width:100%;height:100%;object-fit:cover}
-@media (max-width:820px){
-  .hero-top{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:20px;row-gap:20px;align-items:end}
-  .hero-photo{width:96px;border-radius:12px;grid-row:1}
-  .hero-top h1{grid-column:2;grid-row:1}
-  .hero-top dl{grid-column:1/-1}
-}
-.hero-main{display:flex;flex-direction:column;gap:24px;min-width:0}
-.headline{margin:0;font-size:clamp(26px,3.6vw,40px);line-height:1.3;font-weight:900;letter-spacing:-.04em}
-.headline .hl{display:inline-block;padding:0 16px;background:var(--accent);color:var(--on-accent);border-radius:12px}
-.headline .rot{display:inline-block;transition:opacity .3s,transform .3s}
-.headline .rot.fade{opacity:0;transform:translateY(8px)}
-.chips{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
-.chips button{min-height:44px;padding:10px 18px;border-radius:999px;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;background:transparent;color:var(--ink);border:1px solid var(--soft);transition:background .2s,color .2s}
-.chips button:hover{border-color:var(--ink)}
-.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-/* 관련 근거: 선택한 키워드의 이미지 · 한 문장 · 링크 */
-.evh{margin-bottom:-12px;font-size:13px;font-weight:500;color:var(--muted)}
-.evh[hidden],.ev[hidden]{display:none}
-.ev{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:center;padding:16px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px}
-.ev.noimg{grid-template-columns:minmax(0,1fr)}
-@media (max-width:520px){.ev{grid-template-columns:minmax(0,1fr)}}
-.ev figure{margin:0}
-.ev img{display:block;width:100%;aspect-ratio:16/10;object-fit:contain;background:var(--fill);border-radius:8px}
-.ev .fbox{padding:8px;border-radius:8px}
-.ev .fdia{padding:12px 6px;gap:4px}
-.ev .fbox .fdia .dr span{white-space:normal;font-size:11px}
-.ev .fbox .fdia .da{font-size:11px}
-/* 흐름도가 들어가면 그림 칸을 조금 넓게 */
-.ev.hasdia{grid-template-columns:260px minmax(0,1fr)}
-@media (max-width:520px){.ev.hasdia{grid-template-columns:minmax(0,1fr)}}
-.ev figcaption{margin-top:6px;font-size:12px;color:var(--muted)}
-.ev p{margin:0 0 10px;font-size:15px;line-height:1.7;color:var(--ink-2);text-wrap:pretty}
-.ev .lk{display:flex;flex-wrap:wrap;gap:4px 16px}
-.ev .lk a{padding:4px 0;font-size:14px;font-weight:700;color:var(--link)}
-.ev .lk a:hover{text-decoration:underline;text-underline-offset:4px}
-/* 홈 섹션 제목 줄: 제목 + 오른쪽 링크 */
-.shd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px;margin-bottom:16px}
-.shd h2{margin:0;font-size:clamp(22px,2.4vw,28px);font-weight:900;letter-spacing:-.03em}
-.shd a{padding:8px 0;font-size:14px;font-weight:700;color:var(--link)}
-.shd a:hover{text-decoration:underline;text-underline-offset:4px}
-
-.slides{display:flex;flex-direction:column;gap:16px}
-.stage{position:relative;aspect-ratio:5/2;border-radius:16px;overflow:hidden;background:var(--navy)}
-@media (max-width:700px){.stage{aspect-ratio:16/9}}
-.slide{position:absolute;inset:0;display:block;color:var(--on-navy);transition:opacity .6s ease;opacity:0;pointer-events:none}
-.slide.on{opacity:1;pointer-events:auto}
-.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-/* 설명: 이미지 아래쪽에 겹친 그라데이션 (높이를 줄인 슬라이드에서도 이미지가 가려지지 않게) */
-.slide .cap{position:absolute;left:0;right:0;bottom:0;padding:56px 32px 22px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:6px 16px;background:linear-gradient(transparent,color-mix(in srgb,var(--navy) 92%,transparent));color:var(--on-navy)}
-.slide .cap small{display:block;font-size:13px;color:var(--on-navy-soft)}
-.slide .cap b{font-size:26px;font-weight:900;letter-spacing:-.02em}
-.slide .cap span{font-size:14px;color:var(--on-navy-soft)}
-.slide .cap>span:last-child{color:var(--on-navy)}
-@media (max-width:700px){.slide .cap{padding:36px 16px 12px}.slide .cap b{font-size:20px}.slide .cap span{font-size:13px}}
-.sctl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
-.dots{display:flex;align-items:center;gap:4px}
-.dots button{width:44px;height:44px;padding:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.dots button span{display:block;height:8px;width:8px;border-radius:4px;background:var(--soft);transition:width .3s,background .3s}
-.dots button[aria-current="true"] span{width:32px;background:var(--ink)}
-.arrows{display:flex;align-items:center;gap:8px}
-.arrows .count{font-size:14px;color:var(--muted);margin-right:8px}
-.arrows button{width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
-.arrows button.dark{background:var(--ink);color:var(--bg)}
-
-/* 경력 · 교육 요약: 왼쪽 교육/경력/학력 한 줄씩, 오른쪽 어두운 칸 기술 스택 */
-.hres{padding-block:72px 96px}
-@media (max-width:700px){.hres{padding-block:56px 72px}}
-.rbox{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
-@media (max-width:820px){.rbox{grid-template-columns:minmax(0,1fr)}}
-.rl{margin:0;padding:28px 32px;list-style:none;display:flex;flex-direction:column;gap:18px}
-@media (max-width:700px){.rl{padding:24px 20px}}
-.rl li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:start}
-.rl .k{padding:3px 0;text-align:center;border:1px solid var(--ink);border-radius:6px;font-size:12px;font-weight:700}
-.rl .k.edu{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.rl b{display:block;font-size:17px;font-weight:900;line-height:1.45}
-.rl small{display:block;margin-top:2px;font-size:14px;line-height:1.6;color:var(--muted)}
-.rr{padding:28px 32px;background:var(--navy);color:var(--on-navy);display:flex;flex-direction:column;gap:12px}
-@media (max-width:700px){.rr{padding:24px 20px}}
-.rr h3{margin:0;font-size:13px;font-weight:500;color:var(--on-navy-soft)}
-.rr h3+ul{margin-bottom:6px}
-.tg{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
-.tg li{padding:4px 10px;border-radius:6px;background:var(--navy-2);font-family:'IBM Plex Mono',monospace;font-size:13px}
-.tg li.m{background:var(--accent);color:var(--on-accent);font-weight:500}
-
-.contact{background:var(--navy);color:var(--on-navy)}
-.contact .wrap{padding-block:48px 40px;display:flex;flex-direction:column;gap:28px}
-.contact .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px 24px}
-.contact .left{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
-.contact dl{margin:0;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:20px;row-gap:8px}
-.contact dt{font-size:14px;font-weight:500;color:var(--on-navy-soft)}
-.contact dd{margin:0}
-.copy{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 0 4px;background:transparent;border:0;border-bottom:2px solid var(--accent);color:var(--on-navy);font-family:inherit;font-size:20px;font-weight:700;cursor:pointer}
-@media (max-width:480px){.copy{font-size:17px}}
-.toast{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;background:var(--accent);color:var(--on-accent);border-radius:999px;font-size:15px;font-weight:700;transition:opacity .2s,transform .2s;opacity:0;transform:translateY(6px);pointer-events:none}
-.toast.show{opacity:1;transform:none}
-.social{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:12px 20px}
-.social a{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:64px;padding:4px;color:var(--on-navy)}
-.social a i{width:44px;height:44px;border-radius:12px;background:var(--navy-2);display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
-.social a:hover i,.social a:focus-visible i{background:var(--accent);color:var(--on-accent)}
-.social a span{font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}
-.contact .copy-r{margin:0;padding-top:20px;border-top:1px solid var(--navy-line);font-size:13px;color:var(--on-navy-soft)}
-.to-top{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50;width:56px;height:56px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px var(--shadow);transition:opacity .25s,transform .25s;opacity:0;transform:translateY(12px);pointer-events:none}
-.to-top.show{opacity:1;transform:none;pointer-events:auto}
+/* 맨 위로: 오른쪽 아래 고정 */
+.to-top{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50;width:48px;height:48px;padding:0;border:var(--bd);border-radius:50%;background:var(--white);color:var(--ink);box-shadow:3px 3px 0 var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s,transform .12s,box-shadow .12s}
+.to-top.show{opacity:1;visibility:visible}
+.to-top:hover{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 @media (min-width:700px){.to-top{right:32px;bottom:32px}}
 
-/* ---------- 포트폴리오 목록 (카드 그리드) ---------- */
-.pfilter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
-.pfilter button{min-height:40px;padding:8px 18px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s}
-.pfilter button:hover{border-color:var(--ink)}
-.pfilter button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
-.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
-@media (max-width:768px){.pgrid{grid-template-columns:minmax(0,1fr);gap:24px}}
-.pcard{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.pcard[hidden]{display:none}
-.pc-img{position:relative;display:block;aspect-ratio:16/9;background:var(--navy);overflow:hidden}
-.pc-img img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .3s}
-.pc-go{position:absolute;right:12px;bottom:12px;padding:8px 14px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:14px;font-weight:700;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s}
-.pc-img:hover .pc-go,.pc-img:focus-visible .pc-go{opacity:1;transform:none}
-.pc-img:hover img{transform:scale(1.03)}
-@media (hover:none){.pc-go{opacity:1;transform:none}}
-.pc-body{flex:1;display:flex;flex-direction:column;gap:12px;padding:24px 28px 20px}
-@media (max-width:480px){.pc-body{padding:20px 20px 16px}}
-.pc-tags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.pc-tags li{padding:3px 10px;border:1px solid var(--line);border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.5;color:var(--muted)}
-.pc-tags li.kind{border-color:var(--ink);color:var(--ink);font-weight:500}
-.pc-tags li.kind.unity{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.pc-tt{margin:4px 0 0;font-size:clamp(22px,2.2vw,28px);line-height:1.25;font-weight:900;letter-spacing:-.03em}
-.pc-tt a:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
-.pc-meta{margin:0;font-size:13px;color:var(--muted)}
-.pc-role{margin:0;font-size:16px;font-weight:700;line-height:1.5}
-.pc-scope{margin:0;padding-left:18px;font-size:15px;line-height:1.65;color:var(--ink-2)}
-.pc-scope li+li{margin-top:2px}
-.pc-foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.pc-btns{display:flex;flex-wrap:wrap;gap:8px}
-.pc-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border:1px solid var(--ink);border-radius:8px;font-size:14px;font-weight:700;transition:background .15s}
-.pc-btn:hover{background:var(--fill)}
-.pc-doc{margin-left:auto;font-size:13px;font-weight:500;color:var(--link)}
-.pc-doc:hover{text-decoration:underline;text-underline-offset:4px}
+/* ==================== 한 페이지 포트폴리오 (index.html) ====================
+   좁은 화면 규칙은 모두 screen 전용으로 둔다. 인쇄 폭(약 690px)에서도 넓은 화면 배치가 유지된다 */
+.sec{border-top:var(--bd);padding-block:96px;scroll-margin-top:calc(var(--hh) - 2px)}
+.sec>.wrap,.hero>.wrap,.foot>.wrap{max-width:1196px}
+.sec.w{background:var(--white)}
+.sec.g{background:var(--fill)}
+.eyb{display:flex;align-items:center;gap:14px;margin:0 0 10px;font-size:11px;line-height:1.5;font-weight:500;letter-spacing:.2em;color:var(--muted)}
+.eyb::after{content:"";width:min(220px,30vw);height:1px;background:var(--soft)}
+.sec h2{margin:0 0 40px;font-size:clamp(28px,3vw,38px);line-height:1.25;font-weight:700;letter-spacing:-.03em}
+.uline{background:linear-gradient(var(--accent),var(--accent)) 0 96%/100% .16em no-repeat;padding-bottom:.06em;white-space:nowrap}
 
-/* ---------- 이력서 · 자기소개서 (한 페이지) ---------- */
-.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.rpage{padding-block:32px 112px}
-@media (max-width:700px){.rpage{padding-block:24px 80px}}
-/* 섹션 바: 상단바 바로 아래에 고정. 좁으면 가로 스크롤 */
-.sbar{position:sticky;top:var(--hh);z-index:90;background:var(--bg);border-bottom:1px solid var(--line)}
-.sbar .wrap{display:flex;align-items:center;gap:10px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
-.sbar .wrap::-webkit-scrollbar{display:none}
-/* 묶음: 테두리 안에 이름 라벨 + 세로 구분선 + 링크. 라벨은 링크와 다르게 작고 굵은 회색 글씨, 누를 수 없음 */
-.sbar .sgrp{flex:none;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
-.sbar .grp{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 12px 0 11px;margin-right:4px;border-right:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--muted);white-space:nowrap;cursor:default;user-select:none}
-.sbar a{flex:none;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
-.sbar a:hover{color:var(--ink);background:var(--fill)}
-.sbar a[aria-current="true"]{background:var(--ink);color:var(--bg);font-weight:700}
-/* 섹션 바가 있는 페이지: #링크 이동 여백에 섹션 바 높이도 더한다 */
-.rpage [id],.rpage .csec{scroll-margin-top:calc(var(--hh) + var(--sb) + 20px)}
-/* 2단: 왼쪽 프로필 사이드바 + 오른쪽 이력서(경력 · 교육, 주요 프로젝트), 두 칸 높이를 같게. 860px 이하는 사이드바가 위로 */
-.rcols{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:stretch}
-@media (max-width:860px){.rcols{grid-template-columns:minmax(0,1fr)}}
-.rside{min-width:0;display:flex;flex-direction:column;gap:28px;padding:32px;background:var(--navy);color:var(--on-navy);border-radius:20px}
-@media (max-width:700px){.rside{padding:24px 20px}}
-.rside .photo{aspect-ratio:3/4;width:100%;background:var(--navy-2);border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--on-navy-soft)}
-/* 증명사진 3:4: 사이드바 안쪽 폭을 꽉 채워 양옆 여백을 같게. 860px 이하(사이드바가 위로, 폭이 넓어짐)는 200px로 */
-@media (max-width:860px){.rside .photo{max-width:200px}}
-.rside .photo img{display:block;width:100%;height:100%;object-fit:cover}
-.rside .who{display:flex;flex-direction:column;gap:6px}
-.rside .who b{font-size:32px;font-weight:900;letter-spacing:-.03em}
-.rside .who span{font-size:16px;color:var(--accent);font-weight:700}
-.rside dl{margin:0;display:flex;flex-direction:column;gap:14px;font-size:15px;padding-top:24px;border-top:1px solid var(--navy-line)}
-.rside dl div{display:flex;flex-direction:column;gap:2px}
-.rside dt,.rside .cap{font-size:13px;color:var(--on-navy-soft)}
-.rside dd{margin:0}
-.rside dd a{text-decoration:underline;text-underline-offset:4px}
-.rside .links{display:flex;flex-direction:column;gap:12px}
-.rside .links ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:14px}
-.rside .links li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--on-navy-soft)}
-.rside .links a{width:48px;height:48px;border-radius:14px;background:var(--navy-2);color:var(--on-navy);display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
-.rside .links a:hover,.rside .links a:focus-visible{background:var(--accent);color:var(--on-accent)}
-.stack{display:flex;flex-direction:column;gap:16px;padding-top:24px;border-top:1px solid var(--navy-line)}
-.stack h2{margin:0;font-size:15px;font-weight:700}
-.stack .grp{display:flex;flex-direction:column;gap:8px}
-.stack .grp b{font-size:13px;font-weight:700}
-.stack .more{display:flex;flex-direction:column;gap:14px;padding-top:12px;border-top:1px dashed var(--navy-line)}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
-.tags li{padding:6px 12px;border:1px solid #4B5563;border-radius:999px;font-size:13px}
-.tags.main li{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
-.rmain{min-width:0;display:flex;flex-direction:column;gap:20px}
-.rcard{padding:36px;background:var(--card);border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;gap:24px}
-@media (max-width:700px){.rcard{padding:24px 20px}}
-.rcard .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px}
-.rcard h2{margin:0;font-size:22px;font-weight:900}
-.rcard .hd span{font-size:13px;color:var(--muted)}
-.rcard .hd a{padding:10px 0;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:5px}
-.tl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
-.tl>li{display:flex;gap:20px}
-.tl .rail{flex:0 0 16px;display:flex;flex-direction:column;align-items:center}
-.tl .rail i{width:14px;height:14px;margin-top:6px;border-radius:50%;background:var(--card);border:2px solid var(--ink)}
-.tl>li:first-child .rail i{background:var(--accent)}
-.tl .rail span{flex:1 1 auto;width:2px;background:var(--line);margin-top:6px}
-.tl>li:last-child .rail span{display:none}
-.tl .body{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:10px;padding-bottom:28px}
-.tl>li:last-child .body{padding-bottom:0}
-.tl .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 16px}
-.tl .row>span:first-child{display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px}
-.tl .kind{min-width:46px;text-align:center;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:700;border:1px solid var(--ink)}
-.tl .kind.edu{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.tl .kind.job{background:var(--ink);color:var(--bg)}
-.tl .name{font-size:19px;font-weight:900}
-.tl .when{font-size:14px;color:var(--muted);display:flex;flex-direction:column;align-items:flex-end}
-/* 제목 옆 작은 회색 글씨(기관명): 좁으면 제목 아래 줄로 */
-.tl .ttl{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
-.tl .ttl small,.tl .when small{font-size:13px;color:var(--muted);font-weight:400}
-@media (max-width:600px){.tl .when{align-items:flex-start;flex-direction:row;gap:8px}}
-.tl ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.7;color:var(--ink-2)}
-/* 주요 프로젝트: 줄마다 왼쪽 대표 이미지(16:9) + 이름 · 한 줄 정보 + 오른쪽 기술 문서 링크 */
-.kp{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
-.kp>li{display:grid;grid-template-columns:160px minmax(0,1fr) auto;align-items:center;gap:6px 20px;padding:16px 0;border-top:1px solid var(--line)}
-.kp>li:first-child{padding-top:0;border-top:0}
-.kp>li:last-child{padding-bottom:0}
-.kp .th{display:block;aspect-ratio:16/9;border-radius:10px;background:var(--fill);overflow:hidden}
-.kp .th img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
-.kp .th:hover img{transform:scale(1.04)}
-.kp .tx{min-width:0;display:flex;flex-direction:column;gap:4px}
-.kp .tx b{font-size:18px;font-weight:900}
-.kp .tx small{font-size:14px;line-height:1.55;color:var(--muted)}
-.kp .go{font-size:14px;font-weight:700;color:var(--link);white-space:nowrap}
-.kp .go:hover{text-decoration:underline;text-underline-offset:4px}
-@media (max-width:600px){.kp>li{grid-template-columns:120px minmax(0,1fr);gap:6px 14px}.kp .th{grid-row:span 2}.kp .go{grid-column:2}}
-/* 활동 · 수상: 왼쪽 날짜, 오른쪽 종류 칩 + 이름 + 주최 + 결과 배지, 아래 한 줄 설명 */
-.acts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
-.acts>li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 20px;padding:18px 0;border-top:1px solid var(--line)}
-.acts>li:first-child{padding-top:0;border-top:0}
-.acts>li:last-child{padding-bottom:0}
-.acts .when{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:3px}
-.acts .tx{min-width:0;display:flex;flex-direction:column;gap:6px}
-.acts .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-.acts .kind{padding:3px 10px;border:1px solid var(--ink);border-radius:6px;font-size:12px;font-weight:700}
-.acts .top b{font-size:17px;font-weight:900}
-.acts .top small{font-size:13px;color:var(--muted)}
-.acts .res{padding:3px 10px;background:var(--accent);color:var(--on-accent);border-radius:999px;font-size:12px;font-weight:700}
-.acts p{margin:0;font-size:15px;line-height:1.65;color:var(--ink-2);text-wrap:pretty}
-.acts .lnk{align-self:flex-start;font-size:13px;font-weight:700;color:var(--link);text-decoration:underline;text-underline-offset:4px}
-@media (max-width:600px){.acts>li{grid-template-columns:1fr}.acts .when{padding-top:0}}
-/* ---------- 자기소개서 ('자소서_근거카드_시안' 기준) ----------
-   섹션마다 작은 라벨(.lbl) → 굵은 주장 1줄(.big) → 근거 카드(.eg) 또는 한 줄 본문(.one) */
-/* 자기소개서 제목 블록: 이력서 카드 제목(.rcard h2)과 같은 크기 */
-.chead{display:flex;flex-direction:column;gap:8px;padding:4px 4px 0}
-.chead h2{margin:0;font-size:22px;font-weight:900}
-.csec{border-radius:20px;display:flex;flex-direction:column;min-width:0}
-.csec{padding:36px 40px;background:var(--card);border:1px solid var(--line)}
-@media (max-width:700px){.csec{padding:24px 20px}}
-.cmain .lbl{margin:0;display:flex;gap:10px;font-size:13px;line-height:1.5;font-weight:700;color:var(--muted);letter-spacing:.02em}
-.cmain .lbl span{color:var(--link);font-variant-numeric:tabular-nums}
-.cmain .big{margin:12px 0 20px;font-size:clamp(24px,2.2vw,28px);line-height:1.45;font-weight:900;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
-.cmain .note{margin:-8px 0 18px;font-size:15px;line-height:1.7;font-weight:500;color:var(--muted);text-wrap:pretty}
-.cmain .one{margin:-8px 0 0;font-size:16px;line-height:1.75;color:var(--muted);text-wrap:pretty}
-@media (max-width:700px){.cmain .one{font-size:15px}}
-.cmain .sub-h{margin:20px 0 12px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
-/* 강점: 한 카드 안에 블록(.pt) 4개. 블록 제목(.pl) → 주장 → 근거, 블록 사이는 얇은 구분선 */
-.cmain .pt{display:flex;flex-direction:column;min-width:0}
-.cmain .lbl+.pt{margin-top:16px}
-.cmain .pt+.pt{margin-top:36px;padding-top:32px;border-top:1px solid var(--line)}
-.cmain .pl{margin:0;font-size:17px;line-height:1.5;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
-.cmain .pl span{color:var(--link)}
-/* 보완하고 있는 점 · 개발자가 된 이유: main(예전 자기소개서) 글자 크기 그대로 */
-.cmain .weak{gap:10px}
-.cmain .ck{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
-.cmain .weak .wt{margin:0;font-size:17px;line-height:1.5;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
-.cmain .why{display:flex;flex-direction:column;gap:8px}
-/* 강점 사례: 본문 왼쪽 + 사례 이미지 한 장(캡션) 오른쪽. 900px 이하 위아래 */
-.cmain .case{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
-@media (max-width:900px){.cmain .case{grid-template-columns:minmax(0,1fr);gap:16px}}
-.cmain .cfig{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
-.cmain .cfig .ei{aspect-ratio:4/3;border:1px solid var(--line);border-radius:12px}
-.cmain .cfig .fbox,.ev .fbox{padding:14px;background:var(--navy);border:1px solid var(--navy-line);border-radius:12px}
-/* About Me 사례 사진은 작게 (누르면 원본 크기 팝업) */
-/* AI 활용 블록 사진도 About Me와 같은 크기 (이미지는 보조, 글보다 크지 않게) */
-.cmain #cl-about .case,.cmain #cl-ai .case{grid-template-columns:minmax(0,1fr) 240px}
-@media (max-width:900px){.cmain #cl-about .case,.cmain #cl-ai .case{grid-template-columns:minmax(0,1fr)}.cmain #cl-about .cfig,.cmain #cl-ai .cfig{max-width:240px}}
-.cmain .cfig figcaption{font-size:13px;line-height:1.5;color:var(--muted);text-wrap:pretty}
-.cmain .why p{margin:0;font-size:16px;line-height:1.75;font-weight:400;color:var(--muted);text-wrap:pretty}
-@media (max-width:700px){.cmain .why p{font-size:15px}}
-.cmain .why p.vow{margin-top:10px;font-weight:500;color:var(--ink-2)}
-.cmain .one+.feat,.cmain .one+.eg{margin-top:20px}
-/* 구조도 카드: 이미지 대신 HTML. 작은 상자(태그 모양) + 화살표 글자, 위에서 아래로. 강조 상자만 --accent 배경 */
-.cmain .ei.dia{overflow:visible;display:flex;text-align:center;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px 10px}
-.cmain .dia .dr,.ev .dia .dr{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
-.cmain .dia .dr span,.ev .dia .dr span{padding:3px 8px;border-radius:6px;background:var(--card);border:1px solid var(--line);font-size:12px;line-height:1.5;font-weight:700;color:var(--ink-2);white-space:nowrap}
-.cmain .dia .dr .hi,.ev .dia .dr .hi{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:13px;font-weight:800}
-.cmain .dia .da,.ev .dia .da{font-size:12px;line-height:1.4;font-weight:500;color:var(--muted)}
-/* 대표 사례 박스 안 구조도: 어두운 배경에 맞춘 색 */
-.cmain .fdia,.ev .fdia{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px 12px;text-align:center;border:1px solid var(--navy-line);border-radius:10px}
-.cmain .fdia .dr span,.ev .fdia .dr span{background:var(--navy-2);border-color:var(--navy-line);color:var(--on-navy)}
-.cmain .fdia .dr .hi,.ev .fdia .dr .hi{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.cmain .fdia .da,.ev .fdia .da{color:var(--on-navy-soft)}
-.cmain .pdf{justify-self:end;font-size:13px;font-weight:700;color:var(--accent)}
-.cmain .pdf:hover{text-decoration:underline;text-underline-offset:3px}
-/* 근거 카드: 카드가 2장이어도 3열 그대로, 768px 이하 1열 */
-.cmain .eg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-@media (max-width:768px){.cmain .eg{grid-template-columns:minmax(0,1fr)}}
-.cmain .ec{min-width:0;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.cmain .ei{display:block;aspect-ratio:16/9;width:100%;overflow:hidden;background:var(--fill)}
-.cmain a.ei{cursor:zoom-in}
-.cmain a.ei:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
-.cmain .ei img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
-.cmain .eb{flex:1;display:flex;flex-direction:column;gap:6px;padding:12px 14px 14px}
-.cmain .et{align-self:flex-start;padding:2px 8px;border-radius:6px;background:var(--accent);color:var(--on-accent);font-size:12px;line-height:1.6;font-weight:700}
-.cmain .ex{margin:0;font-size:15px;line-height:1.7;font-weight:500;color:var(--ink-2);text-wrap:pretty}
-.cmain .eo{margin-top:auto;align-self:flex-end;padding-top:4px;font-size:14px;font-weight:700;color:var(--link)}
-.cmain .eo:hover{text-decoration:underline;text-underline-offset:3px}
-/* 이미지 대신 글 카드 (배경만 회색). 이미지와 같은 16:9, 글이 넘치면 그만큼만 늘어난다. (.doc는 상세 페이지가 쓰는 이름이라 피함) */
-.cmain .etxt{overflow:visible;padding:12px;font-size:12px;line-height:1.5;color:var(--muted)}
-.cmain .etxt b{display:block;margin-top:6px;font-size:13px;color:var(--ink)}
-.cmain .etxt b:first-child{margin-top:0;font-size:15px}
-/* 대표 사례: 어두운 배경, 왼쪽 글 / 오른쪽 이미지. 860px 이하 위아래 */
-.cmain .feat{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;padding:24px;margin-bottom:6px;background:var(--navy);color:var(--on-navy);border:1px solid var(--navy-line);border-radius:14px}
-@media (max-width:860px){.cmain .feat{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:600px){.cmain .feat{padding:20px}}
-.cmain .ft{min-width:0;display:flex;flex-direction:column}
-.cmain .fk{font-size:13px;line-height:1.5;font-weight:700;letter-spacing:.02em;color:var(--on-navy-soft)}
-.cmain .fh{margin:6px 0 16px;font-size:22px;line-height:1.4;font-weight:900;letter-spacing:-.02em}
-.cmain .steps{margin:0;padding:0;list-style:none;display:grid;gap:10px}
-.cmain .steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;font-size:15px;line-height:1.7;font-weight:500}
-.cmain .steps i{width:28px;height:28px;border-radius:50%;background:var(--navy-2);display:grid;place-items:center;font-size:13px;font-weight:800;font-style:normal;color:var(--accent)}
-.cmain .steps li:last-child i{background:var(--accent);color:var(--on-accent)}
-.cmain .fn{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--navy-line);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.cmain .fn b{font-size:44px;line-height:1;font-weight:900;letter-spacing:-.03em;color:var(--accent)}
-.cmain .fn span{font-size:14px;color:var(--on-navy-soft)}
-.cmain .fv{min-width:0;display:grid;gap:10px;align-content:stretch}
-.cmain .shot{aspect-ratio:16/8;border:1px solid var(--navy-line);border-radius:10px;background:var(--navy-2)}
-.cmain .flog{border:1px solid var(--navy-line);border-radius:10px;padding:10px 12px;font-size:13px}
-.cmain .flog div{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:8px;padding:5px 0;border-top:1px solid var(--navy-2)}
-.cmain .flog div:first-child{border-top:0}
-.cmain .flog small{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--on-navy-soft)}
-.cmain .flog em{font-style:normal;font-weight:700;color:var(--accent);white-space:nowrap}
-/* 자기소개서: 2단 영역 아래 전체 폭. 이력서와는 구분선 없이 여백만 */
-.rpage>.cmain{margin-top:48px;display:flex;flex-direction:column;gap:20px}
-.rend{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:48px}
+/* 첫 화면 */
+.hero{scroll-margin-top:200px}
+.hero .wrap{min-height:min(700px,calc(100svh - var(--hh)));padding-block:72px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.hero h1{margin:0;font-size:clamp(76px,12vw,160px);line-height:1.02;font-weight:700;letter-spacing:-.05em}
+.hero .job{margin:20px 0 0;font-size:clamp(20px,2.2vw,28px);font-weight:700;letter-spacing:-.02em}
+.hero .lead{margin:14px 0 0;max-width:20em;font-size:clamp(22px,3vw,38px);line-height:1.45;font-weight:500;letter-spacing:-.03em;color:var(--ink-2);text-wrap:balance}
+.hero .lead b{font-weight:700;color:var(--ink)}
+.hero .btns{margin-top:36px}
+
+/* 자기소개서 문구 공통: 굵은 주장(.big) → 본문(.why) → 이미지(.cfig) → 근거 링크(.eo) */
+.big{margin:0;font-size:clamp(22px,2.1vw,27px);line-height:1.45;font-weight:700;letter-spacing:-.025em;text-wrap:balance}
+.big .ch{display:inline-block}
+.why{display:flex;flex-direction:column;gap:12px}
+.why p{margin:0;font-size:16px;line-height:1.8;color:var(--ink-2);text-wrap:pretty}
+.cfig{margin:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.cfig .ei{display:block;border:var(--bd);border-radius:10px;overflow:hidden;background:var(--img-bg);cursor:zoom-in}
+.cfig .ei img{display:block;width:100%;height:auto}
+.cfig figcaption{font-size:13px;line-height:1.55;color:var(--muted);text-wrap:pretty}
+.eos{display:flex;flex-wrap:wrap;gap:12px}
+/* 흐름도: 이미지 대신 HTML */
+.fdia{display:flex;flex-direction:column;align-items:center;gap:7px;padding:18px 10px;border:var(--bd);border-radius:10px;background:var(--fill);text-align:center}
+.fdia .dr{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.fdia .dr span{padding:3px 8px;border:1.5px solid var(--ink);border-radius:6px;background:var(--white);font-size:12px;line-height:1.5;font-weight:700}
+.fdia .dr .hi{background:var(--ink);color:var(--bg)}
+.fdia .da{font-size:12px;line-height:1.4;font-weight:500;color:var(--ink-2)}
+
+/* About */
+.about{display:grid;grid-template-columns:320px minmax(0,1fr);gap:64px;align-items:start}
+.about .photo{border:var(--bd);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;background:var(--fill)}
+.about .photo img{display:block;width:100%;height:auto}
+.about .txt{display:flex;flex-direction:column;gap:24px;min-width:0}
+.about .big{font-size:clamp(24px,2.6vw,33px)}
+.about .proof{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:end;padding-top:24px;border-top:1px solid var(--line)}
+.about .proof .eo{justify-self:start}
+
+/* Projects: 이미지와 글이 좌우를 번갈아 */
+.pj{display:flex;flex-direction:column;gap:72px}
+.row{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:56px;align-items:center}
+.row:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+.row:nth-child(even) .shot{order:2}
+.shot{display:block;aspect-ratio:16/9;border:var(--bd);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;background:var(--ink)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.row .tx{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.row .mt{margin:0;font-size:13px;line-height:1.6;font-weight:500;letter-spacing:.02em;color:var(--muted)}
+.row h3{margin:0;font-size:clamp(28px,3.2vw,42px);line-height:1.15;font-weight:700;letter-spacing:-.04em}
+.row .rl{margin:0;font-size:17px;line-height:1.65;color:var(--ink-2)}
+.chips{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.chips li{padding:5px 11px;border:1.5px solid var(--soft);border-radius:8px;background:var(--white);font-size:13px;line-height:1.5;font-weight:500}
+.row .btns{margin-top:8px}
+/* 5번째부터는 작은 카드 */
+.more{margin-top:64px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px}
+.more a{padding:20px 22px;border:var(--bd);border-radius:var(--r);background:var(--card);box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px}
+.more b{font-size:19px}
+.more small{font-size:13px;color:var(--muted)}
+
+/* Skills: 분류별 줄 */
+.sk{margin:0;border-bottom:1px solid var(--line)}
+.sk>div{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px 32px;align-items:center;padding:22px 0;border-top:1px solid var(--line)}
+.sk dt{font-size:13px;font-weight:500;letter-spacing:.06em;color:var(--muted)}
+.sk dd{margin:0}
+.sk .chips{gap:10px}
+.sk .chips li{padding:8px 16px;border:var(--bd);border-radius:999px;font-size:15px;font-weight:700}
+
+/* Cover Letter: 왼쪽 목록(고정) + 오른쪽 카드 */
+.cl{display:grid;grid-template-columns:250px minmax(0,1fr);gap:56px;align-items:start}
+.cl-nav{position:sticky;top:calc(var(--hh) + 32px);display:flex;flex-direction:column;gap:4px}
+.cl-nav a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.5;font-weight:500;color:var(--muted);transition:background .15s,color .15s}
+.cl-nav a::before{content:"";flex:none;width:10px;height:10px;border:1.5px solid var(--soft);border-radius:50%}
+.cl-nav a:hover{color:var(--ink)}
+.cl-nav a[aria-current="true"]{background:var(--fill);color:var(--ink);font-weight:700}
+.cl-nav a[aria-current="true"]::before{background:var(--accent);border-color:var(--ink)}
+.cl-list{min-width:0;display:flex;flex-direction:column;gap:32px}
+.clcard{padding:36px 40px 40px;border:var(--bd);border-radius:var(--r);background:var(--card);box-shadow:var(--sh);display:flex;flex-direction:column;align-items:stretch;gap:20px;min-width:0;scroll-margin-top:calc(var(--hh) + var(--sb) + 32px)}
+.clcard h3{margin:0 0 -8px;font-size:14px;line-height:1.5;font-weight:700;color:var(--muted)}
+.clcard .case{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:32px;align-items:start}
+.clcard .eo{align-self:flex-start}
+
+/* Background: 카드 3개 */
+.bg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:stretch}
+.bcard{padding:28px;border:var(--bd);border-radius:var(--r);background:var(--card);box-shadow:var(--sh);min-width:0}
+.bcard h3{margin:0 0 20px;padding-bottom:14px;border-bottom:var(--bd);font-size:20px;line-height:1.4;font-weight:700}
+.bcard .it{display:flex;flex-direction:column;gap:6px}
+.bcard .it+.it{margin-top:22px;padding-top:22px;border-top:1px solid var(--line)}
+.bcard .when{font-size:13px;line-height:1.5;font-weight:500;color:var(--muted)}
+.bcard b{font-size:17px;line-height:1.5;font-weight:700;letter-spacing:-.01em}
+.bcard small,.bcard p,.bcard li{font-size:14px;line-height:1.7;color:var(--ink-2)}
+.bcard p{margin:0;text-wrap:pretty}
+.bcard ul{margin:0;padding-left:18px}
+.bcard .btn{margin-top:10px;align-self:flex-start}
+
+/* Contact + 바닥글 */
+.mail{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px}
+.mail a{font-size:clamp(24px,4.6vw,56px);line-height:1.3;font-weight:700;letter-spacing:-.04em;border-bottom:4px solid var(--accent)}
+.mail button{width:44px;height:44px;padding:0;border:var(--bd);border-radius:50%;background:var(--white);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.toast{font-size:14px;font-weight:700;opacity:0;transition:opacity .2s}
+.toast.show{opacity:1}
+.contact .btns{margin-top:36px}
+.foot{border-top:var(--bd);background:var(--fill)}
+.foot .wrap{padding-block:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.foot p{margin:0;font-size:14px;color:var(--muted)}
+
+@media screen and (max-width:1160px){
+  .clcard .case{grid-template-columns:minmax(0,1fr)}
+  .clcard .cfig{max-width:440px}
+}
+@media screen and (max-width:960px){
+  .sec{padding-block:72px}
+  .sec h2{margin-bottom:28px}
+  .about{grid-template-columns:minmax(0,1fr);gap:32px}
+  .about .photo{width:min(240px,64vw)}
+  .row,.row:nth-child(even){grid-template-columns:minmax(0,1fr);gap:24px}
+  .row:nth-child(even) .shot{order:0}
+  .bg3{grid-template-columns:minmax(0,1fr)}
+  /* 자기소개서 목록 → 상단바 아래에 붙는 가로 스크롤 탭 */
+  .cl{grid-template-columns:minmax(0,1fr);gap:28px}
+  .cl-nav{top:calc(var(--hh) - 2px);z-index:40;flex-direction:row;gap:6px;margin-inline:-48px;padding:10px 48px;overflow-x:auto;scrollbar-width:none;background:var(--white);border-block:var(--bd)}
+  .cl-nav::-webkit-scrollbar{display:none}
+  .cl-nav a{flex:none;padding:9px 13px;gap:8px;font-size:14px;white-space:nowrap}
+}
+@media screen and (max-width:699px){
+  .sec{padding-block:60px}
+  .hero .wrap{padding-block:56px}
+  .why p{font-size:15.5px}
+  .about .proof{grid-template-columns:minmax(0,1fr)}
+  .sk>div{grid-template-columns:minmax(0,1fr);gap:12px}
+  .cl-nav{margin-inline:-16px;padding-inline:16px}
+  .clcard{padding:24px 20px 28px}
+  .pj{gap:56px}
+  .hright{gap:8px}
+  .hright .btn{padding-inline:13px}
+}
 
 /* ---------- 프로젝트 상세 ---------- */
 .dpage{padding-block:40px 112px;display:flex;flex-direction:column;gap:40px}
@@ -458,50 +217,50 @@ img,video,iframe{max-width:100%}
 .dtitle{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:32px}
 .dtitle>div:first-child{flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px}
 .eyebrow{font-size:15px;font-weight:500;color:var(--muted)}
-.dtitle h1{margin:0;font-size:clamp(32px,4.5vw,48px);line-height:1.05;font-weight:900;letter-spacing:-.05em;overflow-wrap:anywhere}
+.dtitle h1{margin:0;font-size:clamp(32px,4.5vw,48px);line-height:1.05;font-weight:700;letter-spacing:-.05em;overflow-wrap:anywhere}
 .lede{margin:0;max-width:640px;font-size:19px;line-height:1.7;color:var(--ink-2)}
 .meta{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
 .meta div{padding:18px 16px 18px 0;display:flex;flex-direction:column;gap:4px;min-width:0}
 .meta dt{font-size:13px;color:var(--muted)}
 .meta dd{margin:0;font-size:15px;font-weight:700;line-height:1.55}
 .visual{margin:0;display:flex;flex-direction:column;gap:10px}
-.visual .frame{aspect-ratio:16/9;max-width:100%;background:var(--navy);border-radius:20px;overflow:hidden}
+.visual .frame{aspect-ratio:16/9;max-width:100%;background:var(--navy);border:var(--bd);box-shadow:var(--sh);border-radius:var(--r);overflow:hidden}
 .visual iframe,.visual img{display:block;width:100%;height:100%;border:0;object-fit:contain}
 .visual figcaption{font-size:13px;color:var(--muted)}
 
 /* 목차: 넓은 화면(1100px 이상)은 본문 오른쪽에 두고 스크롤을 따라온다(sticky).
    그보다 좁으면 본문 위 제자리에 두고 따라오지 않는다 */
 .cols{display:flex;flex-direction:column;gap:24px}
-.toc{min-width:0;position:static;padding:24px;background:var(--navy);color:var(--on-navy);border-radius:20px;display:flex;flex-direction:column;gap:2px}
+.toc{min-width:0;position:static;padding:20px;background:var(--card);border:var(--bd);box-shadow:var(--sh);border-radius:var(--r);display:flex;flex-direction:column;gap:2px}
 @media (min-width:1100px){
   .cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;align-items:start}
   .doc{grid-column:1;grid-row:1}
   .toc{grid-column:2;grid-row:1;position:sticky;top:calc(var(--hh) + 24px);max-height:calc(100vh - var(--hh) - 48px);overflow:auto}
 }
-.toc .grp{padding:14px 12px 6px;font-size:12px;color:var(--on-navy-soft);letter-spacing:.04em}
+.toc .grp{padding:14px 12px 6px;font-size:12px;color:var(--muted);letter-spacing:.04em}
 .toc .grp:first-child{padding-top:0}
-.toc a{display:flex;gap:10px;padding:9px 12px;border-radius:10px;color:var(--on-navy);font-size:14px;line-height:1.45;transition:background .2s,color .2s}
-.toc a:hover{background:var(--navy-2)}
-.toc a span{flex:none;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.toc a{display:flex;gap:10px;padding:9px 12px;border-radius:10px;color:var(--ink-2);font-size:14px;line-height:1.45;transition:background .2s,color .2s}
+.toc a:hover{background:var(--fill)}
+.toc a span{flex:none;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 .toc a[aria-current="true"]{background:var(--accent);color:var(--on-accent)}
 .toc a[aria-current="true"] span{color:var(--on-accent)}
-.prog{margin-top:12px;padding:16px 12px 0;border-top:1px solid var(--navy-line);display:flex;flex-direction:column;gap:8px}
-.prog>div{height:4px;background:var(--navy-line);border-radius:2px;overflow:hidden}
+.prog{margin-top:12px;padding:16px 12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.prog>div{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
 .prog>div>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
-.prog small{font-size:12px;color:var(--on-navy-soft)}
+.prog small{font-size:12px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none !important}}
 
 .doc{flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:20px}
 .part{display:flex;flex-direction:column;gap:6px;padding:28px 4px 4px}
 .part:first-child{padding-top:0}
 .part span{font-size:14px;font-weight:700;color:var(--muted)}
-.part h2{margin:0;font-size:30px;font-weight:900;letter-spacing:-.02em}
-.card{padding:36px 40px;background:var(--card);border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;gap:22px;min-width:0;scroll-margin-top:calc(var(--hh) + 24px)}
+.part h2{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em}
+.card{padding:36px 40px;background:var(--card);border:var(--bd);box-shadow:var(--sh);border-radius:var(--r);display:flex;flex-direction:column;gap:22px;min-width:0;scroll-margin-top:calc(var(--hh) + 24px)}
 @media (max-width:700px){.card{padding:24px 20px}}
-.card h3{margin:0;font-size:22px;line-height:1.4;font-weight:900;letter-spacing:-.01em;text-wrap:balance}
+.card h3{margin:0;font-size:22px;line-height:1.4;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
 .card h3 small{display:block;font-size:14px;font-weight:700;color:var(--muted);margin-bottom:6px;letter-spacing:0}
-.vlink{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:8px 14px;border:1px solid var(--ink);border-radius:999px}
-.vlink:hover{background:var(--fill)}
+.vlink{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:8px 14px;border:var(--bd);border-radius:999px;box-shadow:3px 3px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.vlink:hover{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .f{display:grid;grid-template-columns:120px 1fr;gap:20px;padding-top:20px;border-top:1px solid var(--line)}
 .f:first-of-type{border-top:0;padding-top:0}
 @media (max-width:700px){.f{grid-template-columns:1fr;gap:8px}}
@@ -510,18 +269,18 @@ img,video,iframe{max-width:100%}
 .f>div{min-width:0;display:flex;flex-direction:column;gap:14px}
 /* 기능 설명 칸 안의 요구사항: 왼쪽 강조선 + 작은 라벨 */
 .req{padding:14px 18px;border-left:3px solid var(--accent);background:var(--fill);border-radius:0 10px 10px 0;display:flex;flex-direction:column;gap:6px}
-.req h5{margin:0;font-size:13px;font-weight:700;color:var(--link);letter-spacing:.02em}
+.req h5{margin:0;font-size:13px;font-weight:700;color:var(--ink);letter-spacing:.02em}
 .req ul.b{font-size:15px;gap:6px}
 ul.b{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.8;color:var(--ink-2)}
 ul.b ul.b{margin-top:8px;font-size:15px;gap:6px}
 ul.b li::marker{color:var(--muted)}
 li.t{list-style:none;margin-left:-20px}
 code.i{font-family:var(--mono);font-size:.88em;background:var(--fill);padding:1px 6px;border-radius:5px;color:var(--ink)}
-/* 문구 강조: **글자** → 굵게 + 강조색 (핵심 조건·결정·수치) */
-strong.em{font-weight:700;color:var(--em)}
+/* 문구 강조: **글자** → 굵게 + 노란 밑줄 (핵심 조건·결정·수치) */
+strong.em{font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px;text-underline-offset:3px;text-decoration-skip-ink:none}
 /* 요구사항 번호 칩: [R1]. 요구사항 안은 테두리만, 결과에서는 채워서 '충족'을 표시 */
-.rq{display:inline-block;margin-right:8px;padding:2px 7px;border-radius:6px;font:700 12px/1.4 var(--mono);vertical-align:2px;background:var(--accent);color:var(--on-accent);border:1px solid var(--accent)}
-.req .rq{background:transparent;color:var(--link)}
+.rq{display:inline-block;margin-right:8px;padding:2px 7px;border-radius:6px;font:700 12px/1.4 var(--mono);vertical-align:2px;background:var(--accent);color:var(--on-accent);border:1px solid var(--ink)}
+.req .rq{background:transparent;color:var(--ink);border-color:var(--ink)}
 ul.b>li:has(>.rq:first-child){list-style:none;margin-left:-20px}
 .tw{overflow-x:auto;margin:4px 0}
 .tw table{border-collapse:collapse;font-size:14px;min-width:100%}
@@ -579,61 +338,38 @@ html.lb-open{overflow:hidden}
 .lb-x{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:1;width:48px;height:48px;border-radius:50%;border:1px solid var(--navy-line);background:var(--navy-2);color:var(--on-navy);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .lb-x:hover{background:var(--navy-line)}
 .lb-x:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.next{display:flex;flex-wrap:wrap;gap:12px;padding-top:8px;border-top:1px solid var(--ink)}
-.next a{flex:1 1 280px;padding:22px 24px;border:1px solid var(--ink);border-radius:16px;display:flex;flex-direction:column;gap:6px}
-.next a:hover{background:var(--fill)}
+.next{display:flex;flex-wrap:wrap;gap:20px;padding-top:28px;border-top:var(--bd)}
+.next a{flex:1 1 280px;padding:20px 24px;border:var(--bd);border-radius:var(--r);background:var(--card);box-shadow:var(--sh);transition:transform .12s,box-shadow .12s;display:flex;flex-direction:column;gap:6px}
+.next a:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
 .next a small{font-size:13px;color:var(--muted)}
 .next a b{font-size:18px}
-.next a.dark{background:var(--navy);border-color:var(--navy);color:var(--on-navy);text-align:right}
-.next a.dark small{color:var(--on-navy-soft)}
-.next a.dark:hover{background:var(--navy-2)}
+.next a.dark{text-align:right}
 .empty{margin:0;padding:18px 20px;border:1px dashed var(--soft);border-radius:14px;font-size:15px;color:var(--muted)}
 
 /* ---------- 근거 연결 (자기소개서 → 근거 위치 → 돌아가기) ----------
-   하이라이트: 왼쪽 강조색 세로줄(.ev-hl) + 연한 배경(.ev-flash). 색은 --accent만 쓴다.
+   하이라이트: 왼쪽 강조색 세로줄(.ev-hl) + 연한 배경(.ev-flash). 색은 --accent와 --hl만 쓴다.
    배경은 도착하자마자 켜진 채 3초 유지 → 1.5초에 걸쳐 천천히 사라짐(깜빡임 없음), 세로줄은 남는다.
    (시간을 바꾸려면 아래 4.5s와 유지 비율 67%, site.js의 EV_FLASH_MS를 함께 바꾼다. 예전 A안: 2.4s · 15%)
    세로줄은 레이아웃을 밀지 않게 요소 바깥 왼쪽(14px)에 그린다 */
 .ev-hl{position:relative}
-.ev-hl:not(.card){border-radius:8px}
-.ev-hl::before{content:"";position:absolute;left:-14px;top:0;bottom:0;width:4px;border-radius:2px;background:var(--accent);pointer-events:none}
+.ev-hl:not(.card):not(.clcard){border-radius:8px}
+.ev-hl::before{content:"";position:absolute;left:-12px;top:0;bottom:0;width:4px;border-radius:2px;background:var(--accent);pointer-events:none}
 .ev-flash{animation:ev-flash 4.5s ease-in-out}
-.card.ev-flash{animation-name:ev-flash-card}
+.card.ev-flash,.clcard.ev-flash{animation-name:ev-flash-card}
 @keyframes ev-flash{
-  0%,67%{background-color:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:0 0 0 12px color-mix(in srgb,var(--accent) 18%,transparent)}
+  0%,67%{background-color:var(--hl);box-shadow:0 0 0 12px var(--hl)}
   100%{background-color:transparent;box-shadow:0 0 0 12px transparent}
 }
 @keyframes ev-flash-card{
-  0%,67%{background-color:color-mix(in srgb,var(--accent) 18%,var(--card))}
+  0%,67%{background-color:var(--hl)}
   100%{background-color:var(--card)}
 }
 @media (prefers-reduced-motion:reduce){.ev-flash{animation:none}}
 /* 돌아가기 버튼: 화면 왼쪽 아래 고정 (맨 위로 버튼은 오른쪽 아래). 모양은 .btn.solid 그대로 */
-.ev-back{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50;box-shadow:0 8px 24px var(--shadow)}
+.ev-back{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50}
 @media (min-width:700px){.ev-back{left:32px;bottom:32px}}
 /* 버튼이 떠 있을 때 본문 맨 아래 여백: 버튼 높이(--evb, site.js가 실제 높이로 넣음) */
 body.ev-has-back{padding-bottom:var(--evb,48px)}
-/* 근거 보기 링크 (자기소개서 블록 맨 아래, 오른쪽) */
-.cmain .pt>.eo,.cmain .csec>.eo{margin-top:14px;font-size:15px}
-/* 근거 링크 2개 이상: 오른쪽 정렬로 나란히, 좁으면 줄바꿈 (줄 사이 6px) */
-.cmain .eos{margin-top:14px;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:6px 22px}
-.cmain .eos .eo{margin-top:0;font-size:15px}
-/* 굵은 주장 줄바꿈 고정: 의미 덩어리(.ch)는 쪼개지 않고, 덩어리 사이(br.br)에서만 줄을 바꾼다. 768px 이하는 br을 숨겨 덩어리 사이에서만 자연스럽게 */
-.cmain .big .ch{display:inline-block}
-@media (max-width:768px){.cmain .big br.br{display:none}}
-/* 03 AI 활용 가로 3열 (.ai-row): 넓은 화면에서 블록 3개를 나란히, 블록 사이는 세로선.
-   좁으면 원래대로 위아래로 쌓고 가로선. 이미지는 글 아래로, 근거 링크는 세 열 모두 맨 아래에 맞춘다 */
-@media (min-width:1200px){
-  .cmain #cl-ai.ai-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .cmain #cl-ai.ai-row>.lbl{grid-column:1/-1}
-  .cmain #cl-ai.ai-row>.pt{margin-top:16px;padding:0 28px}
-  .cmain #cl-ai.ai-row>.pt:first-of-type{padding-left:0}
-  .cmain #cl-ai.ai-row>.pt:last-of-type{padding-right:0}
-  .cmain #cl-ai.ai-row>.pt+.pt{padding-top:0;border-top:0;border-left:1px solid var(--line)}
-  .cmain #cl-ai.ai-row .case{grid-template-columns:minmax(0,1fr);gap:16px}
-  .cmain #cl-ai.ai-row>.pt>.eo{margin-top:auto;padding-top:18px}
-}
-
 /* ---------- 설계서 문서 (projects/infect-item-design.html): 마크다운 원문을 상세 페이지 카드로 ---------- */
 .dtitle .ddate{margin:0;font-size:14px;line-height:1.6;color:var(--muted);font-variant-numeric:tabular-nums}
 .card.prose.md ol.b,.card.prose.md ul.b{font-size:16px}
@@ -652,166 +388,78 @@ ol.b{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-
 ol.b li::marker{color:var(--muted);font-weight:700}
 @media (max-width:700px){.card.prose>p{font-size:15px}}
 
-/* ---------- 인쇄 ---------- */
+/* ---------- 인쇄 (pdf/portfolio.pdf, 만드는 법: tools/build_site_pdf.py) ----------
+   index.html 한 페이지가 그대로 PDF가 된다. A4, 격자와 섹션 바탕은 끄고 카드 · 포인트 색은 유지 */
+@page{size:A4;margin:14mm}
 @media print{
-  /* 고정 상단바·섹션 바가 인쇄 중간 쪽에 끼지 않게 (스크롤 위치에 그려짐) */
-  .site-h,.sbar{display:none !important}
-  .ev-back,.to-top{display:none !important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;transition:none !important}
+  html,body{background:#fff !important}
   body.ev-has-back{padding-bottom:0}
+  .site-h,.cl-nav,.to-top,.ev-back,.lightbox,.hero .btns,.mail button,.toast,.foot,.contact .btn[download]{display:none !important}
   .ev-hl::before{display:none}
   .ev-flash{animation:none}
-}
+  .wrap{max-width:none !important;padding-inline:0 5px !important} /* 오른쪽 5px: 카드 그림자가 종이 여백에서 잘리지 않게 */
 
-/* ---------- 이력서 · 자기소개서 인쇄 (pdf/resume.pdf, 만드는 법: tools/build_resume_pdf.py) ----------
-   A4 전체 폭 1단. 프로필 사이드바는 첫 쪽 맨 위 가로 머리글로, 자기소개서는 새 쪽에서 시작.
-   화면 디자인은 건드리지 않도록 모두 @media print 안에 둔다. 인쇄 폭(약 690px)에서는 좁은 화면용 규칙이 적용되므로 여기서 되돌린다 */
-@page{size:A4;margin:14mm 14mm 16mm}
-@media print{
-  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  html,body{background:#fff}
-  .rend,.lightbox,.ev-back,.to-top{display:none !important}
-  .rpage{padding:0;max-width:none}
-  .rpage a{text-decoration:none !important}
-  .rpage h2,.rpage h3,.cmain .big,.cmain .lbl,.rcard .hd{break-after:avoid}
+  .sec,.sec.w,.sec.g{padding-block:0;margin-top:9mm;border-top:0;background:none}
+  .eyb{margin-bottom:1.5mm;font-size:7.5pt;break-after:avoid}
+  .sec h2{margin-bottom:4mm;font-size:19pt;break-after:avoid}
+  .sec h3,.big{break-after:avoid}
+  .why p{font-size:9.8pt;line-height:1.7;orphans:3;widows:3}
+  .why{gap:2mm}
+  .big{font-size:14pt}
+  .shot,.cfig,.fdia,.clcard,.bcard,.row,.sk>div,.chips,.about .proof{break-inside:avoid}
 
-  /* 프로필 머리글: 사진(작게) | 이름 · 직무 · 연락처 · 링크 | 기술 스택 */
-  .rpage .rcols{display:block}
-  .rpage .rside{display:grid;grid-template-columns:24mm minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:auto auto 1fr;gap:3mm 6mm;padding:6mm;border-radius:4mm;margin-bottom:4mm;break-inside:avoid}
-  .rside .photo{grid-column:1;grid-row:1/span 3;width:24mm;max-width:none;border-radius:2.5mm;align-self:start}
-  .rside .who{grid-column:2;gap:1mm}
-  .rside .who b{font-size:19pt}
-  .rside .who span{font-size:10pt}
-  .rside dl{grid-column:2;padding-top:2.5mm;gap:1.5mm;font-size:9pt}
-  .rside dt,.rside .cap{font-size:8pt}
-  .rside .links{grid-column:2;gap:1.5mm}
-  .rside .links ul{gap:3mm}
-  .rside .links li{font-size:7pt;gap:1mm}
-  .rside .links a{width:8mm;height:8mm;border-radius:2mm}
-  .rside .links svg{width:4mm;height:4mm}
-  .rside .stack{grid-column:3;grid-row:1/span 3;padding:0 0 0 6mm;border-top:0;border-left:1px solid var(--navy-line);gap:2.5mm}
-  .stack h2{font-size:10pt}
-  .stack .more{gap:2mm;padding-top:2mm}
-  .stack .grp{gap:1.5mm}
-  .stack .grp b{font-size:8pt}
-  .tags{gap:1.2mm}
-  .tags li{padding:1px 7px;font-size:8pt}
+  /* 버튼 모양은 빼고 누를 수 있는 글자 링크만 남긴다 (주소는 찍지 않는다) */
+  .btn,.btn.sm{min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font-size:9pt;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+  .btns,.eos{gap:2mm 6mm}
 
-  /* 이력서 카드 */
-  .rpage .rmain{display:block}
-  .rpage .rmain>.rcard+.rcard{margin-top:4mm}
-  .rcard{padding:6mm 7mm;gap:4mm;border-radius:4mm}
-  .rcard h2,.chead h2{font-size:14pt}
-  .rcard .hd a{padding:0;font-size:9pt}
-  .tl>li,.kp>li,.acts>li{break-inside:avoid}
-  .tl .body{gap:1.5mm;padding-bottom:4mm}
-  .tl .name{font-size:12pt}
-  .tl .when,.tl .kind,.acts .when{font-size:9pt}
-  .tl ul,.acts p{font-size:10pt;line-height:1.6}
-  .kp>li{grid-template-columns:34mm minmax(0,1fr) auto;padding:3mm 0}
-  .kp .tx b{font-size:12pt}
-  .kp .tx small,.kp .go{font-size:9pt}
-  .acts .top b{font-size:11.5pt}
+  .hero .wrap{min-height:0;padding-block:6mm 0}
+  .hero h1{font-size:60pt}
+  .hero .job{margin-top:4mm;font-size:15pt}
+  .hero .lead{margin-top:2mm;font-size:17pt;max-width:none}
 
-  /* 자기소개서: 새 쪽에서 시작 */
-  .rpage>.cmain{display:block;margin-top:0}
-  .rpage>.cmain>*+*{margin-top:4mm}
-  .chead{break-before:page;padding:0}
-  .csec{padding:6mm 7mm;border-radius:4mm}
-  /* 한 쪽에 들어가는 짧은 섹션은 통째로 넘긴다 (쪽 맨 아래에 빈 카드 틀만 남지 않게). 긴 02 · 03은 블록(.pt) 사이에서 나뉜다 */
-  #cl-about,#cl-goal{break-inside:avoid}
-  .cmain .lbl{font-size:8.5pt}
-  .cmain .pl{font-size:11pt}
-  .cmain .big{margin:2mm 0 3.5mm;font-size:15pt}
-  .cmain .why{gap:1.8mm}
-  .cmain .why p{font-size:10.5pt;line-height:1.6}
-  .cmain .eo,.cmain .pt>.eo,.cmain .csec>.eo,.cmain .eos .eo{font-size:9.5pt}
-  .cmain .pt+.pt{margin-top:6mm;padding-top:5mm}
-  .cmain .pt,.cmain figure,.cmain table,.cmain .fbox,.cmain .fdia,.cmain .eos{break-inside:avoid}
-  /* 사례 옆 이미지: 글 옆 38% 폭, 높이는 60mm까지 */
-  .cmain .case,.cmain #cl-about .case,.cmain #cl-ai .case{grid-template-columns:minmax(0,1fr) 38%;gap:5mm}
-  .cmain #cl-about .cfig,.cmain #cl-ai .cfig{max-width:none}
-  .cmain .cfig .ei{max-height:60mm}
-  .cmain .cfig figcaption{font-size:8pt}
-  .cmain .fdia{padding:3mm 2mm;gap:1.5mm}
-  .cmain .fdia .dr span{white-space:normal;font-size:7.5pt}
-  .cmain .fdia .da{font-size:7.5pt}
-}
+  .about{grid-template-columns:44mm minmax(0,1fr);gap:8mm}
+  .about .txt{gap:4mm}
+  .about .big{font-size:15pt}
+  .about .proof{grid-template-columns:62mm minmax(0,1fr);gap:6mm;padding-top:4mm}
+  .cfig{gap:1.5mm}
+  .cfig figcaption{font-size:7.5pt}
 
-/* ---------- 홈 · 포트폴리오 인쇄 (pdf/home.pdf, pdf/portfolio.pdf, 만드는 법: tools/build_site_pdf.py) ---------- */
-@media print{
-  .wrap{max-width:none;padding-left:0;padding-right:0}
-  .pdfpop{display:none !important}
-  a{text-decoration:none !important}
-  .shd{margin-bottom:3mm;break-after:avoid}
-  .shd h2{font-size:15pt}
-  .shd a{padding:0;font-size:9pt}
+  .pj{gap:6mm}
+  .row{grid-template-columns:37% minmax(0,1fr);gap:8mm}
+  .row:nth-child(even){grid-template-columns:minmax(0,1fr) 37%}
+  .row .tx{gap:2mm}
+  .row .mt{font-size:8pt}
+  .row h3{font-size:18pt}
+  .row .rl{font-size:10pt}
+  .row .btns{margin-top:1mm}
+  .chips li{padding:.5mm 2.5mm;font-size:8pt}
 
-  /* 홈 첫 화면: 왼쪽 사진 · 이름 · 직군, 오른쪽 문구 · 키워드 · 관련 근거 */
-  .hero{padding-block:0 7mm;grid-template-columns:48mm minmax(0,1fr);gap:6mm 8mm}
-  .hero-top{display:flex;flex-direction:column;gap:4mm}
-  .hero-photo{width:30mm;border-radius:3mm}
-  .hero-top h1{font-size:30pt}
-  .hero-top dl{flex-direction:column;gap:2.5mm;padding-top:3mm}
-  .hero-top dt{font-size:8pt}
-  .hero-top dd{font-size:11pt}
-  .hero-main{gap:4mm}
-  .headline{font-size:21pt}
-  .headline .hl{padding:0 8px;border-radius:8px}
-  .chips{gap:1.5mm}
-  .chips button{min-height:0;padding:1.2mm 3.5mm;font-size:9pt}
-  .evh{margin-bottom:-2mm;font-size:8.5pt}
-  .ev{grid-template-columns:40mm minmax(0,1fr);gap:4mm;padding:3mm;break-inside:avoid}
-  .ev p{margin-bottom:2mm;font-size:10pt;line-height:1.6}
-  .ev figcaption{font-size:7.5pt}
-  .ev .lk a{font-size:9.5pt}
-  /* 대표 프로젝트: 슬라이드 대신 3개를 나란히 */
-  .feat{break-inside:avoid}
-  .sctl{display:none}
-  .stage{aspect-ratio:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4mm;background:none;border-radius:0;overflow:visible}
-  .slide{position:relative;inset:auto;opacity:1;aspect-ratio:16/10;border-radius:3mm;overflow:hidden;background:var(--navy)}
-  .slide .cap{padding:8mm 3mm 2.5mm;flex-direction:column;align-items:flex-start;gap:.5mm}
-  .slide .cap small{font-size:7pt}
-  .slide .cap b{font-size:12pt}
-  .slide .cap span{font-size:7.5pt}
-  /* 경력 · 교육 요약 + 연락처 */
-  .hres{padding-block:8mm 6mm;break-inside:avoid}
-  .rbox{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);border-radius:4mm}
-  .rl{padding:5mm 6mm;gap:3.5mm}
-  .rl li{grid-template-columns:12mm minmax(0,1fr);gap:3mm}
-  .rl .k{font-size:8pt}
-  .rl b{font-size:11pt}
-  .rl small{font-size:8.5pt}
-  .rr{padding:5mm 6mm;gap:2.5mm}
-  .rr h3{font-size:8pt}
-  .tg li{padding:1px 6px;font-size:8pt}
-  .contact{border-radius:4mm;break-inside:avoid}
-  .contact .wrap{padding:6mm 7mm;gap:4mm}
-  .contact dt{font-size:9pt}
-  .copy{min-height:0;padding-bottom:1mm;font-size:12pt}
-  .copy svg,.toast{display:none}
-  .social{gap:2mm 5mm}
-  .social a{min-width:0;gap:1.5mm}
-  .social a i{width:8mm;height:8mm;border-radius:2mm}
-  .social a i svg{width:4.5mm;height:4.5mm}
-  .social a span{font-size:8.5pt}
-  .contact .copy-r{padding-top:3mm;font-size:8pt}
+  .sk>div{grid-template-columns:48mm minmax(0,1fr);padding:1.8mm 0}
+  .sk dt{font-size:8.5pt}
+  .sk .chips{gap:2mm}
+  .sk .chips li{padding:1mm 3.5mm;font-size:9.5pt}
 
-  /* 포트폴리오: 필터 · 아래 이동 링크는 빼고 카드 2열, 카드는 쪽 사이에서 나뉘지 않게 */
-  .page{padding-block:0;gap:6mm}
-  .ptitle.ruled{padding-bottom:4mm}
-  .ptitle h1{font-size:24pt}
-  .ptitle p{font-size:9.5pt}
-  .pfilter,.pnext,.pc-go{display:none !important}
-  .pgrid{gap:6mm}
-  .pcard{break-inside:avoid;border-radius:4mm}
-  .pc-body{padding:4mm 5mm;gap:2.5mm}
-  .pc-tags li{font-size:7.5pt}
-  .pc-tt{font-size:15pt}
-  .pc-meta{font-size:8.5pt}
-  .pc-role{font-size:10.5pt}
-  .pc-scope{font-size:9.5pt;line-height:1.6}
-  .pc-foot{padding-top:3mm;gap:2mm}
-  .pc-btns{gap:1.5mm}
-  .pc-btn{min-height:0;padding:1mm 3mm;font-size:8.5pt;border-radius:1.5mm}
-  .pc-doc{font-size:9pt}
+  .cl{display:block}
+  .cl-list{display:block}
+  .clcard{padding:5mm 7mm;gap:3mm}
+  .clcard+.clcard{margin-top:5mm}
+  .clcard h3{margin-bottom:-2mm;font-size:9pt}
+  .clcard .case{grid-template-columns:minmax(0,1fr) 54mm;gap:6mm}
+  .fdia{padding:3mm 2mm;gap:1.2mm}
+  .fdia .dr span{font-size:7.5pt}
+  .fdia .da{font-size:7.5pt}
+
+  .bg3{gap:4mm}
+  .bcard{padding:5mm}
+  .bcard h3{margin-bottom:3.5mm;padding-bottom:2.5mm;font-size:12pt}
+  .bcard .it{gap:1mm}
+  .bcard .it+.it{margin-top:4mm;padding-top:4mm}
+  .bcard .when{font-size:8pt}
+  .bcard b{font-size:10.5pt}
+  .bcard small,.bcard p,.bcard li{font-size:8.5pt;line-height:1.6}
+  .contact,#skills{break-inside:avoid}
+  #background{break-before:page} /* 마지막 쪽에 연락처만 남지 않게 경력 · 교육 · 활동과 묶는다 */
+  .mail a{font-size:22pt;border-bottom-width:3px}
+  .contact .btns{margin-top:5mm}
 }

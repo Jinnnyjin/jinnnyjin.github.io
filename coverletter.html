@@ -4,21 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>자기소개서 · 진희진</title>
-<!-- 자기소개서는 resume.html 아래로 합쳤다. 이미 보낸 링크가 깨지지 않게 resume.html#cl로 넘긴다.
-     예전 섹션 주소(#s1~#s4)는 새 섹션 id로 바꿔 이어 준다 (협업 → 기록) -->
-<script>
-(function(){
-  var map = { "#s1":"#cl-strength", "#s2":"#cl-vow", "#s3":"#cl-record", "#s4":"#cl-goal",
-    "#cl-docs":"#cl-record", "#cl-tools":"#cl-strength",
-    "#cl":"#cl", "#cl-about":"#cl-about", "#cl-strength":"#cl-strength", "#cl-structure":"#cl-structure", "#cl-record":"#cl-record",
-    "#cl-weak":"#cl-weak", "#cl-goal":"#cl-goal", "#cl-motive":"#cl-motive", "#cl-vow":"#cl-vow", "#cl-ai":"#cl-ai" };
-  location.replace("resume.html" + (map[location.hash] || "#cl"));
-})();
-</script>
-<meta http-equiv="refresh" content="0; url=resume.html#cl">
-<link rel="canonical" href="resume.html#cl">
+<!-- 한 페이지(index.html)로 합쳤다. 이미 보낸 링크가 깨지지 않게 넘긴다 (옛 섹션 id #s1~#s4는 index.html이 바꾼다) -->
+<script>location.replace("index.html" + location.search + (location.hash || "#cover-letter"));</script>
+<noscript><meta http-equiv="refresh" content="0; url=index.html#cover-letter"></noscript>
+<link rel="canonical" href="https://jinnnyjin.github.io/">
 </head>
 <body>
-<p><a href="resume.html#cl">자기소개서는 이력서 페이지로 옮겼습니다. 이동하지 않으면 여기를 누르세요.</a></p>
+<p><a href="index.html#cover-letter">자기소개서</a></p>
 </body>
 </html>

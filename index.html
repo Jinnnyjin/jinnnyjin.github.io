@@ -7,182 +7,331 @@
 <meta name="description" content="게임 클라이언트 개발자 진희진의 포트폴리오와 이력서">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202612214">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=202612221">
 <script>
-// 예전 주소(index.html#dungeon 등)로 들어오면 개별 상세 페이지로 보낸다
-(function(){ const moved = ["nomorepotion","dungeon","monster","infectstella"]; const h = location.hash.slice(1); if (moved.includes(h)) location.replace("projects/" + h + ".html"); })();
+// 예전 주소 정리: index.html#dungeon 등은 기술문서로, 옛 이력서 · 자기소개서 묶음 주소는 지금 섹션 · 카드로 바꾼다
+// (resume.html, portfolio.html, coverletter.html은 해시를 그대로 붙여 이 페이지로 넘긴다)
+(function(){
+  const h = location.hash.slice(1);
+  if (["nomorepotion","dungeon","monster","infectstella"].includes(h)) { location.replace("projects/" + h + ".html"); return; }
+  const moved = { exp:"background", act:"background", pj:"projects", cl:"cover-letter",
+    "cl-strength":"cl-structure", "cl-ai":"cl-ai-debug", "cl-goal":"cl-motive", "cl-docs":"cl-record", "cl-tools":"cl-structure",
+    s1:"cl-structure", s2:"cl-vow", s3:"cl-record", s4:"cl-motive" };
+  if (Object.hasOwn(moved, h)) history.replaceState(null, "", location.pathname + location.search + "#" + moved[h]);
+})();
 </script>
 </head>
-<body>
+<body id="top">
 <div id="hdr"></div>
 
 <main>
-  <!-- 첫 화면: 왼쪽 이름·직군·엔진·언어, 오른쪽 문구 + 강조 키워드 + 관련 근거. 두 칸이 같은 높이에서 시작 -->
-  <section class="wrap hero" aria-label="소개">
-    <div class="hero-top">
-      <div class="hero-photo"><img src="img/profile/photo.webp" alt="진희진 증명사진" width="600" height="800"></div>
+  <section class="hero" aria-label="소개">
+    <div class="wrap">
       <h1>진희진</h1>
-      <dl>
-        <div><dt>직군</dt><dd>게임 클라이언트 개발자</dd></div>
-        <div><dt>엔진 · 언어</dt><dd>Unity · C#</dd></div>
-      </dl>
-    </div>
-    <div class="hero-main">
-      <p class="headline">기획을 이해하고<br><span class="hl"><span class="rot" id="rot">플레이 가능한 빌드</span></span>로 옮기는<br>게임 개발자입니다.</p>
-      <ul class="chips" id="chips" aria-label="강조 키워드"></ul>
-      <div class="evh" id="evh">관련 근거</div>
-      <div class="ev" id="ev" aria-live="polite"></div>
+      <p class="job">게임 클라이언트 개발자</p>
+      <p class="lead">기획을 이해하고 <b class="uline">확장 가능한 구조</b>로 옮기는 게임 개발자입니다.</p>
+      <div class="btns"><a class="btn acc" href="#projects">프로젝트 보기 →</a><a class="btn" href="#cover-letter">자기소개서 보기 →</a></div>
     </div>
   </section>
 
-  <section class="wrap feat" aria-labelledby="feat-h">
-    <div class="shd"><h2 id="feat-h">대표 프로젝트</h2><a href="portfolio.html">전체 보기 →</a></div>
-    <div class="slides" id="slides" aria-roledescription="carousel" aria-label="대표 프로젝트">
-      <div class="stage" id="stage"></div>
-      <div class="sctl">
-        <div class="dots" role="group" aria-label="슬라이드 선택" id="dots"></div>
-        <div class="arrows">
-          <span class="count" id="count"></span>
-          <button type="button" id="prev" aria-label="이전 슬라이드"></button>
-          <button type="button" id="toggle"></button>
-          <button type="button" id="next" class="dark" aria-label="다음 슬라이드"></button>
+  <section class="sec w" id="about" aria-labelledby="about-h">
+    <div class="wrap">
+      <p class="eyb" lang="en">ABOUT</p>
+      <h2 id="about-h">About Me</h2>
+      <div class="about">
+        <div class="photo"><img src="img/profile/photo.webp" alt="진희진 증명사진" width="600" height="800"></div>
+        <!-- 자기소개서 About Me 블록. 문구는 확정본 그대로 -->
+        <div class="txt" id="cl-about">
+          <p class="big">기획을 이해하는 것이 프로그래밍의 시작이라고 믿는 개발자입니다.</p>
+          <div class="why">
+            <p>기획을 이해한다는 것은 기획서에서 앞으로 바뀌거나 늘어날 부분을 읽어 내는 것이라고 생각합니다. 게임이 어디로 나아갈지 알아야 그 방향에 맞는 구조를 세울 수 있기 때문입니다. 다만 모든 가능성을 열어 둔 구조가 좋은 구조라고 생각하지는 않습니다. 늘어날 곳만 열어 두고 나머지는 단순하게 두어야 팀 누구나 읽고 고칠 수 있는 코드가 됩니다.</p>
+            <p>그래서 코드를 쓰기 전에 기획에서 정해지지 않은 부분을 먼저 묻고 이해한 내용을 문서로 정리한 뒤에 구조를 잡습니다.</p>
+            <p>InfectStella에서는 회의마다 정해지지 않은 부분을 질문해 정한 수치와 개발 우선순위를 Notion 기획 페이지에 정리했고 제가 맡은 아이템 시스템은 설계서를 먼저 쓴 뒤에 구조를 잡았습니다. 덕분에 2주 동안 방향이 흔들리지 않았고, 1차와 2차 우선순위로 정한 기능은 모두 구현했습니다.</p>
+          </div>
+          <div class="proof">
+            <figure class="cfig">
+              <a class="ei" href="img/coverletter/infect-plan.webp"><img src="img/coverletter/infect-plan.webp" width="1496" height="800" alt="Notion 기획 페이지: 코어 루프와 1차 개발 우선순위" loading="lazy"></a>
+              <figcaption>Notion 기획 페이지: 코어 루프와 1차 개발 우선순위</figcaption>
+            </figure>
+            <a class="btn sm eo" href="projects/infect-item-design.html?from=cl-about#d-3">아이템 시스템 설계서 보기 →</a>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 경력 · 교육 요약 (자세한 내용은 resume.html) -->
-  <section class="wrap hres" aria-labelledby="res-h">
-    <div class="shd"><h2 id="res-h">경력 · 교육</h2><a href="resume.html">자세한 이력과 자기소개서 보기 →</a></div>
-    <div class="rbox">
-      <ul class="rl">
-        <li><span class="k edu">교육</span><div><b>AI를 활용한 메타버스 Unity 게임 부트캠프</b><small>디벨로켓에듀 · 2026.06 – 2026.12 수료 예정 · 기업 프로젝트 과정</small></div></li>
-        <li><span class="k">경력</span><div><b>[회사 A] 마케팅팀 사원</b><small>2023.10 – 2025.12 · Python 업무 자동화 도구 제작</small></div></li>
-        <li><span class="k">학력</span><div><b>부산외국어대학교 외교 전공</b><small>2017.03 – 2021.07 · 부전공 지능형IT융합</small></div></li>
-      </ul>
-      <div class="rr">
-        <h3>기술 스택 · 주력</h3><ul class="tg"><li class="m">Unity</li><li class="m">C#</li></ul>
-        <h3>사용 경험</h3><ul class="tg"><li>Photon PUN2</li><li>Firebase</li><li>UniTask</li><li>R3</li><li>DOTween</li><li>Editor Scripting</li><li>Git</li></ul>
+  <section class="sec g" id="projects" aria-labelledby="projects-h">
+    <div class="wrap">
+      <p class="eyb" lang="en">PROJECTS</p>
+      <h2 id="projects-h">대표 프로젝트</h2>
+      <!-- assets/projects.js 데이터를 아래 스크립트가 SITE.order 순서로 그린다 (5번째부터는 작은 카드) -->
+      <div class="pj" id="pj-rows"></div>
+      <div class="more" id="pj-more" hidden></div>
+    </div>
+  </section>
+
+  <section class="sec" id="skills" aria-labelledby="skills-h">
+    <div class="wrap">
+      <p class="eyb" lang="en">SKILLS</p>
+      <h2 id="skills-h">기술 스택</h2>
+      <dl class="sk">
+        <div><dt>Engine · Language</dt><dd><ul class="chips"><li>Unity</li><li>C#</li></ul></dd></div>
+        <div><dt>Network · Backend</dt><dd><ul class="chips"><li>Photon PUN2</li><li>Firebase</li></ul></dd></div>
+        <div><dt>Async · Reactive</dt><dd><ul class="chips"><li>UniTask</li><li>R3</li></ul></dd></div>
+        <div><dt>Tools</dt><dd><ul class="chips"><li>DOTween</li><li>Editor Scripting</li><li>Git</li><li>Notion</li><li>Claude Code</li></ul></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec w" id="cover-letter" aria-labelledby="cover-letter-h">
+    <div class="wrap">
+      <p class="eyb" lang="en">COVER LETTER</p>
+      <h2 id="cover-letter-h">자기소개서</h2>
+      <div class="cl">
+        <nav class="cl-nav" id="cl-nav" aria-label="자기소개서 목록">
+          <a href="#cl-structure">강점 1 · 구조 설계</a>
+          <a href="#cl-record">강점 2 · 기록</a>
+          <a href="#cl-weak">보완점</a>
+          <a href="#cl-ai-debug">AI 활용 · 원인</a>
+          <a href="#cl-ai-request">AI 활용 · 요청</a>
+          <a href="#cl-ai-data">AI 활용 · 기록</a>
+          <a href="#cl-motive">지원동기</a>
+          <a href="#cl-vow">포부</a>
+        </nav>
+        <!-- 카드 하나 = 자기소개서 블록 하나: 라벨(h3) → 굵은 주장(.big) → 본문(.why) · 이미지(.cfig) → 근거 링크(.eo). 문구는 확정본 그대로
+             근거 링크 형식: <대상 페이지>?from=<이 카드 id>#<대상 앵커> (도착 페이지에서 하이라이트 + 돌아가기 버튼) -->
+        <div class="cl-list">
+          <article class="clcard" id="cl-structure" aria-labelledby="cl-structure-h">
+            <h3 id="cl-structure-h">강점 1 · 구조 설계</h3>
+            <p class="big">기능이 늘어나도 기존 코드는 그대로 두도록 설계합니다.</p>
+            <div class="case">
+              <div class="why">
+                <p>새 종류가 계속 더해질 시스템은 기존 코드를 고치지 않고 새 파일이나 데이터만 추가하면 되도록 만듭니다. 잘 돌아가던 코드를 건드리지 않으니 기능을 더할 때 다른 곳이 깨질 걱정이 줄고 누가 추가하든 같은 방법으로 붙일 수 있습니다.</p>
+                <p>NoMorePotion은 몬스터와 이펙트처럼 생겼다 사라지는 오브젝트가 계속 늘어날 기획이라 팀 공용 풀을 만들어 꺼내고 돌려놓는 방법만 알면 쓸 수 있게 했습니다. 이후 팀원들이 보스 스킬, 블랙홀 효과, 포션 이펙트를 풀 코드 수정 없이 붙였습니다.</p>
+              </div>
+              <figure class="cfig">
+                  <div class="fdia" role="img" aria-label="보스 스킬, 블랙홀 효과, 포션 이펙트는 Get / Release만 호출하고, PoolManager(로컬)와 NetPool(네트워크)은 필요할 때만 IPoolable로 꺼낼 때 · 반납할 때 초기화">
+                    <div class="dr"><span>보스 스킬</span><span>블랙홀 효과</span><span>포션 이펙트</span></div>
+                    <div class="da">↓ Get / Release만 호출</div>
+                    <div class="dr"><span class="hi">PoolManager (로컬)</span><span class="hi">NetPool (네트워크)</span></div>
+                    <div class="da">↓ 필요할 때만</div>
+                    <div class="dr"><span>IPoolable: 꺼낼 때 · 반납할 때 초기화</span></div>
+                  </div>
+                <figcaption>팀 공용 오브젝트 풀</figcaption>
+              </figure>
+            </div>
+            <div class="eos">
+              <a class="btn sm eo" href="projects/nomorepotion.html?from=cl-structure#impl-1">NoMorePotion 오브젝트 풀 구조 보기 →</a>
+              <a class="btn sm eo" href="https://github.com/Jinnnyjin/NoMorePotion/blob/main/Docs/TeamManual.md#5-1-poolmanager--netpool-오브젝트-풀" target="_blank" rel="noopener">팀원 사용 기록 보기 ↗</a>
+            </div>
+          </article>
+          <article class="clcard" id="cl-record" aria-labelledby="cl-record-h">
+            <h3 id="cl-record-h">강점 2 · 기록</h3>
+            <p class="big">프로젝트를 다시 열었을 때 바로 이어갈 수 있게 기록합니다.</p>
+            <div class="why">
+              <p>회의에서 정한 내용과 이유는 그날 정리해 공유하고, 프로젝트를 마칠 때는 실행 방법과 기능별 코드 위치를 문서로 남깁니다. 진행하면서 계속 갱신하는 것이 가장 좋지만, 일정이 빠듯할 때도 마무리 시점에는 꼭 남겨 둡니다.</p>
+              <p>프로젝트가 끝난 뒤 기능을 고치려고 다시 열어 보니, 제 코드도 구조를 다시 짚어야 했고 급하게 넘어갔던 팀원 코드에는 기능을 붙이기 어려웠습니다. 그래서 NoMorePotion과 InfectStella의 팀 매뉴얼을 만들어 각 저장소에 올렸습니다. 처음 보는 사람도 이 문서만으로 실행하고, 고칠 코드를 찾고, 기능 하나를 기존 방식대로 붙일 수 있는 것을 기준으로 삼았습니다.</p>
+            </div>
+            <div class="eos">
+              <a class="btn sm eo" href="https://github.com/Jinnnyjin/NoMorePotion/blob/main/Docs/TeamManual.md" target="_blank" rel="noopener">NoMorePotion 팀 매뉴얼 ↗</a>
+              <a class="btn sm eo" href="https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/main/%ED%8C%80%EB%A7%A4%EB%89%B4%EC%96%BC_Infectstellar.md" target="_blank" rel="noopener">InfectStella 팀 매뉴얼 ↗</a>
+            </div>
+          </article>
+          <article class="clcard" id="cl-weak" aria-labelledby="cl-weak-h">
+            <h3 id="cl-weak-h">보완점</h3>
+            <p class="big">처음 적용하기까지 시간이 걸리는 편입니다.</p>
+            <div class="why">
+              <p>새로운 것을 배우면 원리를 다 이해하고 넘어가려다 보니 응용해 쓰기까지 시간이 더 걸렸습니다. 그래서 지금은 완벽히 이해하기 전이라도 먼저 써 보며 이해를 채우고 30분 넘게 막히면 혼자 붙잡지 않고 팀원이나 주변에 바로 묻습니다.</p>
+              <p>NoMorePotion에서는 처음 써 보는 R3를 개발 첫날부터 화면 전환 구조에 적용했습니다. 이후 낮과 밤 시간도 R3 값으로 알리도록 만들고 구독하는 방법을 주석으로 남겨 팀원들이 바로 가져다 쓰게 했습니다.</p>
+            </div>
+            <a class="btn sm eo" href="https://github.com/Jinnnyjin/NoMorePotion/blob/main/Docs/TeamManual.md#5-3-timemanager-낮밤게임-시간-예약" target="_blank" rel="noopener">TimeManager 사용법 보기 ↗</a>
+          </article>
+          <article class="clcard" id="cl-ai-debug" aria-labelledby="cl-ai-debug-h">
+            <h3 id="cl-ai-debug-h">AI 활용 · 원인</h3>
+            <p class="big">AI에게 해결책보다 원인을 먼저 묻습니다.</p>
+            <div class="case">
+              <div class="why">
+                <p>막히면 제가 시도한 방법과 함께 그 방법이 왜 통하지 않았는지를 묻습니다. AI의 설명은 코드와 오류 기록을 직접 따라가 확인한 뒤에 적용해 제가 고친 코드는 제가 설명할 수 있게 합니다.</p>
+                <p>NoMorePotion에서 몬스터를 풀로 생성하도록 바꾼 뒤 늑대만 추적 상태를 찾지 못하는 오류가 생겼습니다. 실행 순서를 바꿔도 풀리지 않던 이유를 물어, 풀에서 꺼낸 몬스터는 행동이 Start보다 먼저 시작된다는 원인을 확인하고 상태를 등록하는 시점을 옮겼습니다.</p>
+              </div>
+              <figure class="cfig">
+                <a class="ei" href="img/nomorepotion/trouble3-console.webp"><img src="img/nomorepotion/trouble3-console.webp" width="797" height="429" alt="풀로 생성한 늑대의 'Follow' 상태 KeyNotFoundException 콘솔 오류" loading="lazy"></a>
+                <figcaption>재현: 아래에서 위로 풀 생성 → ‘풀에서 꺼냄’ 알림 → AI 시작 → 추적(Follow) 상태를 찾지 못함. 중간에 Start 호출이 없음</figcaption>
+              </figure>
+            </div>
+            <a class="btn sm eo" href="projects/nomorepotion.html?from=cl-ai-debug#ts-3">오류 추적 과정 보기 →</a>
+          </article>
+          <article class="clcard" id="cl-ai-request" aria-labelledby="cl-ai-request-h">
+            <h3 id="cl-ai-request-h">AI 활용 · 요청</h3>
+            <p class="big"><span class="ch">AI에게 일을 맡길 때는</span> <span class="ch">고칠 범위와 바꾸지 말 것을</span> <span class="ch">함께 명시합니다.</span></p>
+            <div class="case">
+              <div class="why">
+                <p>AI는 요청한 문장을 글자 그대로 구현해서 말하지 않은 상식은 지키지 못할 때가 많습니다. 그래서 요청마다 범위와 지켜야 할 것을 한 줄씩 붙이고, 반영될 때마다 직접 플레이하며 예전에 고친 부분이 다시 깨지지 않았는지 확인합니다.</p>
+                <p>OX 팩토리 AI 게임 공모전에 구현을 전부 AI에게 맡긴 인사팀 운영 게임으로 참가하며 한 지원자의 합격 버튼을 잠그면 다른 지원자까지 막히는 문제를 겪고 이 방식으로 바꿨습니다. 이후 처음 보낸 요청 3건은 고친 곳 옆이 깨지는 문제 없이 통과했습니다.</p>
+              </div>
+              <figure class="cfig">
+                <a class="ei" href="img/coverletter/ox-fallen.webp"><img src="img/coverletter/ox-fallen.webp" width="1400" height="798" alt="v7 쓰러진 궁수: 서 있는 그림을 회전만 함" loading="lazy"></a>
+                <figcaption>v7: 쓰러진 궁수를 서 있는 그림을 옆으로 눕혀 표현한 모습</figcaption>
+              </figure>
+            </div>
+            <a class="btn sm eo" href="projects/dungeon-hr.html?from=cl-ai-request#cs-case2">요청 작성법과 수정 사례 보기 →</a>
+          </article>
+          <article class="clcard" id="cl-ai-data" aria-labelledby="cl-ai-data-h">
+            <h3 id="cl-ai-data-h">AI 활용 · 기록</h3>
+            <p class="big">결과는 감이 아니라 기록으로 확인합니다.</p>
+            <div class="case">
+              <div class="why">
+                <p>AI가 만든 결과가 맞는지 판단할 때는 플레이 느낌만 믿지 않고 수치와 기록을 꺼내 볼 수 있는 구조부터 만들게 합니다.</p>
+                <p>같은 공모전에서 흩어진 밸런스 값 155개를 시트로 빼고 하루와 전투마다 기록을 내보내게 했습니다. 기록을 보니 골드가 계속 쌓여 돈 걱정이 사라졌고 전투는 모두 입구에서 끝났으며 14일차부터는 한 번 밀리면 회복할 수 없었습니다. 그래서 골드를 추리 성공 보상으로 옮기고 용사 수와 체력, 공격이 오르는 날을 시트에서 조정했습니다.</p>
+              </div>
+              <figure class="cfig">
+                <a class="ei" href="img/dungeon-hr/12-gold-1-15.webp"><img src="img/dungeon-hr/12-gold-1-15.webp" width="1170" height="845" alt="1~15일차 골드 흐름 그래프" loading="lazy"></a>
+                <figcaption>첫 기록(전부 방어 성공): 13일차부터 처치 보상이 늘어 골드가 계속 쌓임</figcaption>
+              </figure>
+            </div>
+            <a class="btn sm eo" href="projects/dungeon-hr.html?from=cl-ai-data#cs-update4">밸런스 기록과 조정 과정 보기 →</a>
+          </article>
+          <article class="clcard" id="cl-motive" aria-labelledby="cl-motive-h">
+            <h3 id="cl-motive-h">지원동기</h3>
+            <p class="big">기획을 의도한 대로 움직이게 만드는 쪽에 끌려 개발자를 택했습니다.</p>
+            <div class="why">
+              <p>대학 시절 마인크래프트 서버에서 이벤트를 기획하며 제 아이디어가 게임에 들어가는 재미를 처음 느꼈습니다. 그런데 더 끌렸던 건 그 기획을 직접 움직이게 만드는 쪽이었습니다. 인터넷에서 찾은 JavaScript를 따라 쓰며 겨우 기능을 만들던 저에게 플러그인 개발자의 Java 코드는 차원이 다르게 보였고 그때 개발을 제대로 배우고 싶어졌습니다.</p>
+              <p>이후 마케팅팀에서 팀원 3명이 매일 1시간 넘게 쓰던 업무를 Python 도구로 주 30분까지 줄이며 만드는 일이 즐겁다는 것을 확인했습니다. 그러면서도 처음 개발을 배우고 싶게 만든 곳이 게임이었다는 생각이 계속 남았습니다. 플레이어의 선택에 따라 결과가 달라지는 스토리 게임을 좋아했고 그 선택과 결과가 기획대로 이어지게 만드는 일을 직접 해 보고 싶었습니다.</p>
+              <p>그래서 더 늦기 전에 다니던 회사를 그만두고 게임 개발 과정을 시작했습니다. 이해하지 못한 것은 모두 적어 두고 주 3회 따로 자습하며 채웠습니다. 배운 것은 Velog에 트러블 슈팅으로 남기고 CS 개념은 제 말로 다시 써 본 뒤 AI로 교차 확인해 올립니다.</p>
+            </div>
+          </article>
+          <article class="clcard" id="cl-vow" aria-labelledby="cl-vow-h">
+            <h3 id="cl-vow-h">포부</h3>
+            <p class="big">누구든 직접 바꾸고 바로 확인할 수 있는 도구를 만드는 개발자가 되겠습니다.</p>
+            <div class="why">
+              <p>입사 후 1년은 팀의 코드 흐름과 작업 방식을 먼저 익히겠습니다. 낯선 코드는 구조를 따라가며 파악하고 파악한 내용은 문서로 남겨 다음 사람이 같은 시간을 쓰지 않게 하겠습니다.</p>
+              <p>길게는 기획자나 QA처럼 코드를 다루지 않는 팀원도 프로그래머를 거치지 않고 값을 바꾸고 결과를 바로 확인할 수 있는 에디터 툴을 맡고 싶습니다. 공모전에서 밸런스 값을 시트로 빼자 수정 요청 없이 바로 실험할 수 있었던 것처럼 확인하는 시간이 줄면 팀이 더 많이 시도할 수 있기 때문입니다.</p>
+            </div>
+          </article>
+        </div>
       </div>
+    </div>
+  </section>
+
+  <section class="sec g" id="background" aria-labelledby="background-h">
+    <div class="wrap">
+      <p class="eyb" lang="en">BACKGROUND</p>
+      <h2 id="background-h">경력 · 교육 · 활동</h2>
+      <div class="bg3">
+        <section class="bcard"><h3>경력</h3>
+          <div class="it"><span class="when">2023.10 – 2025.12</span><b>[회사 A] · 마케팅팀, 사원</b>
+            <ul><li>네이버 블로그 바이럴 광고 기획</li><li>키워드·플랫폼별 전환율 분석</li><li>Python 업무 자동화 도구 제작</li></ul></div>
+        </section>
+        <section class="bcard"><h3>교육</h3>
+          <div class="it"><span class="when">2026.06 – 2026.12 수료 예정</span><b>AI를 활용한 메타버스 Unity 게임 부트캠프</b><small>디벨로켓에듀</small>
+            <ul><li>기업 프로젝트 과정</li></ul></div>
+          <div class="it"><span class="when">2017.03 – 2021.07</span><b>부산외국어대학교 역사관광 외교학부, 외교 전공</b>
+            <ul><li>부전공: 지능형IT융합</li></ul></div>
+        </section>
+        <!-- 활동 · 수상 (공모전, 게임잼, 해커톤, 스터디 등): 최근 순으로 .it을 추가한다 -->
+        <section class="bcard"><h3>활동 · 수상</h3>
+          <div class="it"><span class="when">2026.12 · 공모전 · 결과 발표 전</span><b>OX 팩토리 AI 게임 공모전</b>
+            <p>'던전 인사팀: 30일 후 퇴사합니다' 개인 참가. 구현은 AI에 맡기고 기획과 검증 담당</p>
+            <a class="btn sm" href="projects/dungeon-hr.html">결과물 보기 →</a></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec contact" id="contact" aria-labelledby="contact-h">
+    <div class="wrap">
+      <p class="eyb" lang="en">CONTACT</p>
+      <h2 id="contact-h">연락처</h2>
+      <div class="mail"><a id="mail"></a><button type="button" id="mail-copy" aria-label="이메일 주소 복사" title="이메일 주소 복사"></button><span class="toast" id="toast" role="status" aria-live="polite"></span></div>
+      <div class="btns" id="contact-btns"></div>
     </div>
   </section>
 </main>
 
-<footer class="contact" id="contact">
-  <div class="wrap">
-    <div class="top">
-      <div class="left">
-        <dl>
-          <dt>이메일</dt><dd><button type="button" class="copy" data-copy="email" title="눌러서 이메일 주소 복사"></button></dd>
-          <dt>전화번호</dt><dd><button type="button" class="copy" data-copy="phone" title="눌러서 전화번호 복사"></button></dd>
-        </dl>
-        <span class="toast" id="toast" role="status" aria-live="polite"></span>
-      </div>
-      <ul class="social" id="social" aria-label="외부 링크"></ul>
-    </div>
-    <p class="copy-r">© JinnnyJin 진희진 포트폴리오</p>
-  </div>
-</footer>
+<footer class="foot"><div class="wrap">
+  <p>© JinnnyJin 진희진 포트폴리오</p>
+  <button type="button" class="btn sm" id="go-top">맨 위로 ↑</button>
+</div></footer>
 
-<script src="assets/projects.js?v=202612214"></script>
-<script src="assets/site.js?v=202612214"></script>
+<script src="assets/projects.js?v=202612221"></script>
+<script src="assets/site.js?v=202612221"></script>
 <script>
-document.getElementById("hdr").outerHTML = siteHeader("", "home");
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.getElementById("hdr").outerHTML = siteHeader("");
 
-// 강조 키워드: 누를 때만 문구 속 단어와 관련 근거(이미지 · 한 문장 · 링크)가 바뀐다. 기본은 "플레이 가능한 빌드"
-// 근거가 아직 없는 키워드(ev: null)는 관련 근거 칸을 숨긴다
-const KEYS = [
-  { w: "플레이 가능한 빌드", ev: { t: "3개 프로젝트의 플레이 영상을 공개했고, NoMorePotion과 InfectStella는 itch.io에서 바로 플레이할 수 있습니다.",
-      img: "img/infectstella/title.webp", cap: "InfectStella 타이틀", links: [["itch.io에서 플레이", SITE.links[1][1], true], ["플레이 영상", SITE.links[2][1], true]] } },
-  { w: "확장 가능한 구조", ev: { t: "NoMorePotion에서 팀 공용 오브젝트 풀을 만들어 팀원들이 보스 스킬과 블랙홀 효과, 포션 이펙트를 풀 코드 수정 없이 붙였습니다.",
-      cap: "팀 공용 오브젝트 풀",
-      // 그림 대신 흐름도 (자기소개서 강점 1과 같은 것)
-      dia: `<div class="dia fdia" role="img" aria-label="보스 스킬, 블랙홀 효과, 포션 이펙트는 Get / Release만 호출하고, PoolManager(로컬)와 NetPool(네트워크)은 필요할 때만 IPoolable로 꺼낼 때 · 반납할 때 초기화">
-        <div class="dr"><span>보스 스킬</span><span>블랙홀 효과</span><span>포션 이펙트</span></div>
-        <div class="da">↓ Get / Release만 호출</div>
-        <div class="dr"><span class="hi">PoolManager (로컬)</span><span class="hi">NetPool (네트워크)</span></div>
-        <div class="da">↓ 필요할 때만</div>
-        <div class="dr"><span>IPoolable: 꺼낼 때 · 반납할 때 초기화</span></div>
-      </div>`, links: [["기술 문서 보기", "projects/nomorepotion.html#impl-1"]] } },
-  { w: "반복을 줄이는 툴", ev: { t: "InfectStella에서 아이템을 추가할 때마다 하던 콜라이더 생성과 아이콘 캡처를 에디터 메뉴로 묶어, 아이템 8종 아이콘을 같은 각도로 한 번에 만들었습니다.",
-      img: "img/infectstella/icons-grid.webp", cap: "아이콘 일괄 생성 결과 (8종)", links: [["기술 문서 보기", "projects/infectstella.html"]] } },
-  { w: "읽기 쉬운 문서", ev: { t: "NoMorePotion과 InfectStella를 마치며 처음 보는 사람도 실행하고 고칠 코드를 찾을 수 있도록 팀 매뉴얼을 정리해 저장소에 올렸습니다.",
-      img: "img/nomorepotion/manual-code-map.webp", cap: "NoMorePotion 팀 매뉴얼: 기능별 코드 지도", links: [["NoMorePotion 팀 매뉴얼", "https://github.com/Jinnnyjin/NoMorePotion/blob/main/Docs/TeamManual.md", true], ["InfectStella 팀 매뉴얼", "https://github.com/Jinnnyjin/Infectstellar_NetworkTeamProject/blob/main/%ED%8C%80%EB%A7%A4%EB%89%B4%EC%96%BC_Infectstellar.md", true]] } }
-];
-let w = 0;
-const rot = document.getElementById("rot"), chips = document.getElementById("chips");
-const evh = document.getElementById("evh"), ev = document.getElementById("ev");
-chips.innerHTML = KEYS.map((k,i) => `<li><button type="button" aria-pressed="${i === w}" aria-controls="ev" data-k="${i}">${k.w}</button></li>`).join("");
-function drawEv(){
-  const e = KEYS[w].ev;
-  evh.hidden = ev.hidden = !e;
-  if (!e) { ev.innerHTML = ""; return; }
-  ev.classList.toggle("noimg", !e.img && !e.dia);
-  ev.classList.toggle("hasdia", !!e.dia);
-  ev.innerHTML = (e.dia ? `<figure><div class="fbox">${e.dia}</div><figcaption>${esc(e.cap)}</figcaption></figure>`
-      : e.img ? `<figure><img src="${e.img}" alt="${esc(e.cap)}"><figcaption>${esc(e.cap)}</figcaption></figure>` : "")
-    + `<div><p>${esc(e.t)}</p><div class="lk">${e.links.map(([n,u,out]) => `<a href="${u}"${out ? ' target="_blank" rel="noopener"' : ""}>${esc(n)} ${out ? "↗" : "→"}</a>`).join("")}</div></div>`;
-}
-function setWord(k){
-  w = k;
-  chips.querySelectorAll("button").forEach((b,i) => b.setAttribute("aria-pressed", i === w));
-  drawEv();
-  if (reduce) { rot.textContent = KEYS[w].w; return; }
-  rot.classList.add("fade");
-  setTimeout(() => { rot.textContent = KEYS[w].w; rot.classList.remove("fade"); }, 300);
-}
-chips.addEventListener("click", e => { const b = e.target.closest("button"); if (b && +b.dataset.k !== w) setWord(+b.dataset.k); });
-drawEv();
+// ---------- Projects ----------
+const FEATURED = 4; // 이 개수까지 한 줄씩, 나머지는 작은 카드
+// 작은 라벨: 기간(cardMeta 마지막 칸) · 인원(역할) · 엔진
+const meta = p => [(p.cardMeta || "").split(" · ").pop(), teamWithLead(p), p.kind].filter(Boolean).join(" · ");
+const out = (u, label) => `<a class="btn sm" href="${u}" target="_blank" rel="noopener">${esc(label)} ↗</a>`;
+document.getElementById("pj-rows").innerHTML = SITE.order.slice(0, FEATURED).map((id, i) => {
+  const p = projects[id], doc = `projects/${id}.html`, img = thumbOf(p, "");
+  const links = p.links.filter(([n, u]) => u && /^(GitHub|YouTube|itch\.io)/.test(n)).map(([n, u]) => out(u, n.startsWith("YouTube") ? "YouTube" : n)).join("");
+  return `<article class="row" id="p-${id}">
+    <a class="shot" href="${doc}" aria-label="${esc(p.title)} 기술문서 보기">${img ? `<img src="${img}" alt="${esc(p.title)}"${i ? ' loading="lazy"' : ""}>` : ""}</a>
+    <div class="tx">
+      <p class="mt">${esc(meta(p))}</p>
+      <h3><a href="${doc}">${esc(p.title)}</a></h3>
+      ${p.cardRole ? `<p class="rl">${esc(p.cardRole)}</p>` : ""}
+      ${(p.tags || []).length ? `<ul class="chips" aria-label="기술">${p.tags.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+      <div class="btns">${links}<a class="btn sm acc" href="${doc}">기술문서 보기 →</a></div>
+    </div></article>`;
+}).join("");
+const rest = SITE.order.slice(FEATURED), more = document.getElementById("pj-more");
+more.hidden = !rest.length;
+more.innerHTML = rest.map(id => `<a href="projects/${id}.html" id="p-${id}"><small>${esc(meta(projects[id]))}</small><b>${esc(projects[id].title)}</b><small>${esc(projects[id].cardRole || "")}</small></a>`).join("");
 
-// 대표 프로젝트 슬라이드
-const picks = ["nomorepotion", "dungeon", "infectstella"];
-// 예: "3인 (팀장) · Unity"
-const meta = p => [teamWithLead(p), "Unity"].join(" · ");
-const stage = document.getElementById("stage"), dots = document.getElementById("dots");
-stage.innerHTML = picks.map((id,k) => { const p = projects[id], th = thumbOf(p, "");
-  return `<a class="slide" href="projects/${id}.html" aria-roledescription="slide" aria-label="${k+1} / ${picks.length}: ${esc(p.title)}">
-    ${th ? `<img src="${th}" alt="" ${k ? 'loading="lazy"' : ""}>` : ""}
-    <span class="cap"><span><small>${String(k+1).padStart(2,"0")} / ${String(picks.length).padStart(2,"0")}</small><b>${esc(p.title)}</b></span><span>${esc(meta(p))} · 자세히 보기 →</span></span></a>`; }).join("");
-dots.innerHTML = picks.map((id,k) => `<button type="button" aria-label="${k+1}번 슬라이드 보기"><span></span></button>`).join("");
-const slides = [...stage.children], dotBtns = [...dots.children];
-let i = 0, playing = !reduce, hover = false;
-const toggle = document.getElementById("toggle");
-document.getElementById("prev").innerHTML = ICON.prev;
-document.getElementById("next").innerHTML = ICON.next;
-function go(n){
-  i = (n + slides.length) % slides.length;
-  slides.forEach((s,k) => { s.classList.toggle("on", k === i); s.setAttribute("aria-hidden", k !== i); s.tabIndex = k === i ? 0 : -1; });
-  dotBtns.forEach((d,k) => d.setAttribute("aria-current", k === i));
-  document.getElementById("count").textContent = `${i+1} / ${slides.length}`;
-}
-function setPlaying(v){ playing = v; toggle.innerHTML = v ? ICON.pause : ICON.resume; toggle.setAttribute("aria-label", v ? "자동 넘김 멈추기" : "자동 넘김 시작"); }
-dotBtns.forEach((d,k) => d.addEventListener("click", () => go(k)));
-document.getElementById("prev").addEventListener("click", () => go(i - 1));
-document.getElementById("next").addEventListener("click", () => go(i + 1));
-toggle.addEventListener("click", () => setPlaying(!playing));
-const box = document.getElementById("slides");
-["mouseenter","focusin"].forEach(e => box.addEventListener(e, () => hover = true));
-["mouseleave","focusout"].forEach(e => box.addEventListener(e, () => hover = false));
-setInterval(() => { if (playing && !hover) go(i + 1); }, 4500);
-setPlaying(playing); go(0);
-
-// 연락처: 눌러서 복사
-const toast = document.getElementById("toast");
-let tT = null;
-document.querySelectorAll(".copy").forEach(b => {
-  const kind = b.dataset.copy, val = SITE[kind];
-  b.innerHTML = `${esc(val)}${ICON.copy}`;
-  b.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(val); }
-    catch (e) { const ta = document.createElement("textarea"); ta.value = val; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (_) {} ta.remove(); }
-    toast.innerHTML = `${ICON.check}${kind === "phone" ? "전화번호가 복사되었어요" : "이메일 주소가 복사되었어요"}`;
-    toast.classList.add("show"); clearTimeout(tT); tT = setTimeout(() => toast.classList.remove("show"), 2200);
-  });
+// ---------- Contact ----------
+const mail = document.getElementById("mail"), copyBtn = document.getElementById("mail-copy"), toast = document.getElementById("toast");
+mail.textContent = SITE.email; mail.href = "mailto:" + SITE.email;
+copyBtn.innerHTML = ICON.copy;
+let toastT = null;
+copyBtn.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(SITE.email); } catch (e) { return; }
+  toast.textContent = "이메일 주소가 복사되었어요";
+  toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("show"), 2200);
 });
-document.getElementById("social").innerHTML = SITE.links.map(([n,u,ic]) => `<li><a href="${u}" target="_blank" rel="noopener" aria-label="${n} 바로가기"><i>${ICON[ic]}</i><span>${n}</span></a></li>`).join("");
+document.getElementById("contact-btns").innerHTML = SITE.links.map(([n, u]) => `<a class="btn" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join("") + pdfButton("");
+document.getElementById("go-top").addEventListener("click", scrollToTop);
+
+// ---------- 지금 보는 위치: 상단 메뉴(섹션), 자기소개서 목록(카드) ----------
+const clNav = document.getElementById("cl-nav");
+// 좁은 화면에서는 목록이 상단바 아래에 붙는 탭이 된다. 그 높이만큼 카드 이동 위치를 내린다
+const setSb = () => document.documentElement.style.setProperty("--sb", (getComputedStyle(clNav).flexDirection === "row" ? clNav.offsetHeight : 0) + "px");
+setSb(); new ResizeObserver(setSb).observe(clNav);
+function spyOn(nav, line, onChange){
+  const links = [...nav.querySelectorAll('a[href^="#"]')];
+  const secs = links.map(a => document.getElementById(a.getAttribute("href").slice(1)));
+  let last = null, lock = 0;
+  const mark = i => { if (i === last) return; last = i; links.forEach((a, k) => a.setAttribute("aria-current", k === i ? "true" : "false")); if (i >= 0 && onChange) onChange(links[i]); };
+  const spy = () => {
+    if (Date.now() < lock) return;
+    const y = line();
+    let cur = -1;
+    secs.forEach((s, k) => { if (s.getBoundingClientRect().top <= y) cur = k; });
+    mark(cur);
+  };
+  // 누른 항목을 바로 표시하고, 부드러운 스크롤이 끝날 때까지 덮어쓰지 않는다
+  links.forEach((a, k) => a.addEventListener("click", () => { mark(k); lock = Date.now() + 900; setTimeout(spy, 950); }));
+  addEventListener("scroll", spy, { passive: true }); addEventListener("resize", spy); spy();
+}
+const atEnd = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+spyOn(document.getElementById("site-menu"), () => atEnd() ? Infinity : innerHeight * 0.4);
+spyOn(clNav, () => Math.max(innerHeight * 0.4, 220), a => {
+  if (clNav.scrollWidth > clNav.clientWidth) clNav.scrollTo({ left: a.offsetLeft - (clNav.clientWidth - a.offsetWidth) / 2 });
+});
+
 mountToTop();
+mountLightbox(document.querySelector("main"), "a.ei"); // 근거 이미지: 누르면 같은 화면 팝업으로 원본 크기
+mountEvidenceLinks(); // 돌아가기 버튼으로 돌아온 블록 하이라이트, 인쇄 때 절대 주소로
+
+// 프로젝트를 스크립트로 그린 뒤라 #링크 위치를 다시 맞춘다 (사용자가 이미 스크롤했으면 두지 않는다)
+let touched = false;
+["wheel", "touchstart", "keydown", "pointerdown"].forEach(e => addEventListener(e, () => { touched = true; }, { passive: true, once: true }));
+const toHash = () => { const t = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t && !touched) t.scrollIntoView({ behavior: "instant" }); };
+toHash();
+addEventListener("load", () => { toHash(); document.fonts.ready.then(() => { toHash(); document.documentElement.classList.add("smooth"); }); });
 </script>
 </body>
 </html>
